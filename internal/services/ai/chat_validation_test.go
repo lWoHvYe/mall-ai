@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 func TestChatRejectsTooLongMessage(t *testing.T) {
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{}}, &fakeSessions{}, fakeLimiter{allowed: true})
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{}}, &fakeSessions{}, fakeLimiter{allowed: true})
 	stream := &fakeChatStream{ctx: context.Background()}
 	err := svc.Chat(&aiv1.AIChatRequest{UserId: 7, Message: strings.Repeat("a", maxMessageRunes+1)}, stream)
 	if status.Code(err) != codes.InvalidArgument {

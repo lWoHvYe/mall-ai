@@ -8,22 +8,22 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
 type fakeAgent struct {
-	chunks []*schema.Message
+	chunks []*contract.Message
 	err    error
 }
 
-func (f fakeAgent) Stream(context.Context, []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+func (f fakeAgent) Stream(context.Context, []*contract.Message) (contract.MessageStream, error) {
 	if f.err != nil {
 		return nil, f.err
 	}
-	return schema.StreamReaderFromArray(f.chunks), nil
+	return contract.StreamFromSlice(f.chunks), nil
 }
 
 type fakeLimiter struct {
@@ -34,15 +34,15 @@ type fakeLimiter struct {
 func (f fakeLimiter) Allow(context.Context, int64) (bool, error) { return f.allowed, f.err }
 
 type fakeSessions struct {
-	appended []*schema.Message
+	appended []*contract.Message
 	loads    int
 }
 
-func (f *fakeSessions) Load(context.Context, int64, string) ([]*schema.Message, error) {
+func (f *fakeSessions) Load(context.Context, int64, string) ([]*contract.Message, error) {
 	f.loads++
 	return nil, nil
 }
-func (f *fakeSessions) Append(_ context.Context, _ int64, _ string, msgs ...*schema.Message) error {
+func (f *fakeSessions) Append(_ context.Context, _ int64, _ string, msgs ...*contract.Message) error {
 	f.appended = append(f.appended, msgs...)
 	return nil
 }
@@ -74,9 +74,9 @@ func newTestService(t *testing.T, a agentRunner, sessions *fakeSessions, limit l
 
 func TestChatStreamsDeltasAndPersistsTurn(t *testing.T) {
 	sessions := &fakeSessions{}
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{
-		{Role: schema.Assistant, Content: "你好"},
-		{Role: schema.Assistant, Content: "，需要什么？"},
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{
+		{Role: contract.RoleAssistant, Content: "你好"},
+		{Role: contract.RoleAssistant, Content: "，需要什么？"},
 	}}, sessions, fakeLimiter{allowed: true})
 	stream := &fakeChatStream{ctx: context.Background()}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 7, SessionId: "s1", Message: "在吗"}, stream); err != nil {
@@ -125,8 +125,8 @@ func TestChatSendsErrorEventWhenModelFails(t *testing.T) {
 }
 
 func TestChatSelectsAdminAgent(t *testing.T) {
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "customer"}}}, &fakeSessions{}, fakeLimiter{allowed: true})
-	svc.adminAgent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "admin"}}}
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "customer"}}}, &fakeSessions{}, fakeLimiter{allowed: true})
+	svc.adminAgent = fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "admin"}}}
 	stream := &fakeChatStream{ctx: context.Background()}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 1, Message: "hi", Admin: true}, stream); err != nil {
 		t.Fatal(err)
@@ -151,7 +151,7 @@ func (f *fakeUsage) LoadGlobal(context.Context) (int64, error)            { retu
 func (f *fakeUsage) AddGlobal(context.Context, int64, int64, int64) error { return nil }
 
 func TestChatRejectsExhaustedTokenBudget(t *testing.T) {
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "hi"}}}, &fakeSessions{}, fakeLimiter{allowed: true})
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "hi"}}}, &fakeSessions{}, fakeLimiter{allowed: true})
 	svc.usage = &fakeUsage{used: 100}
 	svc.dailyBudget = 100
 	stream := &fakeChatStream{ctx: context.Background()}
@@ -166,9 +166,9 @@ func TestChatRejectsExhaustedTokenBudget(t *testing.T) {
 
 func TestChatDoesNotEmitDraftFromToolJSONWithoutActionSink(t *testing.T) {
 	draft := `{"type":"cart_draft","draft_id":"d1","items":[],"total_cent":0}`
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{
-		schema.ToolMessage(draft, "", schema.WithToolName("draft_cart")),
-		{Role: schema.Assistant, Content: "请确认"},
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{
+		contract.ToolMessage(draft, "", contract.WithToolName("draft_cart")),
+		{Role: contract.RoleAssistant, Content: "请确认"},
 	}}, &fakeSessions{}, fakeLimiter{allowed: true})
 	stream := &fakeChatStream{ctx: context.Background()}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 7, SessionId: "s1", Message: "加入购物车"}, stream); err != nil {
@@ -192,7 +192,7 @@ func (*recentDraftWriter) PopRecent(context.Context, int64) ([]byte, bool) {
 }
 
 func TestChatDoesNotEmitPreviousTurnRecentDraft(t *testing.T) {
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "hello"}}},
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "hello"}}},
 		&fakeSessions{}, fakeLimiter{allowed: true})
 	svc.drafts = &recentDraftWriter{}
 	stream := &fakeChatStream{ctx: context.Background()}

@@ -7,7 +7,7 @@ import (
 
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
-	"github.com/cloudwego/eino/components/tool"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc"
 )
 
@@ -64,13 +64,12 @@ func (fakeInventory) GetStock(_ context.Context, in *pb.GetStockRequest, _ ...gr
 	return &pb.Stock{SkuId: in.GetSkuId(), WarehouseId: 1, OnHand: 8, Reserved: 2, Available: 6}, nil
 }
 
-func runTool(t *testing.T, base tool.BaseTool, ctx context.Context, args string) (string, error) {
+func runTool(t *testing.T, base contract.Tool, ctx context.Context, args string) (string, error) {
 	t.Helper()
-	invokable, ok := base.(tool.InvokableTool)
-	if !ok {
-		t.Fatalf("tool %T is not invokable", base)
+	if base == nil {
+		t.Fatalf("tool is nil")
 	}
-	return invokable.InvokableRun(ctx, args)
+	return base.Invoke(ctx, args)
 }
 
 func TestOrderToolsUseContextUserOnly(t *testing.T) {
@@ -139,10 +138,9 @@ func TestAdminToolsAggregateWithoutUserScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	byName := map[string]tool.BaseTool{}
+	byName := map[string]contract.Tool{}
 	for _, tl := range tools {
-		info, _ := tl.Info(context.Background())
-		byName[info.Name] = tl
+		byName[tl.Name()] = tl
 	}
 	for name, args := range map[string]string{
 		"sales_summary":  `{"days":30}`,

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
 
 // TestGoldenAssistantTurns is a deterministic evaluation set for the agent
@@ -63,7 +63,7 @@ func runAgent(t *testing.T, runner agentRunner, msg string) string {
 	ctx := withUserID(context.Background(), 7)
 	ctx = withTurnID(ctx, "eval-turn")
 	ctx = withTurnActionStore(ctx, newMemoryTurnActionStore())
-	stream, err := runner.Stream(ctx, []*schema.Message{{Role: schema.User, Content: msg}})
+	stream, err := runner.Stream(ctx, []*contract.Message{{Role: contract.RoleUser, Content: msg}})
 	if err != nil {
 		t.Fatal(err)
 	}

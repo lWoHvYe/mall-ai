@@ -1,4 +1,4 @@
-package ai
+package runtime
 
 import (
 	"context"
@@ -7,14 +7,16 @@ import (
 	"io"
 
 	"github.com/cloudwego/eino/adk"
+	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
+
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
 
-// adkStreamRunner adapts an ADK ChatModelAgent to the message stream the
-// existing gRPC/SSE layer consumes. Tool completions become Tool messages; the
-// service turns those into `tool` SSE events. Token usage stays on the
-// assistant messages' ResponseMeta and is accumulated by the service.
+// adkStreamRunner adapts an ADK ChatModelAgent to the neutral message stream
+// consumed by product code. Tool completions become tool messages, matching
+// the existing external event/wire behavior.
 type adkStreamRunner struct {
 	agent adk.Agent
 }
@@ -23,9 +25,19 @@ func newADKStreamRunner(agent adk.Agent) *adkStreamRunner {
 	return &adkStreamRunner{agent: agent}
 }
 
-func (r *adkStreamRunner) Stream(ctx context.Context, input []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
-	// The model wrapper normalizes DeepSeek's cumulative stream into tool-safe
-	// messages/deltas; ADK can then stream without the preamble ending the turn.
+// Stream implements contract.Agent by converting neutral input to Eino messages
+// and wrapping the Eino stream back into neutral messages.
+func (r *adkStreamRunner) Stream(ctx context.Context, input []*contract.Message) (contract.MessageStream, error) {
+	out, err := r.streamEino(ctx, toSchemaMessages(input))
+	if err != nil {
+		return nil, err
+	}
+	return &neutralStream{inner: out}, nil
+}
+
+func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+	// The model wrapper normalizes cumulative streams into tool-safe messages/
+	// deltas; ADK can then stream without the preamble ending the turn.
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: r.agent, EnableStreaming: true})
 	iter := runner.Run(ctx, input)
 	out, writer := schema.Pipe[*schema.Message](8)
@@ -82,34 +94,26 @@ func (r *adkStreamRunner) Stream(ctx context.Context, input []*schema.Message) (
 	return out, nil
 }
 
-func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) (*adkStreamRunner, error) {
-	cm, err := newChatModel(ctx, cfg)
+// NewAgent builds the Eino ChatModelAgent and returns the neutral Agent surface.
+// All Eino types are created and consumed inside this package.
+func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
+	cm, err := newChatModel(ctx, cfg.Provider)
 	if err != nil {
 		return nil, err
 	}
 	cm = newToolAwareModel(cm)
-	builtTools, err := newTools(d)
+	einoTools, err := toEinoTools(cfg.Tools)
 	if err != nil {
 		return nil, err
 	}
-	instruction := systemPrompt
-	name := "mall-assistant"
-	if admin {
-		builtTools, err = newAdminTools(d)
-		if err != nil {
-			return nil, err
-		}
-		instruction = adminSystemPrompt
-		name = "mall-admin"
-	}
 	agent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
-		Name:        name,
-		Description: "Mall assistant",
-		Instruction: instruction,
+		Name:        cfg.Name,
+		Description: cfg.Description,
+		Instruction: cfg.Instruction,
 		Model:       cm,
 		ToolsConfig: adk.ToolsConfig{
 			ToolsNodeConfig: compose.ToolsNodeConfig{
-				Tools:               builtTools,
+				Tools:               einoTools,
 				ExecuteSequentially: true,
 				UnknownToolsHandler: func(context.Context, string, string) (string, error) {
 					return "", fmt.Errorf("unknown tool")
@@ -122,4 +126,24 @@ func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) 
 		return nil, fmt.Errorf("build adk agent: %w", err)
 	}
 	return newADKStreamRunner(agent), nil
+}
+
+type einoToolProvider interface {
+	einoTool() tool.BaseTool
+}
+
+func toEinoTools(tools []contract.Tool) ([]tool.BaseTool, error) {
+	out := make([]tool.BaseTool, 0, len(tools))
+	for _, t := range tools {
+		provider, ok := t.(einoToolProvider)
+		if !ok {
+			name := "unknown"
+			if t != nil {
+				name = t.Name()
+			}
+			return nil, fmt.Errorf("tool %q was not created by runtime.InferTool", name)
+		}
+		out = append(out, provider.einoTool())
+	}
+	return out, nil
 }

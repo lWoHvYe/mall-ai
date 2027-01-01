@@ -15,7 +15,7 @@ import (
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/platform/apperr"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -48,12 +48,12 @@ func newBlockingTurnAgent() *blockingTurnAgent {
 	return &blockingTurnAgent{started: make(chan struct{}), release: make(chan struct{})}
 }
 
-func (a *blockingTurnAgent) Stream(ctx context.Context, _ []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+func (a *blockingTurnAgent) Stream(ctx context.Context, _ []*contract.Message) (contract.MessageStream, error) {
 	a.calls.Add(1)
 	a.once.Do(func() { close(a.started) })
 	select {
 	case <-a.release:
-		return schema.StreamReaderFromArray([]*schema.Message{{Role: schema.Assistant, Content: "ok"}}), nil
+		return contract.StreamFromSlice([]*contract.Message{{Role: contract.RoleAssistant, Content: "ok"}}), nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -61,11 +61,11 @@ func (a *blockingTurnAgent) Stream(ctx context.Context, _ []*schema.Message) (*s
 
 type actionSinkTestAgent struct{ n int }
 
-func (a actionSinkTestAgent) Stream(ctx context.Context, _ []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+func (a actionSinkTestAgent) Stream(ctx context.Context, _ []*contract.Message) (contract.MessageStream, error) {
 	for i := 0; i < a.n; i++ {
 		publishActionDraft(ctx, fmt.Sprintf("action-%d", i), turnActionCartDraft, map[string]string{"n": fmt.Sprintf("%d", i)})
 	}
-	return schema.StreamReaderFromArray([]*schema.Message{{Role: schema.Assistant, Content: "draft"}}), nil
+	return contract.StreamFromSlice([]*contract.Message{{Role: contract.RoleAssistant, Content: "draft"}}), nil
 }
 
 type commitFailTurnStore struct{ turnStore }
@@ -120,7 +120,7 @@ func TestTurnIdentityAndSingleFlight(t *testing.T) {
 	_ = svc.turns.Release(ctx, uid, session+"-other", otherTurn)
 	// A different user with the same session id may run concurrently.
 	svcOther, _ := newRedisTurnTestService(t)
-	svcOther.agent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "other-user"}}}
+	svcOther.agent = fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "other-user"}}}
 	if err := svcOther.Chat(&aiv1.AIChatRequest{UserId: uid + 1, SessionId: session, Message: "other-user"}, &fakeChatStream{ctx: ctx}); err != nil {
 		t.Fatalf("different user with same session was blocked: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestTurnIdentityAndSingleFlight(t *testing.T) {
 		t.Fatal("active lease was not released after successful turn")
 	}
 
-	svc.agent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "again"}}}
+	svc.agent = fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "again"}}}
 	next := &fakeChatStream{ctx: ctx}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: session, Message: "again"}, next); err != nil {
 		t.Fatalf("next Chat: %v", err)
@@ -221,7 +221,7 @@ func TestTurnCancelReleasesAndNextTurnWorks(t *testing.T) {
 	if exists, _ := cache.Exists(context.Background(), turnActiveKey(uid, session)).Result(); exists != 0 {
 		t.Fatal("cancelled turn left active lease in Redis")
 	}
-	svc.agent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "ok"}}}
+	svc.agent = fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "ok"}}}
 	next := &fakeChatStream{ctx: context.Background()}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: session, Message: "again"}, next); err != nil {
 		t.Fatalf("Chat after cancel: %v", err)
@@ -255,7 +255,7 @@ func TestTurnMultipleActionProposalsFailWholeTurn(t *testing.T) {
 
 func TestTurnCommitFailureFailsClosedWithoutHistory(t *testing.T) {
 	sessions := &fakeSessions{}
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "ok"}}}, sessions, fakeLimiter{allowed: true})
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "ok"}}}, sessions, fakeLimiter{allowed: true})
 	svc.turns = commitFailTurnStore{svc.turns}
 	stream := &fakeChatStream{ctx: context.Background()}
 	err := svc.Chat(&aiv1.AIChatRequest{UserId: 921005, SessionId: "commit-fail", Message: "hi"}, stream)

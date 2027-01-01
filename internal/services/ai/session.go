@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/redis/go-redis/v9"
 )
 
 // sessionStore keeps a bounded conversation window per user and session.
 type sessionStore interface {
-	Load(ctx context.Context, userID int64, sessionID string) ([]*schema.Message, error)
-	Append(ctx context.Context, userID int64, sessionID string, msgs ...*schema.Message) error
+	Load(ctx context.Context, userID int64, sessionID string) ([]*contract.Message, error)
+	Append(ctx context.Context, userID int64, sessionID string, msgs ...*contract.Message) error
 }
 
 const (
@@ -41,7 +41,7 @@ func sessionKey(userID int64, sessionID string) string {
 	return fmt.Sprintf("ai:sess:%d:%s", userID, hex.EncodeToString(sum[:12]))
 }
 
-func (s *redisSessionStore) Load(ctx context.Context, userID int64, sessionID string) ([]*schema.Message, error) {
+func (s *redisSessionStore) Load(ctx context.Context, userID int64, sessionID string) ([]*contract.Message, error) {
 	if userID <= 0 {
 		return nil, fmt.Errorf("user id is required")
 	}
@@ -49,18 +49,18 @@ func (s *redisSessionStore) Load(ctx context.Context, userID int64, sessionID st
 	if err != nil {
 		return nil, err
 	}
-	msgs := make([]*schema.Message, 0, len(raw))
+	msgs := make([]*contract.Message, 0, len(raw))
 	for _, item := range raw {
 		role, content, ok := strings.Cut(item, "\x00")
 		if !ok {
 			continue
 		}
-		msgs = append(msgs, &schema.Message{Role: schema.RoleType(role), Content: content})
+		msgs = append(msgs, &contract.Message{Role: contract.Role(role), Content: content})
 	}
 	return msgs, nil
 }
 
-func (s *redisSessionStore) Append(ctx context.Context, userID int64, sessionID string, msgs ...*schema.Message) error {
+func (s *redisSessionStore) Append(ctx context.Context, userID int64, sessionID string, msgs ...*contract.Message) error {
 	if len(msgs) == 0 {
 		return nil
 	}
@@ -87,9 +87,9 @@ func (s *redisSessionStore) Append(ctx context.Context, userID int64, sessionID 
 // bounded-window semantics without persistence.
 type memorySessionStore struct{}
 
-func (memorySessionStore) Load(context.Context, int64, string) ([]*schema.Message, error) {
+func (memorySessionStore) Load(context.Context, int64, string) ([]*contract.Message, error) {
 	return nil, nil
 }
-func (memorySessionStore) Append(context.Context, int64, string, ...*schema.Message) error {
+func (memorySessionStore) Append(context.Context, int64, string, ...*contract.Message) error {
 	return nil
 }

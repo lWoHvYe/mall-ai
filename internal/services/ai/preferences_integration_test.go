@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -44,8 +44,8 @@ func TestChatEmitsOwnerScopedPreferenceAttribution(t *testing.T) {
 	cache := redis.NewClient(&redis.Options{Addr: addr})
 	defer func() { _ = cache.Close() }()
 	ctx := context.Background()
-	svc := newTestService(t, fakeAgent{chunks: []*schema.Message{
-		{Role: schema.Assistant, Content: "为你推荐云舟 M3"},
+	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{
+		{Role: contract.RoleAssistant, Content: "为你推荐云舟 M3"},
 	}}, &fakeSessions{}, fakeLimiter{allowed: true})
 	svc.cache = cache
 	defer func() { _ = cache.Del(ctx, preferenceKey(101), "ai:prefs:applied:101:s-attribution").Err() }()

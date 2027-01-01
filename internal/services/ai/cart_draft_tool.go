@@ -8,8 +8,8 @@ import (
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
-	"github.com/cloudwego/eino/components/tool"
-	"github.com/cloudwego/eino/components/tool/utils"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
 
 type draftCartInput struct {
@@ -41,8 +41,8 @@ type cartDraft struct {
 	NextAction string          `json:"next_action"`
 }
 
-func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts CartDraftWriter) (tool.BaseTool, error) {
-	return utils.InferTool("draft_cart",
+func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts CartDraftWriter) (contract.Tool, error) {
+	return runtime.InferTool("draft_cart",
 		"Build a read-only cart draft from explicit SKU ids and quantities. Revalidates price and stock. Never writes the cart; the user must confirm in the UI.",
 		func(ctx context.Context, in draftCartInput) (cartDraft, error) {
 			ctx, cancel := context.WithTimeout(ctx, toolTimeout)

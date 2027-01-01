@@ -9,7 +9,7 @@ import (
 
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc"
 )
 
@@ -48,7 +48,7 @@ func TestMockAgentCallsCatalogTool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stream, err := ag.Stream(context.Background(), []*schema.Message{{Role: schema.User, Content: "推荐键盘"}})
+	stream, err := ag.Stream(context.Background(), []*contract.Message{{Role: contract.RoleUser, Content: "推荐键盘"}})
 	if err != nil {
 		t.Fatal(err)
 	}

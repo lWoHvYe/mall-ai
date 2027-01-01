@@ -1,4 +1,4 @@
-package ai
+package runtime
 
 import (
 	"context"
@@ -10,17 +10,12 @@ import (
 	"github.com/cloudwego/eino-ext/components/model/openai"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
+
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
 
-// ProviderConfig selects the model backend.
-type ProviderConfig struct {
-	Provider   string
-	APIKey     string
-	BaseURL    string
-	Model      string
-	MaxTokens  int
-	TimeoutSec int
-}
+// ProviderConfig is a package-local alias for the neutral provider config.
+type ProviderConfig = contract.ProviderConfig
 
 func newChatModel(ctx context.Context, cfg ProviderConfig) (model.ToolCallingChatModel, error) {
 	switch strings.ToLower(strings.TrimSpace(cfg.Provider)) {

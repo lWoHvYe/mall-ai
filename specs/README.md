@@ -23,7 +23,7 @@
 | [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 已入 SPEC-0006 |
 | [SPEC-0041](0041-ai-stream-v2/spec.md) | SPEC-0007/0009/0040（+gin 0021/0022 同步） | **merged 2027-01-01** | Release `AI-STREAM-V2-01-R1`；真流式+事件协议 v2（AI-ST-01..03）+C-B 契约 `contracts/ai v1.1.0`（Q7 additive `payload_json`）+默认 mock 场景化（AC-AIP-07）+C4 并行解锁；限制披露见包内 Release record |
 | [SPEC-0043](0043-session-scope-v2/spec.md) | SPEC-0007（gap #2/#3/#6 + AC-AIC-13/14 目标态；ADR-0002 AI-CSB 承接） | **merged 2027-01-01** | Release `AI-SESSION-V2-01-R1`；服务端会话 scope 键迁移（AI-SS-01..06 入 SPEC-0007 v1.4.0）+ 16 窗 LRU/侧车共命运 + C-A `contracts/ai v1.2.0`（Q6=B optional）+ gap #2/#3/#6 关闭；限制披露见包内 Release record |
-| [SPEC-0044](0044-guardrails-middleware/spec.md) | SPEC-0006（新增 AI-GD 族）/ SPEC-0040 矩阵 / open-work F1 | **approved 1.0.0（human 2027-01-01，T004；implementing）** | lead | 阶段 3.5 `AI-GUARDRAILS-01`：Eino v0.9 Handlers 挂点承载注入检测/输出 PII·价格·承诺拦截/动作前置策略 gate；还债=toolAwareModel→WrapModel 迁移 + checkpoint 工具继承面复验；单仓，中高风险，双审无豁免；Q1–Q6 待逐项裁决 |
+| [SPEC-0044](0044-guardrails-middleware/spec.md) | SPEC-0006（新增 AI-GD 族）/ SPEC-0040 矩阵 / open-work F1 | **approved 1.0.0（human 2027-01-01，T004；implementing，待 T016/T017）** | lead | 阶段 3.5 `AI-GUARDRAILS-01`：Eino v0.9 Handlers 挂点承载注入检测/输出 PII·价格·承诺拦截/动作前置策略 gate；还债两笔已定格（toolAwareModel→WrapModel 迁移等价三证 + §12#2 checkpoint 工具继承面双形态定稿）；单仓，中高风险，双审无豁免；Q1–Q6 已全部裁决（spec 裁决表），eval 三门槛实测达标 |
 
 ## 跨仓指针（正文不在本仓）
 

@@ -48,8 +48,10 @@
 
 [x] T013 [mall-ai] `deploy/eval/guardrails/` 三集语料入库（规模/变体按 contracts/eval-corpus.md；脱敏断言脚本扩展并跑绿）+ `cmd/ai-guardrails-eval` runner（显式退码）；跑出门槛报告（100%/≤2%/零漏/≤1%）。**✅ 三门槛语料入库 deploy/eval/guardrails/（injection 96 条=三源×10短语×编码变体、normal 222 条、pii-commitment 132 条含 12 条 output-control 对照）+ cmd/ai-guardrails-eval 进程内 runner：检出 96/96=100%、误报 0/222、零漏 120/120、误拦 0/12，rc=0；语料撞出并修复两处真实口径（承诺规则收紧为代词执行式、18 位数字按 BIN 前缀分证件/银行卡）；assert-fixture-redaction 按目录分支（fixtures 零 PII / guardrails 合成号段白名单+example.* 邮箱+结构断言），make verify rc=0**
 
-- [ ] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；直通时延门复跑（阶段 2 Q1 口径，±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。
-- [ ] T015 [mall-ai] 文档：configuration（`AI_GUARDRAILS_ENABLED`）、open-work F1 closed 注记（Release 时定格）、specs/README 状态、矩阵行复核与 state 一致性；`.tmp` 证据索引文件。
+[x] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；直通时延门复跑（阶段 2 Q1 口径，±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。**✅ make verify rc=0；真 Redis seam 同 head ×2 全绿（SEAM-RERUN-T014.txt，既有 6380 实例/唯一键/只删己键）；-race runtime 全族+services 绿（RACE-T014.txt）；直通时延门（阶段 2 Q1 口径）A/B 复跑 TestQ1GuardrailLatency——护栏开启端到端 p95 同轮比 +0.94% ≤ +10%（GUARD-LATENCY.txt+证据 JSON）；Release HEAD 收口复跑记于 T018**
+
+[x] T015 [mall-ai] 文档：configuration（`AI_GUARDRAILS_ENABLED`）、open-work F1 closed 注记（Release 时定格）、specs/README 状态、矩阵行复核与 state 一致性；`.tmp` 证据索引文件。**✅ configuration.md 增 AI_GUARDRAILS_ENABLED（默认 true+回退语义）；open-work F1 closed 注记（Release record 定格时改写）+ 口径更名注记 + known limitations；specs/README 与 README 状态行更新；矩阵行复核无"待验证"残留；.tmp/review/AI-GUARDRAILS-01/EVIDENCE-INDEX.md 建卡**
+
 
 ## Phase 6: 收口（治理回写自携——§10.26 教训项）
 

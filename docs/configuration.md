@@ -20,6 +20,7 @@
 | `AI_CIRCUIT_FAILURES` / `AI_CIRCUIT_COOLDOWN` | `5` / `60s` | 连续失败熔断 |
 | `AI_PRICE_*_CENTS_PER_1K` | `0` | 成本指标可选价格（非计费） |
 | `AI_RAG_ENABLED` | `true` | Redis Search 检索开关 |
+| `AI_GUARDRAILS_ENABLED` | `true` | SPEC-0044 护栏链（输入框定/输出脱敏/动作 gate）总开关；关闭=回退阶段 2 直通行为（toolAwareModel 构造包装），等价由 `TestNormalizeParity` + 双 digest 锚定 |
 | `EMBEDDING_PROVIDER` | `hash` | `hash`（dev fallback）或 OpenAI-compatible |
 | `EMBEDDING_BASE_URL` / `EMBEDDING_MODEL` / `EMBEDDING_DIM` | 见代码默认 | embedding endpoint/model/dim |
 | `RAG_INDEX` | 空（`ai_kb`） | 索引基础名；非默认基址的指针键带命名空间 |

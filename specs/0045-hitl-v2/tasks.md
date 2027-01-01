@@ -76,7 +76,8 @@
 
 [x] T025 [human] 批准 spec（含 D4 裁决落稿核对）与实施启动。**✅ human 批准 2027-01-02（ask-question 记录）；spec Status 升 Approved 1.0.0**
 
-- [ ] T026 [reviewer] CODE-REVIEW：重点=装配哨兵真实性、fail-closed 矩阵完备、抑制面无漏断言、C-A diff 空、R3/R5 口径、场景 traceability；findings 关闭后进 human 门。
+[x] T026 [reviewer] CODE-REVIEW：重点=装配哨兵真实性、fail-closed 矩阵完备、抑制面无漏断言、C-A diff 空、R3/R5 口径、场景 traceability；findings 关闭后进 human 门。**✅ hv2-codereview 两轮闭环：REQUEST CHANGES（0BL/6MJ/9MN）→ f32f35c 全修 → delta APPROVE WITH COMMENTS（15 项全关，独立实跑数值吻合）→ NEW-01..05 收口于 8b11c64；哨兵/抑制/R3 归一化判据均经审方确认为真**
+
 - [ ] T027 [human] 批准合入 main + Release record（含悬崖披露、known limitations、实测门槛数字）。
 - [ ] T028 [mall-ai] canonical 回写（自携）：SPEC-0006 v1.4.0 §4.3 `AI-HV-01..0n` + AC-AIH-06/07 §7a 措辞 supersession（old/new 对照入注）；delta 表 pending→merged；specs/README/README 状态行；docs/open-work（F1 注记无涉，本单新增：FR-012 重放计数实测结论回写、观察期继承行更新）；**docs/configuration.md** `ai:hitl:*` 键面/值形态换代披露行（AI-5 义务，MJ-01）。
 - [ ] T029 [mall-ai] mall-governance pilot §10.28 出口记录（本会话自携提交：fetch 先行、status 核对、live-§4 格式）+ 指针行同步（README/collab/ownership-matrix）。

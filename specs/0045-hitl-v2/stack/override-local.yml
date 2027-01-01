@@ -34,25 +34,5 @@ services:
   # 评测窗口内限流放开（默认 20/10m 会把 30 turn 的 eval 尾段打成 429 假象；
   # 仅本机评测栈口径，非产品默认变更）
   ai:
-    environment: !override
-      GRPC_ADDR: ":9011"
-      HTTP_ADDR: ":9111"
-      AI_ENABLED: "true"
-      AI_PROVIDER: "${AI_PROVIDER:-mock}"
-      AI_MODEL: "${AI_MODEL:-deepseek-chat}"
-      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
-      DEEPSEEK_BASE_URL: "${DEEPSEEK_BASE_URL:-https://api.deepseek.com}"
-      CATALOG_ADDR: catalog:9002
-      PRICING_ADDR: pricing:9005
-      AI_RAG_ENABLED: "true"
-      RAG_ALIAS_REFRESH: 1m
-      EMBEDDING_PROVIDER: "${EMBEDDING_PROVIDER:-hash}"
-      EMBEDDING_BASE_URL: "${EMBEDDING_BASE_URL:-https://api.openai.com/v1}"
-      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-text-embedding-3-small}"
-      EMBEDDING_DIM: "${EMBEDDING_DIM:-256}"
-      EMBEDDING_API_KEY: "${EMBEDDING_API_KEY:-}"
+    environment:
       AI_RATE_LIMIT: 500/10m
-      AI_DAILY_TOKEN_BUDGET: "${AI_DAILY_TOKEN_BUDGET:-200000}"
-      AI_GLOBAL_DAILY_TOKEN_BUDGET: "0"
-      AI_CIRCUIT_FAILURES: "5"
-      AI_CIRCUIT_COOLDOWN: 60s

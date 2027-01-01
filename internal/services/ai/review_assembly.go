@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
 
 // review_assembly.go — SPEC-0045 T009: THE review-run assembly point on the
@@ -20,9 +21,18 @@ func (s *Service) buildReviewFlow() (*runtime.ReviewFlow, error) {
 	if s.provider.BaseURL == "" {
 		return nil, errors.New("review run requires the retained provider config")
 	}
+	// fresh slice per call: NewReviewFlow appends the review tool (ownership
+	// transfer, review_flow.go note); s.reviewTools must not be mutated.
+	tools := append([]contract.Tool(nil), s.reviewTools...)
+	if s.checkpointOverride != nil {
+		return runtime.NewReviewFlow(runtime.ReviewConfig{
+			Provider: s.provider, Tools: tools, Guardrails: s.guardrailsCfg,
+			Admin: true, Logger: s.log, Store: s.checkpointOverride,
+		})
+	}
 	return runtime.NewReviewFlow(runtime.ReviewConfig{
 		Provider:   s.provider,
-		Tools:      s.reviewTools,
+		Tools:      tools,
 		Guardrails: s.guardrailsCfg,
 		Admin:      true,
 		Logger:     s.log,

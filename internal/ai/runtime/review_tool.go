@@ -57,6 +57,15 @@ func NewReviewInterruptTool() (contract.Tool, error) {
 				"reason_code":   reason,
 				"surface":       "campaign_review",
 			}
+			// summary_ref joins the reference surface capped + control-clean
+			// (data-model §3; reference only — never draft body).
+			if sr := strings.TrimSpace(in.SummaryRef); sr != "" {
+				r := []rune(sr)
+				if len(r) > 64 {
+					r = r[:64]
+				}
+				info["summary_ref"] = string(r)
+			}
 			encoded, err := json.Marshal(info)
 			if err != nil {
 				return "", err

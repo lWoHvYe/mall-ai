@@ -23,7 +23,7 @@ go test -count=1 ./internal/services/ai/ -run 'TestHitlV2'
 go test -count=1 ./internal/services/ai/ -run 'TestReviewAssemblySentinel' -v
 ```
 
-期望 PASS 且日志显示审核运行经 `buildReviewFlow`→`runtime.NewReviewFlow`→`newAgentWithModel` 单点挂载（护栏链=4，不双挂）。
+期望 PASS 且日志显示审核运行经 `buildReviewFlow`→`runtime.NewReviewFlow`→`buildChatModelAgent` 单点挂载（护栏链=4，不双挂）。
 
 ## 3. UAT HITL E2E 三负例（真 Redis，提案 §8 行 4 义务）
 

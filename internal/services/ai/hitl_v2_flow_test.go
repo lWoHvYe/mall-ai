@@ -100,8 +100,13 @@ func TestReviewAssemblySentinel(t *testing.T) {
 	if !sawFraming {
 		t.Fatal("production-assembled review run did not frame the draft (chain not mounted — BL-01 shape)")
 	}
-	// sentinel 2: chain mounted ONCE (denial counted exactly 1; double mount
-	// would count 2).
+	// sentinel 2 (CODE-REVIEW MN-1 precision): the denial delta proves the
+	// gate is MOUNTED AT ALL (delta=0 would be the BL-01 shape). Single-mount
+	// is guaranteed STRUCTURALLY — guardrailHandlers has exactly one call
+	// site (buildChatModelAgent) — and behaviorally double-mount would NOT
+	// double-count here (outer denial short-circuits the inner), so this
+	// assertion is a mount-presence probe, not a count-uniqueness probe.
+	// TestGuardrailChainLength covers the handler-count invariant.
 	after := dto.ToFloat64(metrics.GuardrailActionDenials.WithLabelValues("preview_campaign", "GD-AX-02"))
 	if delta := after - cpBefore; delta != 1 {
 		t.Fatalf("denied count delta = %v, want exactly 1 (assembly double-mount?)", delta)

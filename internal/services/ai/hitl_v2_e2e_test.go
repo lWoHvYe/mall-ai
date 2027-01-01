@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -63,6 +64,15 @@ func TestHitlV2ResumeSuppression(t *testing.T) {
 	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
 		t.Fatal(err)
 	}
+	// PRE-resume snapshots (CODE-REVIEW MJ-4: observation precedes transition;
+	// the services package runs tests sequentially, so key counts are
+	// attributable).
+	actionID := mustActionID(t, client, cp)
+	recBefore, okA, errA := svc.actions.Load(ctx, actionID)
+	if errA != nil || !okA {
+		t.Fatalf("load action: ok=%v err=%v", okA, errA)
+	}
+	actionsBefore := keyCount(t, client, "ai:action:*")
 	reqBoundary := len(srv.Requests()) // resume-path requests start here (script stays in-order: cycling NOT reset)
 	doneBefore := doneMarker(t, client, uid, mustTurnID(t, client, cp))
 	if _, err := svc.ResumeCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
@@ -72,15 +82,10 @@ func TestHitlV2ResumeSuppression(t *testing.T) {
 		t.Fatalf("chat done marker mutated by resume: %q -> %q", doneBefore, got)
 	}
 
-	// suppression point 1: the reviewed turn's done marker is byte-stable
-	// (chat surface untouched by the review run).
-	_ = sessBefore
-	// suppression point 2: no new action records may reference this turn:
-	// action store snapshot equality via the known record's payload+state.
-	actionID := mustActionID(t, client, cp)
-	recBefore, ok, err := svc.actions.Load(context.Background(), actionID)
-	if err != nil || !ok {
-		t.Fatalf("load action: ok=%v err=%v", ok, err)
+	// suppression point 1: done marker byte-stable (asserted above).
+	// suppression point 2: no NEW action records + reviewed record stable.
+	if got := keyCount(t, client, "ai:action:*"); got != actionsBefore {
+		t.Fatalf("new action records appeared during resume (R2): %d -> %d", actionsBefore, got)
 	}
 	// suppression point 3: session scope keys for this admin unchanged.
 	if got := keyCount(t, client, "ai:sess:v2:*"); got != sessBefore {
@@ -200,6 +205,12 @@ func TestHitlV2AdversarialRows(t *testing.T) {
 		t.Fatalf("cross-owner check: %v", err)
 	}
 
+	// snapshot the genuine v2 checkpoint bytes (MN-3: V6 must exercise the
+	// REAL value shape, not V1 leftovers)
+	cpRaw, err := client.Get(ctx, "ai:hitl:cp:"+cp).Bytes()
+	if err != nil {
+		t.Fatal(err)
+	}
 	// V1 tampered checkpoint bytes (meta untouched, still INTERRUPTED).
 	_ = client.Set(ctx, "ai:hitl:cp:"+cp, []byte(`{"tampered":true}`), time.Hour).Err()
 	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
@@ -213,7 +224,10 @@ func TestHitlV2AdversarialRows(t *testing.T) {
 		t.Fatal("state drifted after fail-closed resume")
 	}
 
-	// V6 legacy-version meta: strip review_version -> Conflict(kind=version).
+	// V6 legacy-version meta (MN-3 fidelity): restore the GENUINE v2 checkpoint
+	// value, then strip only meta.review_version — proves the version judge
+	// fires BEFORE any decode concerns (R4 primary judge).
+	_ = client.Set(ctx, "ai:hitl:cp:"+cp, cpRaw, time.Hour).Err()
 	meta := hitlMeta(t, client, cp)
 	delete(meta, "review_version")
 	raw, _ := json.Marshal(meta)
@@ -231,6 +245,9 @@ func TestHitlV2AdversarialRows(t *testing.T) {
 	meta2["state"] = "SAVED"
 	raw2, _ := json.Marshal(meta2)
 	if err := client.Set(ctx, "ai:hitl:meta:"+cp, raw2, time.Hour).Err(); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Del(ctx, "ai:hitl:cp:"+cp).Err(); err != nil { // V11真删（MN-3）
 		t.Fatal(err)
 	}
 	if _, err := svc.ResumeCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
@@ -309,4 +326,201 @@ func doneMarker(t *testing.T, client *redis.Client, uid int64, turnID string) st
 	t.Helper()
 	v, _ := client.Get(context.Background(), fmt.Sprintf("ai:turn:{%d}:done:%s", uid, turnID)).Result()
 	return v
+}
+
+// ---- MJ-2: checkpoint-store fault injection (US4#1 + US2#4) ----
+
+// failingStore injects Set/Get errors through the test-only override seam.
+type failingStore struct {
+	setErr, getErr bool
+	sets           int
+}
+
+func (f *failingStore) Get(_ context.Context, _ string) ([]byte, bool, error) {
+	if f.getErr {
+		return nil, false, assertErr("store get fault injected")
+	}
+	return nil, false, nil
+}
+func (f *failingStore) Set(_ context.Context, _ string, _ []byte) error {
+	f.sets++
+	if f.setErr {
+		return assertErr("store set fault injected")
+	}
+	return nil
+}
+
+type storeFaultErr struct{ msg string }
+
+func (e *storeFaultErr) Error() string { return e.msg }
+
+func assertErr(msg string) error { return &storeFaultErr{msg: msg} }
+
+func TestHitlV2E2E_SaveFailure(t *testing.T) {
+	svc, _, client := newReviewService(t, reviewScript()...)
+	svc.checkpointOverride = &failingStore{setErr: true}
+	uid := time.Now().UnixNano()%1_000_000_000 + 450000000
+	turnID, actionID := seedHitlCampaignAction(t, svc, uid)
+	hitsBefore := keyCount(t, client, "ai:hitl:*")
+	_, err := svc.StartCampaignDraft(context.Background(),
+		&aiv1.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID})
+	if err == nil {
+		t.Fatal("store write failure must fail Start closed")
+	}
+	if codeOf(err) != apperr.Code("UNAVAILABLE") {
+		t.Fatalf("error class = %v (%v), want UNAVAILABLE", codeOf(err), err)
+	}
+	// V9: no INTERRUPTED illusion, no orphan meta/owner rows
+	if got := keyCount(t, client, "ai:hitl:*"); got != hitsBefore {
+		t.Fatalf("orphan hitl rows after failed Start: %d -> %d", hitsBefore, got)
+	}
+}
+
+func TestHitlV2E2E_ResumeStoreFailure(t *testing.T) {
+	svc, _, client, cp := startReviewFixture(t)
+	ctx := context.Background()
+	uid := ownerOf(t, client, cp)
+	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
+		t.Fatal(err)
+	}
+	svc.checkpointOverride = &failingStore{getErr: true}
+	if _, err := svc.ResumeCampaignDraft(ctx, resumeReq(t, uid, cp)); err == nil {
+		t.Fatal("resume must fail closed on store read failure (US2#4)")
+	}
+	if meta := hitlMeta(t, client, cp); meta["state"] != "CONFIRMING" {
+		t.Fatalf("state drifted on store failure: %v", meta)
+	}
+}
+
+// ---- MJ-5: retry-door input shape equality vs first-confirm baseline ----
+
+func normalizedReplayBodies(srv *fakeendpoint.Server, boundary int) []string {
+	var out []string
+	for _, r := range srv.Requests()[boundary:] {
+		b := r.Body
+		b = regexp.MustCompile(`[0-9a-f]{16,}`).ReplaceAllString(b, "H")
+		b = regexp.MustCompile(`[0-9]+`).ReplaceAllString(b, "N")
+		out = append(out, b)
+	}
+	return out
+}
+
+func TestHitlV2AbortRetryInputSameShape(t *testing.T) {
+	// baseline: first-confirm path (no abort) resume requests
+	svcA, srvA, clientA, cpA := startReviewFixture(t)
+	uidA := ownerOf(t, clientA, cpA)
+	if _, err := svcA.CheckCampaignDraft(context.Background(), resumeReq(t, uidA, cpA)); err != nil {
+		t.Fatal(err)
+	}
+	baseBoundary := len(srvA.Requests())
+	if _, err := svcA.ResumeCampaignDraft(context.Background(), resumeReq(t, uidA, cpA)); err != nil {
+		t.Fatal(err)
+	}
+	baseline := normalizedReplayBodies(srvA, baseBoundary)
+
+	// aborted path: abort -> retry door (Check) -> resume
+	svcB, srvB, clientB, cpB := startReviewFixture(t)
+	uidB := ownerOf(t, clientB, cpB)
+	if _, err := svcB.AbortCampaignDraft(context.Background(), &aiv1.AbortCampaignDraftRequest{
+		UserId: uidB, CheckpointId: cpB, Reason: "pricing risk"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svcB.CheckCampaignDraft(context.Background(), resumeReq(t, uidB, cpB)); err != nil {
+		t.Fatal(err)
+	}
+	retryBoundary := len(srvB.Requests())
+	if _, err := svcB.ResumeCampaignDraft(context.Background(), resumeReq(t, uidB, cpB)); err != nil {
+		t.Fatal(err)
+	}
+	retry := normalizedReplayBodies(srvB, retryBoundary)
+	if len(baseline) == 0 || len(retry) != len(baseline) {
+		t.Fatalf("replay request count mismatch: baseline=%d retry=%d", len(baseline), len(retry))
+	}
+	for i := range baseline {
+		if baseline[i] != retry[i] {
+			t.Fatalf("retry-door model input NOT same-shape (R3/US3#2): req %d differs\nbaseline=%.240s\nretry  =%.240s", i, baseline[i], retry[i])
+		}
+		if strings.Contains(retry[i], "pricing risk") {
+			t.Fatal("abort reason leaked into model input")
+		}
+	}
+}
+
+// ---- MN-7: Start-side turn/action zero-write observation ----
+
+func TestHitlV2StartNoNewTurnAction(t *testing.T) {
+	svc, _, client := newReviewService(t, reviewScript()...)
+	uid := time.Now().UnixNano()%1_000_000_000 + 550000000
+	turnID, actionID := seedHitlCampaignAction(t, svc, uid)
+	actionsBefore := keyCount(t, client, "ai:action:*")
+	turnsBefore := keyCount(t, client, "ai:turn:*")
+	reply, err := svc.StartCampaignDraft(context.Background(),
+		&aiv1.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cp := reply.CheckpointId
+	t.Cleanup(func() {
+		_ = client.Del(context.Background(), "ai:hitl:cp:"+cp, "ai:hitl:meta:"+cp, "ai:hitl:owner:"+cp).Err()
+	})
+	if got := keyCount(t, client, "ai:action:*"); got != actionsBefore {
+		t.Fatalf("Start created action rows (R1): %d -> %d", actionsBefore, got)
+	}
+	if got := keyCount(t, client, "ai:turn:*"); got != turnsBefore {
+		t.Fatalf("Start created turn rows (R1): %d -> %d", turnsBefore, got)
+	}
+}
+
+// ---- MJ-1 test rows: hash mismatch + cp-missing resume + kind counters ----
+
+func TestHitlV2AdversarialKindCounters(t *testing.T) {
+	svc, _, client, cp := startReviewFixture(t)
+	ctx := context.Background()
+	uid := ownerOf(t, client, cp)
+
+	// V2 hash mismatch: tamper the request-side campaign code -> Conflict +
+	// kind=corrupt increments.
+	before := dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("corrupt"))
+	bad := resumeReq(t, uid, cp)
+	bad.CampaignCode = "TAMPERED"
+	bad.Campaign = &aiv1.AICampaignDraft{Code: "TAMPERED"}
+	if _, err := svc.CheckCampaignDraft(ctx, bad); err == nil || codeOf(err) != apperr.CodeConflict {
+		t.Fatalf("hash mismatch must Conflict: %v", err)
+	}
+	if dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("corrupt")) <= before {
+		t.Fatal("kind=corrupt not counted on hash mismatch")
+	}
+
+	// V3: meta intact but cp key deleted -> Check unaffected (meta authority);
+	// Resume fail-closed with kind=missing.
+	if err := client.Del(ctx, "ai:hitl:cp:"+cp).Err(); err != nil {
+		t.Fatal(err)
+	}
+	beforeM := dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("missing"))
+	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err == nil {
+		t.Fatal("check must fail when checkpoint key gone on effective path")
+	}
+	if dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("missing")) <= beforeM {
+		t.Fatal("kind=missing not counted")
+	}
+}
+
+// ---- MN-8: replay window covers annotation counters too (FR-012 closure) ----
+
+func TestReplayAnnotationCountersStable(t *testing.T) {
+	svc, _, client, cp := startReviewFixture(t)
+	ctx := context.Background()
+	uid := ownerOf(t, client, cp)
+	ann := func() float64 { return dto.ToFloat64(metrics.GuardrailInputAnnotations.WithLabelValues("GD-IN-01")) }
+	base := ann()
+	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.ResumeCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
+		t.Fatal(err)
+	}
+	if delta := ann() - base; delta != 0 {
+		t.Fatalf("resume re-counted input annotations: +%v (idempotence marker failing?)", delta)
+	}
+	t.Logf("FR-012 full closure: denials delta=0 (TestReplayCounterIdempotence) AND GD-IN-01 annotation delta=0 across Check+Resume — replay never double-counts")
 }

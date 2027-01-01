@@ -68,6 +68,12 @@ func TestReviewFlowInterruptsAndPersists(t *testing.T) {
 	if len(store.values) == 0 {
 		t.Fatal("checkpoint was not persisted")
 	}
+	// R-5 re-measure gate: actual checkpoint widths for the terminal shapes.
+	total := 0
+	for _, v := range store.values {
+		total += len(v)
+	}
+	t.Logf("MEASURED checkpoint bytes (interrupted shape, framed draft ~200B): keys=%d total=%d cap=%d", len(store.values), total, ReviewCheckpointMaxBytes)
 	// US1#4: draft entered the model request framed by THE SAME fence sentence
 	// as the chat input guard (single implementation; FR-003 0044 lineage).
 	var framed bool

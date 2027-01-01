@@ -86,6 +86,9 @@ func NewReviewFlow(cfg ReviewConfig) (*ReviewFlow, error) {
 	return &ReviewFlow{cfg: cfg, log: log}, nil
 }
 
+// containsTool checks for the review tool. Callers must treat cfg.Tools as
+// OWNERSHIP-TRANSFERRED: NewReviewFlow appends, so shared slices need a copy
+// at the call site (services buildReviewFlow passes a fresh slice per call).
 func containsTool(tools []contract.Tool, name string) bool {
 	for _, t := range tools {
 		if t != nil && t.Name() == name {
@@ -95,14 +98,24 @@ func containsTool(tools []contract.Tool, name string) bool {
 	return false
 }
 
-// cappedStore enforces the checkpoint size cap (fail-closed on write).
+// cappedStore enforces the checkpoint size cap on BOTH directions: Set
+// rejects oversized writes (Start side), Get rejects oversized reads before
+// the framework decodes them (Resume side, data-model §2 volume gate).
+// The oversize flag is written/read from the run-driving goroutine only;
+// iterator channel handoff provides the happens-before edge (CODE-REVIEW
+// MN-9 note: do not touch this from another goroutine without adding a mutex).
 type cappedStore struct {
 	inner    contract.CheckpointStore
 	oversize bool
 }
 
 func (c *cappedStore) Get(ctx context.Context, id string) ([]byte, bool, error) {
-	return c.inner.Get(ctx, id)
+	data, ok, err := c.inner.Get(ctx, id)
+	if err == nil && ok && len(data) > ReviewCheckpointMaxBytes {
+		c.oversize = true
+		return nil, false, ErrOversizeCheckpoint
+	}
+	return data, ok, err
 }
 
 func (c *cappedStore) Set(ctx context.Context, id string, data []byte) error {

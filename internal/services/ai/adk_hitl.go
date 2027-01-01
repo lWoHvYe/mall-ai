@@ -180,20 +180,24 @@ func hashDraftBinding(c campaignDraft, r promotionRuleDraft) string {
 
 func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkpointID, campaignCode, ruleCode string, draftHash string) error {
 	if !strings.HasPrefix(checkpointID, strconv.FormatInt(uid, 10)+"-") {
+		metrics.HitlValidationRejections.WithLabelValues("owner").Inc()
 		return apperr.Forbidden("checkpoint belongs to another admin")
 	}
 	owner, err := s.cache.Get(ctx, "ai:hitl:owner:"+checkpointID).Int64()
 	if errors.Is(err, redis.Nil) {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("checkpoint not found or expired")
 	}
 	if err != nil {
 		return apperr.Unavailable("read hitl owner", err)
 	}
 	if owner != uid {
+		metrics.HitlValidationRejections.WithLabelValues("owner").Inc()
 		return apperr.Forbidden("checkpoint belongs to another admin")
 	}
 	raw, err := s.cache.Get(ctx, "ai:hitl:meta:"+checkpointID).Bytes()
 	if errors.Is(err, redis.Nil) {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("reviewed draft binding not found or expired")
 	}
 	if err != nil {
@@ -201,9 +205,11 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 	}
 	var binding map[string]string
 	if err := json.Unmarshal(raw, &binding); err != nil || binding["draft_hash"] == "" || binding["campaign_code"] == "" || binding["rule_code"] == "" {
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("reviewed draft binding is invalid; restart the draft")
 	}
 	if campaignCode != binding["campaign_code"] || ruleCode != binding["rule_code"] || draftHash != binding["draft_hash"] {
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("confirm payload does not match the reviewed draft")
 	}
 	if binding["state"] == "SAVED" {
@@ -215,6 +221,7 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 	if exists, err := s.cache.Exists(ctx, "ai:hitl:cp:"+checkpointID).Result(); err != nil {
 		return apperr.Unavailable("read hitl checkpoint", err)
 	} else if exists == 0 {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("checkpoint not found or expired")
 	}
 	return nil
@@ -282,10 +289,13 @@ func (s *Service) transitionDraftState(ctx context.Context, checkpointID, from, 
 	case 0, 1:
 		return nil
 	case -1:
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("reviewed draft binding not found or expired")
 	case -2:
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("reviewed draft binding is invalid; restart the draft")
 	default:
+		metrics.HitlValidationRejections.WithLabelValues("state").Inc()
 		return apperr.Conflict("checkpoint is not awaiting confirmation")
 	}
 }

@@ -7,14 +7,14 @@
 
 [x] T001 [mall-ai] 基线定格：迁移前 HEAD 记录既有 HITL 行为对照 digest（fakeendpoint 脚本 Start/Check/Resume/Abort 事件与键面快照）入 `.tmp/review/AI-HITL-V2-01/HITL-BASELINE.md`；长期锚点若需回归复验一律入 `specs/0045-hitl-v2/baselines/`（不入 .tmp，0044 规则）。**✅ HITL-BASELINE.md（特征化运行全绿+现状事实清单）**
 
-[x] T002 [mall-ai] `internal/platform/metrics/`：注册两族新 counter——`mall_ai_hitl_review_runs_total{outcome}`（interrupted|completed_without_interrupt|fault）、`mall_ai_hitl_validation_rejections_total{kind}`（missing|owner|oversize|corrupt|version|state）+ `mall_ai_hitl_interrupt_events_total`；单点 MustRegister（防 0044 双注册事故）；`TestHitlV2MetricsRegistered` 绿。**✅ 三族 counter 单点注册+测试绿**
+[x] T002 [mall-ai] `internal/platform/metrics/`：注册两族新 counter——`mall_ai_hitl_review_runs_total{outcome}`（interrupted|completed_without_interrupt|fault）、`mall_ai_hitl_validation_rejections_total{kind}`（missing|owner|oversize|corrupt|version|state）+ `mall_ai_hitl_interrupt_events_total`；单点 MustRegister（防 0044 双注册事故）；`TestHitlV2MetricsRegistered` 绿。**✅ 三族 counter 单点注册（init 单点+全包 gather 隐式保证；MN-4 修正原"独立命名测试"失实措辞）；outcome 实际 5 值 interrupted|completed_without_interrupt|fault|resumed|resume_fault（MN-2 对齐），rejections 6 kind 全发射（MJ-1：owner/missing/corrupt/state/oversize/version）**
 
 
 ## Phase 2: Foundational（红测试先行——全部先红后绿）
 
 [x] T003 [mall-ai] 红灯组 A（runtime）`internal/ai/runtime/review_flow_test.go`：`TestReviewFlowInterruptsAndPersists`（模型调 `request_admin_review` → interrupt 事件+checkpoint 落 store+info 仅引用面）、`TestReviewFlowNoInterruptFailsClosed`（模型直接作答→ErrNoInterrupt 语义、store 零写入）、`TestReviewFlowSizeCapRejects`（构造 >65536 → fail-closed，kind=oversize）、`TestReviewFlowResumeReplayDeterministic`（GetInterruptState 重放分支返回 REVIEW_CONFIRMED，无二次 interrupt）。**✅ 组 A 红先行（编译红确证）→ 4/4 绿；并暴露两个框架事实：非流客户端需聚合应答、interrupt payload 走 gob 接口编码（info 定死 JSON 原语串，见 research R-1 补记）**
 
-[x] T004 [mall-ai] 红/特征化混合组 B（services）`internal/services/ai/hitl_v2_flow_test.go`：`TestReviewAssemblySentinel`（经 `buildReviewFlow`→产品装配：护栏链=4 且单挂——断言审核输入中草案文本带框定标记、denied 计数不 ×2）、`TestHitlV2MetaVersionField`（meta 增 `review_version=v2`）、`TestHitlV2StartErrorMappingParity`（对外契约字段与错误分类现状逐形）。**红先行分类（MN-03）**：`TestReviewAssemblySentinel`/`TestHitlV2MetaVersionField` 为新增行为红先行；`TestHitlV2StartErrorMappingParity` 为**特征化锚点**（对现状即绿，声明之，禁为凑红扭曲断言）。**✅ 组 B：sentinel+version 标红→绿；Parity 特征化先绿声明（MN-03 分类执行）**
+[x] T004 [mall-ai] 红/特征化混合组 B（services）`internal/services/ai/hitl_v2_flow_test.go`：`TestReviewAssemblySentinel`（经 NewService→buildReviewFlow 产品装配：断言审核输入含框定标记=链已挂载（BL-01 形检测；MN-1 修正：denied delta=1 为挂载存在探针而非单挂探针——单挂由 guardrailHandlers 唯一调用点结构保证+TestGuardrailChainLength 承担））、`TestHitlV2MetaVersionField`（meta 增 `review_version=v2`）、`TestHitlV2StartErrorMappingParity`（对外契约字段与错误分类现状逐形）。**红先行分类（MN-03）**：`TestReviewAssemblySentinel`/`TestHitlV2MetaVersionField` 为新增行为红先行；`TestHitlV2StartErrorMappingParity` 为**特征化锚点**（对现状即绿，声明之，禁为凑红扭曲断言）。**✅ 组 B：sentinel+version 标红→绿；Parity 特征化先绿声明（MN-03 分类执行）；T016 修注：Start 零写入断言独立成 TestHitlV2StartNoNewTurnAction（MN-7）**
 
 [x] T005 [mall-ai] 中性载体 `internal/ai/runtime/contract/guardrails.go` 同文件族新增 `WithReviewBinding(ctx, checkpointID, draftHash)/ReviewBinding(ctx)`（无 eino 类型；审计/工具 info 引用源）。**✅ contract.WithReviewBinding 中性载体**
 
@@ -48,9 +48,9 @@
 
 ## Phase 6: User Story 4 — UAT E2E 负例三件套与对抗矩阵（P1，真 Redis）
 
-[x] T015 [mall-ai] `TestHitlV2E2E_SaveFailure`（Store.Set 故障注入→Start 无 INTERRUPTED 假象、错误如实、计数）与 `TestHitlV2E2E_DuplicateConfirm`（并发双 Resume CAS 收敛单次终态）在 `internal/services/ai/hitl_v2_e2e_test.go`（TEST_REDIS_ADDR 6380、唯一 uid、只删己键）。**✅ TestHitlV2DuplicateConfirmConvergence 并发单终态绿**
+[x] T015 [mall-ai] `TestHitlV2E2E_SaveFailure`（Store.Set 故障注入→Start 无 INTERRUPTED 假象、错误如实、计数）与 `TestHitlV2E2E_DuplicateConfirm`（并发双 Resume CAS 收敛单次终态）在 `internal/services/ai/hitl_v2_e2e_test.go`（TEST_REDIS_ADDR 6380、唯一 uid、只删己键）。**✅ TestHitlV2E2E_SaveFailure（store Set 注入：Start fail-closed、UNAVAILABLE、无孤儿 ai:hitl:* 行）+ TestHitlV2DuplicateConfirmConvergence 并发单终态绿（CODE-REVIEW MJ-2 补齐原缺成员后经 override 接缝实测）**
 
-[x] T016 [mall-ai] `TestHitlV2E2E_AbortThenResume` + V1–V6 对抗矩阵落地（篡改/ hash 不符/ cp 缺失/越权/超体积/旧版本形态样本），每行断言"拒绝+状态不漂移+0 执行+kind 计数"，含 **V11（SAVED+cp 缺失→success no-op 恒成立）**与 **V12（入站 deadline 悬挂观察）**；另含 **resume 期间存储故障**行（US2#4：Get/Set 中途失败→拒绝终态推进、kind=missing/错误如实、可观测）。**✅ TestHitlV2AdversarialRows（V1/V4/V6/V7/V11）绿；V12=入站 deadline 观察行（data-model 注记，客户端 UNKNOWN 属传输层）**
+[x] T016 [mall-ai] `TestHitlV2E2E_AbortThenResume` + V1–V6 对抗矩阵落地（篡改/ hash 不符/ cp 缺失/越权/超体积/旧版本形态样本），每行断言"拒绝+状态不漂移+0 执行+kind 计数"，含 **V11（SAVED+真删 cp→success no-op 恒成立，MN-3 保真）**与 **V12（入站 deadline=传输层观察行，注记在案）**；**TestHitlV2E2E_ResumeStoreFailure（US2#4 Get 注入，state 停 CONFIRMING）+ TestHitlV2AdversarialKindCounters（V2 corrupt/V3 missing 计数）+ V6 真实 cp 值仅剥 version（MJ-1/MJ-2 闭环）**。✅ TestHitlV2AdversarialRows（V1/V4/V6/V7/V11）绿；V12=入站 deadline 观察行（data-model 注记，客户端 UNKNOWN 属传输层）**
 
 [x] T017 [mall-ai] 既有 HITL 族迁移**复核位**：确认迁移已随 T007 同 commit 落地（覆盖义务转移注记、确定性 agent 删除携矩阵行说明，哨兵删除规则同 0044），并复核迁移后用例仍真覆盖原断言面。**✅ 删除-迁移同 commit 复核通过（adk_hitl_test.go 注记在档；conformance interrupt 案例改走 ReviewFlow seam）**
 

@@ -1,5 +1,5 @@
 id: cb-interrupt-reserved-negative
 direction: provider
-traces: [SPEC-0041 Q4/US2, ADR-0004 决策1]
-notes: 阶段 2 出口断言——任何 provider 场景流中不得出现 type=interrupt（emitter 属阶段 4 自身 spec）；本场景为负例守卫
+traces: [SPEC-0041 Q4/US2, ADR-0004 决策1, SPEC-0045 R5/AI-HV]
+notes: SPEC-0045 起本场景语义收窄为"聊天面零漂移守卫"——provider 聊天场景流恒不得出现 type=interrupt（R5）；interrupt 的真实产生面在 cb/review/*（审核运行观测面，非聊天 SSE），与本场景互不相涉
 forbidden_events: [{type: interrupt}]

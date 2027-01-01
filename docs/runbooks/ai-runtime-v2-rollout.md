@@ -17,7 +17,7 @@
 | active turn / lease | 排空窗口在途请求可能断开，属披露项；lease 键/TTL 语义不变；不新增/不自动恢复请求 |
 | 未 claim `ai:action` | 键/格式不变（阶段 1 不改 action 语义）；跨切可用 |
 | `draft_cart` 草案 | 键/格式/TTL 不变；跨切可用；确认仍走既有 draft→confirm→Cart RPC |
-| HITL checkpoint | 键/ID/TTL 不变；若 Eino checkpoint 新格式无法读取，必须 fail-closed 并报错/要求重新生成草案；不得静默部分读取或假装成功（测试 `TestResumeReviewCheckpointIncompatibleFailsClosed`） |
+| HITL checkpoint | 键/ID/TTL 不变；若 Eino checkpoint 新格式无法读取，必须 fail-closed 并报错/要求重新生成草案；不得静默部分读取或假装成功（测试 `TestReviewFlowIncompatibleCheckpointFailsClosed`） |
 | 会话历史 | 当前存储为 role/content 字符串格式，升级不改键/格式；阶段 1 期望跨切可用（既有 session 键/TTL/20 条不变；不实施阶段 3 scope 键变更） |
 | usage/预算/feedback/preferences | 键/格式保持；跨切可用（阶段 1 不改） |
 | RAG alias/pointer/index | 阶段 1 不改 RAG 运行模型/管线（§12-5 选做但排期阶段 6） |

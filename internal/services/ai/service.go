@@ -63,18 +63,21 @@ type Service struct {
 	provider      ProviderConfig
 	reviewTools   []contract.Tool
 	guardrailsCfg contract.GuardrailConfig
-	sessions      sessionStore
-	limiter       limiter
-	usage         usageStore
-	cache         redis.UniversalClient
-	breaker       *circuitBreaker
-	rag           RAGSearcher
-	drafts        CartDraftWriter
-	turns         turnStore
-	actions       turnActionStore
-	orders        orderClient
-	afterSales    afterSalesClient
-	inventory     inventoryClient
+	// checkpointOverride is a TEST-ONLY seam (store fault injection,
+	// SPEC-0045 T015/T016); production wiring never sets it.
+	checkpointOverride contract.CheckpointStore
+	sessions           sessionStore
+	limiter            limiter
+	usage              usageStore
+	cache              redis.UniversalClient
+	breaker            *circuitBreaker
+	rag                RAGSearcher
+	drafts             CartDraftWriter
+	turns              turnStore
+	actions            turnActionStore
+	orders             orderClient
+	afterSales         afterSalesClient
+	inventory          inventoryClient
 	// budgets/prices are copied out of cfg for cheap per-request access.
 	dailyBudget      int64
 	globalBudget     int64
@@ -110,9 +113,11 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	svc := New(cfg, runner, newSessionStore(cache), newLimiter(cache, cfg.RateLimit, cfg.RateWindow), logger)
 	svc.provider = provider
 	svc.guardrailsCfg = contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64}
-	if adminTools, aerr := newAdminTools(d); aerr == nil {
-		svc.reviewTools = adminTools
+	adminTools, aerr := newAdminTools(d)
+	if aerr != nil {
+		return nil, aerr // CODE-REVIEW MN-6: no silent degraded review assembly
 	}
+	svc.reviewTools = adminTools
 	svc.cache = cache
 	svc.rag = d.RAG
 	svc.drafts = d.Drafts

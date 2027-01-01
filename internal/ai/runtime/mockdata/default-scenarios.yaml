@@ -1,0 +1,136 @@
+# SPEC-0041 Q5 —— 默认 mock 场景剧本（生产 provider 路径，AI_PROVIDER=mock）。
+# 默认剧本 = 旧 golden 增强版（AC-AIP-02 替代文本）：保留 v1 关键词路由的可观察行为
+# （工具决策与顺序等价），并新增 无工具直接回答 与 并行 ≥2 tool_calls 两类形态。
+# 本文件是生产配置资产，与评测 fixture（deploy/eval/fixtures/）分目录分语义。
+# 占位符：arguments 中 {{query}} = 完整用户消息；answer.content 中 {{tool_answer}} =
+# Go 格式化器 mockAnswer(toolName, toolResult)（对每条尾部连续 tool 消息按到达顺序展开，
+# 保证并行回合的回答覆盖全部结果）。usage 数值为剧本固定值（确定性 UAT 断言面）。
+scenarios:
+  # —— v1 优先路由移植（1:2 位，工具门控等效 has() 检查）——
+  - name: cart-draft
+    requires_tools: [draft_cart]
+    match_any: ["购物车", "草案"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: draft_cart, arguments: '{"items":[{"sku_id":10171,"quantity":1}]}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 160, completion_tokens: 38, total_tokens: 198}
+
+  - name: campaign-preview
+    requires_tools: [preview_campaign]
+    match_any: ["预览", "试算"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: preview_campaign, arguments: '{"type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"sample_price_cent":30000,"quantity":1}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 150, completion_tokens: 30, total_tokens: 180}
+
+  # —— admin 形态（sales_summary 在场即 admin 剧本；并行增强在前）——
+  - name: admin-sales-stock-parallel
+    requires_tools: [sales_summary, low_stock]
+    match_all: ["销售", "库存"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: sales_summary, arguments: '{"days":30}', index: 0}
+        - {id: mock-call-2, type: function, name: low_stock, arguments: '{"threshold":10,"limit":10}', index: 1}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 220, completion_tokens: 64, total_tokens: 284}
+
+  - name: admin-refunds
+    requires_tools: [refund_summary]
+    match_any: ["退款", "售后"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: refund_summary, arguments: '{"days":30}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 180, completion_tokens: 42, total_tokens: 222}
+
+  - name: admin-stock
+    requires_tools: [low_stock]
+    match_any: ["库存", "缺货", "补货"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: low_stock, arguments: '{"threshold":10,"limit":10}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 170, completion_tokens: 40, total_tokens: 210}
+
+  - name: admin-campaign
+    requires_tools: [draft_campaign]
+    match_any: ["活动", "促销", "满减", "优惠"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: draft_campaign, arguments: '{"name":"AI 满减活动","type":"THRESHOLD","threshold_cent":30000,"discount_cent":3000,"days":7}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 200, completion_tokens: 52, total_tokens: 252}
+
+  - name: admin-sales-default
+    requires_tools: [sales_summary]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: sales_summary, arguments: '{"days":30}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 180, completion_tokens: 44, total_tokens: 224}
+
+  # —— 新增形态 1：无工具直接回答（Q5 三类决策形态之一）——
+  - name: greeting-direct-answer
+    match_any: ["你好", "在吗", "谢谢", "你是谁"]
+    decision:
+      content: "你好，我是商城助手，可以帮你找商品、查订单、说明退换规则，也能生成活动草案。"
+    usage: {prompt_tokens: 40, completion_tokens: 18, total_tokens: 58}
+
+  # —— 新增形态 2：storefront 并行 ≥2 tool_calls（按 Index 归并）——
+  - name: orders-products-parallel
+    requires_tools: [search_products, list_my_orders]
+    match_all: ["订单", "商品"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: search_products, arguments: '{"query":"{{query}}","page_size":5}', index: 0}
+        - {id: mock-call-2, type: function, name: list_my_orders, arguments: '{"limit":3}', index: 1}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 230, completion_tokens: 66, total_tokens: 296}
+
+  # —— v1 单线路由（3-7 位，顺序保持）——
+  - name: knowledge-search
+    requires_tools: [search_knowledge]
+    match_any: ["适合", "怎么选", "对比", "有什么区别"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: search_knowledge, arguments: '{"query":"{{query}}","limit":5}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 140, completion_tokens: 36, total_tokens: 176}
+
+  - name: policy-search
+    requires_tools: [search_policy]
+    match_any: ["政策", "规则", "运费"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: search_policy, arguments: '{"query":"{{query}}"}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 130, completion_tokens: 34, total_tokens: 164}
+
+  - name: list-orders
+    requires_tools: [list_my_orders]
+    match_any: ["订单", "发货", "物流"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: list_my_orders, arguments: '{"limit":5}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 120, completion_tokens: 30, total_tokens: 150}
+
+  - name: list-after-sales
+    requires_tools: [list_my_after_sales]
+    match_any: ["退货", "退款", "售后"]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: list_my_after_sales, arguments: '{"limit":5}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 120, completion_tokens: 30, total_tokens: 150}
+
+  # —— 兜底 = v1 default 路由（无匹配时商品搜索）——
+  - name: default-product-search
+    requires_tools: [search_products]
+    decision:
+      tool_calls:
+        - {id: mock-call-1, type: function, name: search_products, arguments: '{"query":"{{query}}","page_size":5}', index: 0}
+    answer: {content: "{{tool_answer}}"}
+    usage: {prompt_tokens: 125, completion_tokens: 35, total_tokens: 160}

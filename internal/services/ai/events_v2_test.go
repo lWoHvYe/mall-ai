@@ -89,15 +89,15 @@ func assistantUsage(prompt, completion, total int) *contract.Message {
 }
 
 type eventView struct {
-	typ       string
-	turnID    string
-	delta     string
-	errText   string
-	draftJSON string
-	actionID  string
-	actionTy  string
+	typ        string
+	turnID     string
+	delta      string
+	errText    string
+	draftJSON  string
+	actionID   string
+	actionTy   string
 	attribJSON string
-	payload   map[string]any
+	payload    map[string]any
 }
 
 func viewEvents(events []*aiv1.AIChatEvent) []eventView {

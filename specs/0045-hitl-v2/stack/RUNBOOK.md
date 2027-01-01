@@ -13,3 +13,11 @@ export AI_EVAL_USER_URL=http://127.0.0.1:8080 AI_EVAL_ADMIN_URL=http://127.0.0.1
 docker compose -p mall -f infra.yml -f services.yml -f ../../../../mall-ai/$O down
 ```
 凭据为 seed 默认（demo/user123、admin/admin123，与 eval 命令 env 默认一致）。
+
+## 本机环境契约（2027-01-02 失败模式实测登记，阶段 5/6 沿用）
+- services.yml 发布 8080/8081 为 gRPC 位；**BFF HTTP = 容器内 9100**；本机以 override
+  发布 `18080:9100` / `18081:9100` 对齐历史 eval 默认 URL（18080/18081 原为 VM 隧道口径，
+  非本机 compose 事实——勿再当既有契约继承）。
+- macOS 宿主不可直连 docker bridge 网段；一切宿主侧访问走发布端口。
+- 端口避让：mysql→13306、redis→16379、nats→14222、prometheus→19090（他项目占用）。
+- infra 复用既有卷 mall_mysql-data（seed 在案）；RAG 索引由 ai-rag-build 一次性任务保障。

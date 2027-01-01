@@ -17,3 +17,16 @@ services:
   prometheus:
     ports: !override
       - "19090:9090"
+
+  # HTTP 接入正路（2027-01-02 实测登记）：services.yml 发布的 8080/8081 实为
+  # gRPC 语义位，BFF HTTP 在容器内 9100（gateway/admin 皆然；容器内 wget 实证）。
+  # 本机 macOS 无法直连 bridge 段，历史 18080/18081 属 VM 隧道口径——本机以
+  # 下列映射直接对齐该口径，不引入任何临时容器。
+  gateway:
+    ports: !override
+      - "8080:8080"
+      - "18080:9100"
+  admin:
+    ports: !override
+      - "8081:8081"
+      - "18081:9100"

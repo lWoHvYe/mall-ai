@@ -25,6 +25,7 @@ func newHitlTestService(t *testing.T) (*Service, *redis.Client) {
 	svc := &Service{cfg: Config{Enabled: true}, cache: client, log: testLogger()}
 	svc.turns = newRedisTurnStore(client)
 	svc.actions = newRedisTurnActionStore(client)
+	attachReviewAssembly(t, svc) // SPEC-0045 T017: model-driven Start needs the assembly
 	return svc, client
 }
 

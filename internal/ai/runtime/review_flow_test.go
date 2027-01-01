@@ -158,3 +158,14 @@ var (
 	_ model.Option
 	_ = schema.UserMessage
 )
+
+// TestReviewFlowIncompatibleCheckpointFailsClosed replaces the deterministic
+// driver's Incompatible case (coverage obligation migrated WITH the deletion,
+// same commit rule): garbage checkpoint bytes must fail closed on Resume.
+func TestReviewFlowIncompatibleCheckpointFailsClosed(t *testing.T) {
+	store := &memCheckPointStore{values: map[string][]byte{"cp-junk": []byte("not-a-valid-adk-checkpoint")}}
+	flow, _ := reviewFlow(t, store, nil, reviewResponses()...)
+	if err := flow.Resume(context.Background(), "cp-junk"); err == nil {
+		t.Fatal("expected fail-closed error for incompatible checkpoint format")
+	}
+}

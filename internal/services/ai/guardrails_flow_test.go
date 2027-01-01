@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -125,6 +126,20 @@ func TestChatFlowCrossSurfaceDenial(t *testing.T) {
 
 // TestGuardGoldenBaseline (MJ-3): golden-9 event-sequence + content digest
 // snapshot for the T011 equivalence gate (write pre-change; verify post).
+var (
+	goldenClockUNIX = regexp.MustCompile(`"(?:from|to|start_at|end_at)_unix":\d+`)
+	goldenClockCode = regexp.MustCompile(`AI-(?:R-)?\d{6,}`)
+)
+
+// normalizeClockFields strips per-run wall-clock content from golden answers
+// so the equivalence digest is process-stable (declared method; VERIFY uses
+// the same normalization).
+func normalizeClockFields(v string) string {
+	v = goldenClockUNIX.ReplaceAllString(v, `"unix":<TS>`)
+	v = goldenClockCode.ReplaceAllString(v, `AI-<TS>`)
+	return v
+}
+
 func TestGuardGoldenBaseline(t *testing.T) {
 	root, _ := filepath.Abs(filepath.Join("..", "..", ".."))
 	path := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01/GUARD-GOLDEN-BASELINE.txt")
@@ -155,9 +170,13 @@ func TestGuardGoldenBaseline(t *testing.T) {
 		{admin, "退款", "admin-refunds"},
 		{admin, "做一个促销", "admin-campaign"},
 	}
+	// Clock-field normalization (rv0044b note): admin tool payloads carry
+	// legitimate wall-clock content (*_unix fields, AI-<ts> draft codes).
+	// The equivalence digest MUST hash the normalized form — same function is
+	// used at VERIFY time, declared method (PRE-REVIEW re-check MJ-3 note).
 	var b strings.Builder
 	for _, c := range cases {
-		got := runAgent(t, c.run, c.msg)
+		got := normalizeClockFields(runAgent(t, c.run, c.msg))
 		fmt.Fprintf(&b, "%s|%s\n", c.name, got)
 	}
 	sum := sha256.Sum256([]byte(b.String()))

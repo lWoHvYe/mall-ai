@@ -7,7 +7,7 @@
 ## Phase 1: Baseline & Gate Prep [root]
 
 - [x] T001 记录入场基线：mall-ai main（含阶段 1 Release）/gin main/contracts `v1.0.0` tag；两仓 `make verify` 现况；本包 spec/clarify 状态。证据入 root 侧 `.tmp/review/AI-STREAM-V2-01/`（root 会话可暂存 mall-ai 路径）。
-- [ ] T002 [root] checklists 定稿（requirements 自评 + reviewer-owned `stream-review.md` 原样送审，不代勾）。
+- [x] T002 [root] checklists 定稿（requirements 自评 + reviewer-owned `stream-review.md` 原样送审，不代勾）。
 
 ## Phase 2: Q1 Baseline Measurement（A2.5）[mall-ai]
 
@@ -17,11 +17,12 @@
 
 ## Phase 3: Contract Slice & Design Review [root/mall-ai/human]
 
-- [ ] T006 [root] 草拟 mall-ai `docs/adr/0004-cb-event-contract-v2.md`（Status Proposed）：v2 事件词汇（9 类+turn_id）、additive-only 纪律、未知事件降级策略、interrupt 词汇-now/语义-then、EMC N/A 维持及理由、降级补偿机制清单。
-- [ ] T007 [root] tasks/analyze 完成自检（见 `.tmp/.../ANALYZE.md`），补 converge 前置；更新 plan 链接一致性。
-- [ ] T008 [human→独立 reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/ADR-0004/checklists/基线数值；报告 `.tmp/review/AI-STREAM-V2-01/PRE-REVIEW.md`；blocker 清零或 human 书面豁免方可继续。
+- [x] T006 [root] 草拟 mall-ai `docs/adr/0004-cb-event-contract-v2.md`（Status Proposed）：v2 事件词汇（9 类+turn_id）、additive-only 纪律、未知事件降级策略、interrupt 词汇-now/语义-then、EMC N/A 维持及理由、降级补偿机制清单。**补节（BL-1）：Q7 裁决后写"v2 payload→AIChatEvent 传输映射"节，含双侧场景断言层。**
+- [x] T007 [root] tasks/analyze 完成自检（见 `.tmp/.../ANALYZE.md`），补 converge 前置；更新 plan 链接一致性。
+- [x] T008 [human→独立 reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/ADR-0004/checklists/基线数值；报告 `.tmp/review/AI-STREAM-V2-01/PRE-REVIEW.md`；blocker 清零或 human 书面豁免方可继续。**首轮完成（pre-reviewer-0041b）：verdict=BLOCK，BL-1 升 Q7，MJ/MN findings 已修入 v0.2.0；T035 复核。**
+- [ ] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。
 - [ ] T009 [human] 批准 SPEC-0041（v≥0.2.0）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。
-- [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
+- [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（含 AIChatEvent proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
 - [ ] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。
 
 ## Phase 4: Provider Implementation [mall-ai]（T011 后开始）
@@ -33,16 +34,16 @@
 - [ ] T016 [mall-ai] guard 重定义（设计后果 §1）：新边界断言（services/cmd 零 import scenario；runtime 单一入口；contract Eino-free 不变）替换旧 harness-only 断言；AC 文本记录退役原因=Q5。
 - [ ] T017 [mall-ai] C4 前置逐项闭环：并发计时口径（工具 5s×总时限并发语义）定稿+测试；单 action sink 计数 conformance（并行交错负例）；tool/delta 交错顺序契约断言；usage 归因顺序（T014 联动）；全部绿后才允许解除 `ExecuteSequentially`，任一未满足保持顺序并记出口缺口（FR-004）。
 - [ ] T018 [mall-ai] provider 侧 CDC：conformance/集成跑 `contracts/ai/scenarios/`；`make runtime-conformance` 扩展；Q2 fixture 入库（`deploy/eval/fixtures/`，脱敏规则断言脚本）。
-- [ ] T019 [mall-ai] pre-main guard：Makefile/脚本断言 go.mod 无 contracts/ai pseudo-version、无草稿 SHA 进 main；接入 verify。
+- [ ] T019 [mall-ai] pre-main guard：脚本断言**合入 main 时** go.mod 引用为 contracts/ai 正式 tag（dev feature 分支允许绑定草稿 SHA/pseudo-version，以绑定登记为准，避免自锁联调）；作为 main-merge 检查接入 CI 清单/verify。
 - [ ] T020 [mall-ai] 回归全量：TTFB 目标复测（spec 表"实测"列）、golden/eval 新基线重定记录（断言不放宽）、真实 Redis/gRPC seam 同 head ×2、race、`make verify`；含 Q6 承接的 SPEC-0007 #1 边界覆盖测试（长度/session TTL/20 条上限/超时语义负例，随本任务一并绿）。
 - [ ] T021 [mall-ai] 文档同步：矩阵 v2 事件路径行（含 interrupt"支持未用（产生端=阶段 4）"）、open-work（SPEC-0007 #1 关闭注记，待 T030 human 确认）、quickstart、specs/README 状态列。
 - [ ] T022 [mall-ai] `/speckit-converge` 闭环本包（provider 部分），补漏追加，无缺口则 Converged。
 
 ## Phase 5: Consumer Implementation [gin]（T011 后并行；锚定同一冻结 SHA）
 
-- [ ] T023 [gin] 开本仓 change packet（全局号 `0042`，AI BFF 事件 v2）：SPEC-0021/0022 delta 从 canonical 起步，含未知事件降级、mid-stream error 合成回归、切换窗口披露；引用 mall-ai brief 冻结 SHA。
+- [ ] T023 [gin] 开本仓 change packet（全局号 `0042`，AI BFF 事件 v2）：SPEC-0021/0022 delta 从 canonical 起步，含未知事件降级（可观测 warn/metrics）、mid-stream error 合成回归、切换窗口披露、**前端 TS 生成链**（Q6 裁入 gin tasks）；引用 mall-ai brief 冻结 SHA。
 - [ ] T024 [gin] BFF/SSE 转发 v2 + 未知事件降级（跳过+告警、不断流）实现与测试（red 先行；bff aistream/gateway/admin 断言 v2）。
-- [ ] T025 [gin] consumer 侧 CDC：跑同一 scenarios 源（gateway/admin handler 层断言事件解析）；pre-main guard 目标（go.mod contracts/ai 正式版断言）入 verify。
+- [ ] T025 [gin] consumer 侧 CDC：跑同一 scenarios 源（gateway/admin handler 层断言事件解析与 Q7 映射字段）；pre-main guard 目标（**main-merge 时** go.mod contracts/ai 必须正式 tag；联调分支允许草稿绑定）入检查。
 - [ ] T026 [gin] storefront + admin-web 事件解析重做（独立验收：typecheck/vitest/build；E2E 同 head ×2 覆盖 v2 事件流/降级/断流 UI；提案 §11 风险 2 明示不可漏）。
 - [ ] T027 [gin] UAT 执行形态基线重定：新默认 mock 剧本下的 admin Chat/storefront 断言更新（不放宽），记录在案。
 - [ ] T028 [gin] 锁 `contracts/ai v1.1.0`（正式 tag 后）重测全链；SPEC-0021/0022 §4.1 映射合并回 canonical；`/speckit-converge`。
@@ -56,7 +57,7 @@
 
 - [ ] T031 [human] 契约 PR 合入 mall-ai main + tag `contracts/ai/v1.1.0`（随合入发布）。
 - [ ] T032 [human] mall-ai 与 gin 各自独立批准合入 + Release record（SPEC-0041 §Release record 草案由 root 备好：范围、Q1 实测、known limitations（fixture C 延续/Q2 live 口径/EMC N/A/切换披露）、未决项）。
-- [ ] T033 [root] specs/README、两仓 §4.1/§9 合并一致性终检；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。
+- [ ] T033 [root] specs/README、两仓映射节合并一致性终检（SPEC-0007 §4.1/§8 加一次性改名授权注记；SPEC-0040 harness-only 条款退役注记；SPEC-0009 §4.1 替代行；0021/0022 映射位随 0042）；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。
 - [ ] T034 [root] 清理各仓 `.tmp/review/AI-STREAM-V2-01/`（Release 后，AGENTS 要求）；T0xx 全查、`git status` 干净；阶段 3 仅在 human 明示后另立会话启动。
 
 ## Dependencies & Completion Order

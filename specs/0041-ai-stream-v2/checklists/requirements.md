@@ -27,4 +27,4 @@
 - [x] ADR boundary: C-B v2 semantics → mall-ai ADR register (0004 draft), not governance repo (no multi-repo mechanism change).
 - [x] Known-gaps ruling recorded (Q6) per §12-6 before plan acceptance.
 
-**Notes**: item 2 unchecked by design (gate rule, not a defect); all other items self-checked by author — reviewer/human owns `stream-review.md`.
+**Notes**: 原"Q1 数值开放"项已随 A2.5 关闭；本清单其余为作者自评。ADR-0004 的 BL-1 传输映射节待 human Q7 裁决后补齐——`stream-review.md` 中 ADR 项在裁决+补齐前保持未勾（reviewer 判定）。

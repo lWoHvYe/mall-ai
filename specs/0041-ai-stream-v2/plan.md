@@ -89,3 +89,5 @@
 ## ADR Plan
 
 - 草拟 mall-ai **ADR-0004**：`contracts/ai` C-B 事件契约 v2 语义 + 增量演进纪律（Q3/Q4/降级策略/阶段 2 不产生 interrupt/EMC N/A 维持）；随 PRE-REVIEW 一并送审，human 批准。无新增跨仓协作机制，故不需要 mall-governance ADR；若 PRE-REVIEW 提出跨仓机制变化，再按 live §1 判据归档。
+- **PRE-REVIEW 追加（BL-1/Q7）**：ADR-0004 需增"v2 payload→AIChatEvent 传输映射"决策节（推荐 additive optional 字段 = C-A 兼容扩展 + minor，双仓 human 门），裁决前契约冻结（T011）不得推进。
+- **PRE-REVIEW 追加（MJ-1）**：SPEC-0040 canonical 的 harness-only 条款列入本包 supersession/回写范围（E 段）。

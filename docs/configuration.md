@@ -1,0 +1,38 @@
+# mall-ai 配置面与 Redis 键所有权（迁入自 gin `docs/ai-design.md` §Configuration 与试点方案 §9.1）
+
+> 权威实现以本仓 `internal/platform/config`、`cmd/ai` 与 ai 服务代码为准；本文件是迁入时点的配置/键面清单，随行为变更同步。密钥不入库。
+
+## 环境变量（AI service）
+
+| Env | 默认 | 含义 |
+|---|---|---|
+| `AI_ENABLED` | `false` | 功能开关；false 返回 Unavailable |
+| `AI_PROVIDER` | `mock` | `mock` 或 `deepseek` |
+| `DEEPSEEK_API_KEY` | 空 | 生产 `deepseek` 必需（fail-closed） |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI-compatible endpoint |
+| `AI_MODEL` | `deepseek-chat` | 模型 id |
+| `AI_MAX_TOKENS` | `1024` | 输出 token 上限 |
+| `AI_TIMEOUT` | `30s` | 单次模型调用超时 |
+| `AI_RATE_LIMIT` | `20/10m` | 每用户请求配额 |
+| `AI_DAILY_TOKEN_BUDGET` | `0`（禁用） | 每用户 UTC 日 token 预算 |
+| `AI_GLOBAL_DAILY_TOKEN_BUDGET` | `0`（禁用） | 全局日 token 预算 |
+| `AI_CIRCUIT_FAILURES` / `AI_CIRCUIT_COOLDOWN` | `5` / `60s` | 连续失败熔断 |
+| `AI_PRICE_*_CENTS_PER_1K` | `0` | 成本指标可选价格（非计费） |
+| `AI_RAG_ENABLED` | `true` | Redis Search 检索开关 |
+| `EMBEDDING_PROVIDER` | `hash` | `hash`（dev fallback）或 OpenAI-compatible |
+| `EMBEDDING_BASE_URL` / `EMBEDDING_MODEL` / `EMBEDDING_DIM` | 见代码默认 | embedding endpoint/model/dim |
+| `RAG_INDEX` | 空（`ai_kb`） | 索引基础名；非默认基址的指针键带命名空间 |
+| `RAG_ALIAS_REFRESH` | `1m` | AI Pod 重读 published alias 周期 |
+| `RAG_BUILD_MAX_AGE` | `24h` | build Job 新鲜度；`0` 总是重建 |
+| `RAG_BUILD_FORCE` | `false` | 忽略新鲜度强制重建 |
+| `OPS_BRIEF_WEBHOOK_URL` | 空 | ops brief 投递端点 |
+| `OPS_BRIEF_WEBHOOK_SECRET` | 空 | URL 配置时必需（>=16 字符，HMAC-SHA256） |
+
+`AI_PROVIDER=mock` 确定性运行（调用 `search_products` 后基于工具结果回答），本地/CI 无需 API key。
+
+## Redis 键所有权（27 个命名空间，迁键面不迁数据；悬崖披露照旧）
+
+`ai:sess:*`、`ai:turn:{user}:active/done:*`、`ai:action:*`、`ai:cart:draft/done/recent:*`、`ai:hitl:cp/meta/owner:*`、`ai:prefs:*` + `ai:prefs:applied:*`、`ai:feedback:*`、`ai:ops:brief/lock/latest/feedback*`、`ai:rag:current/q:/sem:/versions`、`ai:rl:*`、`ai:usage:*`。
+
+- **数据不迁**：本仓只承接键命名空间所有权与语义；切换/清理遵循提案与试点的悬崖披露，不做长期新旧并行。
+- 键的写入/读取实现位于 `internal/services/ai/`（会话、turn/action、cart draft、HITL checkpoint、preferences、feedback、ops brief、RAG 索引指针/版本、限流、用量等）。

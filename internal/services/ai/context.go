@@ -45,15 +45,27 @@ func turnActionStoreFromContext(ctx context.Context) turnActionStore {
 	return store
 }
 
-// draftSink holds at most one action-bearing proposal for the current turn.
-// publishActionDraft is called only after the proposal record is persisted.
+// draftSink collects the action-bearing proposals published during the
+// current turn (SPEC-0041 v2: emitted inline on the v2 stream in arrival
+// order). publishActionDraft is called only after the proposal record is
+// persisted. FR-012: a turn with more than one action is a failed turn — the
+// service drains pending drafts, emits at most one draft event ever, and ends
+// the stream with a terminal error.
 type draftSink struct {
 	mu         sync.Mutex
+	pending    []pendingDraft
+	actionN    int
+	actionErr  error
+}
+
+// pendingDraft is one published action proposal awaiting stream delivery.
+// toolName ties the proposal to its tool round so the raw tool_result event
+// can be replaced by the identity-bearing draft event (wire-mapping.md).
+type pendingDraft struct {
+	toolName   string
 	data       []byte
 	actionID   string
 	actionType string
-	actionN    int
-	actionErr  error
 }
 
 type draftSinkKey struct{}
@@ -63,7 +75,7 @@ func withDraftSink(ctx context.Context) (context.Context, *draftSink) {
 	return context.WithValue(ctx, draftSinkKey{}, s), s
 }
 
-func publishActionDraft(ctx context.Context, actionID, actionType string, v any) {
+func publishActionDraft(ctx context.Context, toolName, actionID, actionType string, v any) {
 	s, ok := ctx.Value(draftSinkKey{}).(*draftSink)
 	if !ok || s == nil {
 		return
@@ -73,9 +85,7 @@ func publishActionDraft(ctx context.Context, actionID, actionType string, v any)
 		return
 	}
 	s.mu.Lock()
-	s.data = raw
-	s.actionID = actionID
-	s.actionType = actionType
+	s.pending = append(s.pending, pendingDraft{toolName: toolName, data: raw, actionID: actionID, actionType: actionType})
 	s.actionN++
 	s.mu.Unlock()
 }
@@ -110,15 +120,26 @@ func actionDraftCount(ctx context.Context) int {
 	return s.actionN
 }
 
-// take returns this turn's draft payload and metadata. The caller must treat
-// actionN > 1 as a failed turn; no last-wins action is exposed.
-func (s *draftSink) take() (data []byte, actionID, actionType string, actionN int) {
+// drainAll removes and returns every pending draft. The caller must first
+// consult actionCount: a turn with more than one action emits no further
+// drafts (at-most-one-action-event-per-turn holds even mid-publish races).
+func (s *draftSink) drainAll() []pendingDraft {
 	if s == nil {
-		return nil, "", "", 0
+		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	data, actionID, actionType, actionN = s.data, s.actionID, s.actionType, s.actionN
-	s.data, s.actionID, s.actionType, s.actionN = nil, "", "", 0
-	return data, actionID, actionType, actionN
+	out := s.pending
+	s.pending = nil
+	return out
+}
+
+// actionCount returns the total number of actions published for this turn.
+func (s *draftSink) actionCount() int {
+	if s == nil {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.actionN
 }

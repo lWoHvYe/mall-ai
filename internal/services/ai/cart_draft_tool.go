@@ -121,7 +121,7 @@ func newDraftCartTool(catalog catalogClient, inventory inventoryClient, drafts C
 					recordActionError(ctx, err)
 					return cartDraft{}, err
 				}
-				publishActionDraft(ctx, out.DraftID, turnActionCartDraft, out)
+				publishActionDraft(ctx, "draft_cart", out.DraftID, turnActionCartDraft, out)
 			}
 			metrics.AIToolCalls.WithLabelValues("draft_cart", "ok").Inc()
 			return out, nil

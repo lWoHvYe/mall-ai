@@ -133,6 +133,6 @@ func publishCampaignAction(ctx context.Context, out *campaignDraftOutput) (strin
 		recordActionError(ctx, err)
 		return "", err
 	}
-	publishActionDraft(ctx, actionID, turnActionCampaign, out)
+	publishActionDraft(ctx, "draft_campaign", actionID, turnActionCampaign, out)
 	return actionID, nil
 }

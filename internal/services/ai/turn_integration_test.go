@@ -63,7 +63,7 @@ type actionSinkTestAgent struct{ n int }
 
 func (a actionSinkTestAgent) Stream(ctx context.Context, _ []*contract.Message) (contract.MessageStream, error) {
 	for i := 0; i < a.n; i++ {
-		publishActionDraft(ctx, fmt.Sprintf("action-%d", i), turnActionCartDraft, map[string]string{"n": fmt.Sprintf("%d", i)})
+		publishActionDraft(ctx, "draft_cart", fmt.Sprintf("action-%d", i), turnActionCartDraft, map[string]string{"n": fmt.Sprintf("%d", i)})
 	}
 	return contract.StreamFromSlice([]*contract.Message{{Role: contract.RoleAssistant, Content: "draft"}}), nil
 }

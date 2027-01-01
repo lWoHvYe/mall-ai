@@ -113,7 +113,7 @@ func TestV2CumulativeRepairStaysLive(t *testing.T) {
 			{Role: "assistant", Content: "你", Delay: 15 * time.Millisecond},
 			{Content: "你好", Delay: 60 * time.Millisecond},
 			{Content: "你好呀", Delay: 60 * time.Millisecond},
-			{Finish: "stop"},
+			{Finish: "stop", Delay: 60 * time.Millisecond},
 		},
 	})
 	defer srv.Close()
@@ -124,8 +124,7 @@ func TestV2CumulativeRepairStaysLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	var deltas []string
-	var late bool
-	deadline := 120 * time.Millisecond
+	var lastArrival time.Duration
 	for {
 		msg, recvErr := reader.Recv()
 		if errors.Is(recvErr, io.EOF) {
@@ -136,19 +135,18 @@ func TestV2CumulativeRepairStaysLive(t *testing.T) {
 		}
 		if msg != nil && msg.Content != "" {
 			deltas = append(deltas, msg.Content)
-			if time.Since(t0) > deadline {
-				late = true
-			}
+			lastArrival = time.Since(t0)
 		}
 	}
+	eofAt := time.Since(t0)
 	reader.Close()
-	// The third scripted chunk lands at 135ms; if all deltas were received
-	// before that, delivery is live even for cumulative input.
 	if strings.Join(deltas, "|") != "你|好|呀" {
 		t.Fatalf("deltas = %v, want per-chunk repairs", deltas)
 	}
-	if late {
-		t.Fatalf("cumulative repair still waits for stream end: late chunk observed")
+	// The stream ends >=60ms after the last content chunk; aggregation would
+	// deliver every delta only at that point, live delivery must not.
+	if lastArrival > eofAt-40*time.Millisecond {
+		t.Fatalf("cumulative repair still waits for stream end: last delta at %v, EOF at %v", lastArrival, eofAt)
 	}
 }
 

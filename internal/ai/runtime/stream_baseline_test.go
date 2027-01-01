@@ -85,6 +85,9 @@ type q1Collector struct {
 	Extras  map[string]any      `json:"extras"`
 }
 
+// q1ExitGate enables the frozen Q1 numeric gate (T020 exit measurement).
+func q1ExitGate() bool { return os.Getenv("MALL_AI_Q1_EXIT") != "" }
+
 func newQ1Collector() *q1Collector {
 	return &q1Collector{Metrics: map[string][]q1Stat{}, Extras: map[string]any{}}
 }
@@ -258,17 +261,32 @@ func TestQ1BaselineFakeEndpoint(t *testing.T) {
 		c.add(fmt.Sprintf("fakeendpoint_ttfb_p50_pass%d", pass+1), ttfbStat)
 		c.add(fmt.Sprintf("fakeendpoint_e2e_p95_pass%d", pass+1), e2eStat)
 
-		// Baseline behavior assertion: the current implementation aggregates
-		// the whole provider stream before emitting the first delta, so TTFB
-		// is not just the first chunk time but the scripted generation time.
-		if ttfbStat.P50Ms < float64(scriptedGeneration.Milliseconds())*0.8 {
-			t.Fatalf("pass %d: TTFB p50 %.1fms below 80%% of scripted generation %v — aggregation assumption broken (implementation changed?)", pass+1, ttfbStat.P50Ms, scriptedGeneration)
+		// v2 structural assertion (T013 replaced the v1 aggregation
+		// assertion; supersession of AC-AIC-06): the first delta must land
+		// strictly inside the scripted generation window — no
+		// full-aggregation first packet. The gap (scripted tail after the
+		// first chunk: 66-10=56ms) is additive-noise robust, unlike raw
+		// timings under a loaded machine.
+		if ttfbStat.P50Ms > float64(scriptedGeneration.Milliseconds())-10 {
+			t.Fatalf("pass %d: TTFB p50 %.1fms >= first-chunk bound — aggregation regressed", pass+1, ttfbStat.P50Ms)
 		}
-		if e2eStat.P50Ms < ttfbStat.P50Ms {
-			t.Fatalf("pass %d: E2E p50 < TTFB p50", pass+1)
+		if e2eStat.P50Ms-ttfbStat.P50Ms < 40 {
+			t.Fatalf("pass %d: E2E-TTFB gap %.1fms < 40ms — first delta not live", pass+1, e2eStat.P50Ms-ttfbStat.P50Ms)
+		}
+		if q1ExitGate() {
+			// Frozen Q1 gate (spec table, T020 exit measurement; run this
+			// test isolated with MALL_AI_Q1_EXIT=1 to keep the judgment on
+			// the calibrated unloaded environment).
+			const baselineTTFBp50, baselineE2Ep95 = 74.0, 76.0
+			if ttfbStat.P50Ms > 50 || ttfbStat.P50Ms > baselineTTFBp50*0.7 {
+				t.Fatalf("Q1 gate: TTFB p50 %.1fms violates <=50ms and >=30%% vs baseline %.1fms", ttfbStat.P50Ms, baselineTTFBp50)
+			}
+			if e2eStat.P95Ms > 80 || e2eStat.P95Ms > baselineE2Ep95*1.05 {
+				t.Fatalf("Q1 gate: E2E p95 %.1fms violates <=80ms and <=5%% degradation vs baseline %.1fms", e2eStat.P95Ms, baselineE2Ep95)
+			}
 		}
 	}
-	c.Extras["fakeendpoint_script"] = "tool loop: 1 tool-call response + 1 content response, scripted provider generation >= 66ms, deltas buffered by toolAwareModel (v1)"
+	c.Extras["fakeendpoint_script"] = "tool loop: 1 tool-call response + 1 content response, scripted provider generation >= 66ms, live per-chunk replay (v2)"
 	writeQ1Evidence(t, c, "fakeendpoint")
 }
 
@@ -356,6 +374,9 @@ func TestQ1BaselineStreamBreak(t *testing.T) {
 		c.add(fmt.Sprintf("break_error_pass%d", pass+1), st)
 		if st.P95Ms > 2000 {
 			t.Fatalf("pass %d: break->error p95 %.0fms exceeds 2s sanity bound", pass+1, st.P95Ms)
+		}
+		if q1ExitGate() && st.P95Ms > 5 {
+			t.Fatalf("Q1 gate: break->error p95 %.2fms violates <=5ms", st.P95Ms)
 		}
 	}
 	c.Extras["break_error_message_sample"] = lastErr

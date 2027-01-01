@@ -225,7 +225,7 @@ func TestV2ParallelToolCalls(t *testing.T) {
 	if views[2].payload["name"] != "list_my_orders" || views[2].payload["summary"] != "1 个订单" {
 		t.Fatalf("first result = %v", views[2].payload)
 	}
-	if views[3].payload["name"] != "search_products" || views[3].payload["summary"] != "3 件商品" {
+	if views[3].payload["name"] != "search_products" || views[3].payload["summary"] != "找到 3 件商品" {
 		t.Fatalf("second result = %v", views[3].payload)
 	}
 	assertTurnIdentity(t, views)
@@ -245,7 +245,7 @@ func TestV2DraftEventBeforeAnswer(t *testing.T) {
 			assistantText("已生成购物车草案，请确认后才会加入。"),
 		},
 		onStream: func(ctx context.Context) {
-			publishActionDraft(ctx, "d-1", "cart_draft", map[string]any{
+			publishActionDraft(ctx, "draft_cart", "d-1", "cart_draft", map[string]any{
 				"type": "cart_draft", "draft_id": "d-1", "items": []any{}, "total_cent": 59800,
 			})
 		},
@@ -322,8 +322,8 @@ func TestV2TwoActionsFailClosed(t *testing.T) {
 			assistantText("两段草案"),
 		},
 		onStream: func(ctx context.Context) {
-			publishActionDraft(ctx, "d-1", "cart_draft", map[string]any{"draft_id": "d-1"})
-			publishActionDraft(ctx, "d-2", "cart_draft", map[string]any{"draft_id": "d-2"})
+			publishActionDraft(ctx, "draft_cart", "d-1", "cart_draft", map[string]any{"draft_id": "d-1"})
+			publishActionDraft(ctx, "draft_cart", "d-2", "cart_draft", map[string]any{"draft_id": "d-2"})
 		},
 	}
 	svc, sessions, stream := newV2Service(t, publishing)
@@ -358,11 +358,13 @@ func TestV2TwoActionsFailClosed(t *testing.T) {
 // TestV2ToolResultSummaryRedaction: summaries are count/shape digests, never
 // raw payload; bounded at 256 runes; truncated marks oversized sources.
 func TestV2ToolResultSummaryRedaction(t *testing.T) {
-	sensitive := `{"after_sales":[{"after_sale_no":"AS-1","status":"PROCESSING","buyer_phone":"13800000000","note":"上门取件：中关村大街1号 王先生 13800000000"}]}`
+	sensitive := `{"after_sales":[{"after_sale_no":"AS-1","status":"PROCESSING","buyer_phone":"13800000000","note":"上门取件：中关村大街1号 王先生 13800000000"},` +
+		`{"after_sale_no":"AS-2","status":"PROCESSING","buyer_phone":"13800000001","note":"详细地址第二十八条 李女士 13800000001 备注补充内容较长用于触发截断标记验证"},` +
+		`{"after_sale_no":"AS-3","status":"DONE","buyer_phone":"13800000002","note":"地址三 赵先生 13800000002 备注内容也较长继续加长以超过二百五十六字符预算触发截断位"}]}`
 	agent := scriptedAgent{chunks: []*contract.Message{
 		assistantToolCalls(tc("c1", "list_my_after_sales", `{"limit":5}`)),
 		toolMsg("list_my_after_sales", sensitive),
-		assistantText("有 1 条售后处理中。"),
+		assistantText("有 3 条售后处理中。"),
 	}}
 	svc, _, stream := newV2Service(t, agent)
 	views := runChat(t, svc, stream)
@@ -374,13 +376,28 @@ func TestV2ToolResultSummaryRedaction(t *testing.T) {
 	if utf8Len(sum) > 256 {
 		t.Fatalf("summary longer than 256 runes: %d", utf8Len(sum))
 	}
-	for _, leak := range []string{"13800000000", "王先生", "中关村", "上门取件", "after_sale_no", "AS-1"} {
+	if sum != "3 条售后" {
+		t.Fatalf("derived summary = %q, want count digest", sum)
+	}
+	for _, leak := range []string{"13800000000", "13800000001", "13800000002", "王先生", "李女士", "中关村", "上门取件", "after_sale_no", "AS-1"} {
 		if strings.Contains(sum, leak) {
 			t.Fatalf("summary leaks raw payload %q: %q", leak, sum)
 		}
 	}
 	if v, ok := tr.payload["truncated"].(bool); !ok || !v {
 		t.Fatalf("truncated flag = %v (%v)", tr.payload["truncated"], tr.payload)
+	}
+}
+
+// TestToolResultSummaryPassThrough: a tool-provided sanitized summary passes
+// through the 256-rune budget; overlong summaries are cut and marked.
+func TestToolResultSummaryPassThrough(t *testing.T) {
+	if s, tr := toolResultSummary("search_products", `{"summary":"3 件商品","products":[{"name":"手机A"},{"name":"手机B"},{"name":"手机C"}]}`); s != "3 件商品" || tr {
+		t.Fatalf("pass-through = %q/%v", s, tr)
+	}
+	long := strings.Repeat("字", 300)
+	if s, tr := toolResultSummary("search_products", `{"summary":"`+long+`"}`); utf8Len(s) != 256 || !tr {
+		t.Fatalf("overlong = %d runes/%v", utf8Len(s), tr)
 	}
 }
 

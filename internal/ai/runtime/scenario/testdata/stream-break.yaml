@@ -1,9 +1,13 @@
 name: stream-break
-description: A provider stream error after a partial chunk is fail-closed and surfaces the error.
+description: A provider stream error after a partial chunk keeps the chunks
+  already delivered and surfaces the error as terminal (SPEC-0041 v2,
+  cb-error-then-no-done); nothing downstream commits a partial success.
 chunks:
   - role: assistant
     content: "partial"
 stream_error: "upstream stream interrupted"
 expect:
-  messages: []
+  messages:
+    - role: assistant
+      content: "partial"
   error_contains: "upstream stream interrupted"

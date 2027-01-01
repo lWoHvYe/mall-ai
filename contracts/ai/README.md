@@ -4,7 +4,10 @@
 > **内容边界**（L1.5 契约权威三分）：本目录只承接**机器接口**（proto / 事件 schema / 生成代码）与 **scenarios**；业务行为权威是 ai 域 canonical spec，不在本目录，也不得在本目录复制第二套业务 Canonical。跨域不变量场景放 `scenarios/`（阶段 2 起）。
 > **版本发布**：Go 子模块 `github.com/lWoHvYe/mall-ai/contracts/ai`；契约正式版本随契约 PR 合入 `main` 打 tag `contracts/ai/v1.0.0`（契约包是 schema，不等服务 Release）。草稿/预发布只供联调，不得进消费方 `main`（L1.5）。
 
-## 当前状态：v1.0.0（2027-01-01 随契约 PR 合入 main 发布；按 DRI 裁决定稿）
+## 当前状态：v1.1.0（已随阶段 2 契约 PR 合入 main 发布 tag）
+
+- **v1.1.0（已发布）**：C-A + `AIChatEvent.payload_json`（Q7 additive）；C-B 新增段（`cb/`，冻结 `e52bc1c`，7 scenarios）。
+- **v1.2.0（草稿进行中，SPEC-0043 Q6=B）**：C-A 再次 additive——`AIFeedbackRequest` 新增 optional `admin`(5)/`context`(6)，其余零变更；登记见 `cb/BINDING.md`（草稿 SHA；未合 main 未打 tag，正式 v1.2.0 随契约 PR）。
 
 - **DRI 裁决（人类 2027-01-01）**：Q1 选 **B1**（AI 域 typed 草案消息，不再引用业务 `Campaign`/`PromotionRule`）；Q2 确认 proto package `mall.ai.v1`；Q3 确认本地 `Empty`。
 - **C-A（v1.0.0）** `api/proto/mall/ai/v1/ai.proto`：AIService 16 个 RPC + 25 个源 AI 专属消息 + 本地 `Empty` + Q1-B1 新增 `AICampaignDraft`（10 字段）/`AIPromotionRuleDraft`（16 字段）。**不 import 任何 gin 业务 proto，无 C-C 契约模块依赖**。`ResumeCampaignDraftRequest` 字段 5/6 为 `AICampaignDraft`/`AIPromotionRuleDraft`（DRI 批准的 Q1-B1 语义变更，替代原 `mall.v1.Campaign`/`mall.v1.PromotionRule`）。生成 Go：`api/gen/mall/ai/v1/`。

@@ -148,7 +148,7 @@ adr: []
 
 ## Release record — `AI-GUARDRAILS-01-R1`（human 定稿 2027-01-01）
 
-- **合入**：main merge `e1a3598`（分支 HEAD `76d1a8a`；起点 `origin/main@e5a9dc4`）。`contracts/ai` 本单**零改动**（无 C-A/C-B 语义变化，`git diff` 实证）。
+- **合入**：main merge `e1a3598`（分支 HEAD `76d1a8a`；起点 `origin/main@e5a9dc4`）。Release 后收口批：T018 回写 `cf8b000`、T019 converge 修复 `dff1b04`、digest 锚点入库（AGENTS §7 合规，`.tmp` 不再承载测试依赖）merge `add79bd`——**最终 Release HEAD = `add79bd`**，四件套收口复跑绑定该头（make verify rc=0；真 Redis seam 同 head ×2 exit=0×2；-race 全绿；隔离时延门 exit=0）。`contracts/ai` 本单**零改动**（无 C-A/C-B 语义变化，`git diff` 实证）。
 - **发布决定**：护栏三类（输入框定/输出拦截/动作 gate）经 v0.9 Handlers 挂载，**默认开启**（`AI_GUARDRAILS_ENABLED=true`）；关闭面=文档化回退（阶段 2 直通），等价由 `TestNormalizeParity`+双 digest（runtime `3b993247cfbdfaff` / golden `b1023e30cea87bcd`）+`TestProductionAssemblyMountsGuardrails` OFF 分支锚定。
 - **门槛实测（Q6=a，最终 Release HEAD 收口复跑，干净树）**：注入检出 96/96=100%；输入面误报 0/222；PII/承诺零漏 123/123（其中 8 条 split 组经真实 WrapModel 尾窗流式管线判定）；输出误拦 0/12+0/139；直通时延门（阶段 2 Q1 口径）护栏开启同轮 on/off E2E p95 比 +0.98%（≤+10%）。回归：`make verify` rc=0（含 `eval-guardrails` CI 门）、真 Redis seam 同 head ×2 exit=0×2、`-race` 全绿。
 - **canonical 合并**：SPEC-0006 新族 **AI-GD-01..06**（§4.2 表+§9 注记，F1 关闭断言并入 AI-GD-05）；SPEC-0040 矩阵 Handlers 行与 §12#2 定稿行（含 `TestCheckpointResumeToolSurface` 真 checkpoint/resume 锚定）；open-work F1 closed 定格+观察项两条；specs/README 与 README 状态行。

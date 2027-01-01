@@ -46,13 +46,16 @@ adr: []
 | Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | ✅ **(a) 场景文件驱动 + 增强默认剧本**：scenario 引擎从 test/eval harness 进 runtime provider 选择（生产化边界与阶段 1 harness-only guard 的调整见 plan，Eino 边界纪律不变）；默认剧本=旧 golden 增强版（覆盖 tool_call 决策路径与并行形态）；UAT 执行形态随新剧本切换并在 AC-AIP-02（本 change 替代文本）声明 |
 | Q6 | 阶段 2 known gaps 承接（§12-6） | ✅ **继承 SPEC-0007 #1**（timeout/长度/TTL/20 边界覆盖，入 tasks）；#2/#3 顺延阶段 3；SPEC-0009/0006/0008/0010/0011 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks |
 
-**Q1 目标数值占位（基线测量后、PRE-REVIEW 终稿前必须填死，否则不得进入实现门）**：
+**Q1 目标数值（基线已测于 A2.5/T004，证据 `.tmp/review/AI-STREAM-V2-01/Q1-BASELINE.md`；已按 Q1 裁决写死，A3 PRE-REVIEW 送终稿）**：
 
-| 指标 | 基线（待测） | 目标（待定死） |
+| 指标 | 基线（现有 v1 实现，fake endpoint 工具环场景） | 目标（定死） |
 |---|---|---|
-| TTFB p50（fake endpoint，场景 mock） | _ | 相对改善 ≥30% 且 ≤ _ ms |
-| 端到端 p95 | _ | 相对劣化 ≤5% 且 ≤ _ ms |
-| 断流→error 事件延迟 | _ | ≤ _ ms |
+| TTFB p50（fake endpoint，场景 mock） | 74 ms（两遍×两运行 73.5–74.0，n=30；TTFB≈端到端证实全量聚合首包；场景 mock 进程内地板 ≈0.2 ms） | 相对改善 ≥30% 且 ≤ **50** ms |
+| 端到端 p95 | 76 ms（间差 ≤1.6%） | 相对劣化 ≤5% 且 ≤ **80** ms |
+| 断流→error 事件延迟 | p50 0.2 ms / p95 0.3 ms（断连时刻→neutral 流 Recv 错误） | ≤ **5** ms |
+
+> 口径：测量 seam = runtime 中性 `contract.MessageStream`（service 同步 1:1 映射 v1 事件，事件等价）；
+> 脚本化 provider 生成时间 ≥66ms；相对/绝对两条件经基线核算可两全（无 2-FAIL 触发）；T020 复测用同一测试与脚本。
 
 ## User Scenarios & Testing
 

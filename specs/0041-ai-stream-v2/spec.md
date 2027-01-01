@@ -133,3 +133,18 @@ storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可
 5. `gin internal/services/gateway|admin + platform/bff + frontend(storefront/admin-web)`：consumer 切片（Q6 已裁：前端 TS 生成链随 0042 tasks），锁 `contracts/ai v1.1.0` 后合 main；
 6. `mall-governance`：阶段裁决与出口记录（无实现）。
 合入顺序：**1 → (3 ∥ 5) → 2/4 随各仓 Release → root 联合验证 → 独立 human 合门/Release**。
+
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-STREAM-V2-01-R1` |
+| approved_by | human |
+| approved_at | 2027-01-01 |
+| source | SPEC-0041（approved 1.1.0，T009 同日批准）+ ADR-0004（Accepted）；Q1–Q7 全部 human 逐项裁决（2027-01-01，ask-question）。Release 批准由 human 在本会话明确作出（T031a 授权现在执行 / T032 授权记录批准，同阶段 1 先例），作者据此记录，非自批 |
+| scope | 真流式（首包非聚合）；事件协议 v2（9 类词汇产生 8 类，interrupt 保留）；C-B 契约 `contracts/ai v1.1.0`（C-A additive `payload_json`，既有字段零变更）；默认 mock 场景文件驱动（AC-AIP-02→07）；C4 五前置后并行解锁；消费侧降级/前端重做随 gin `AI-STREAM-V2-01-consumer` 同步合入（各自 Release 注记）。不改 Redis 键/TTL、写边界、RAG、C-C |
+| merged canonical | SPEC-0007 v1.3.0（§3.2/§6/§4.3 AI-ST-01..03/§4.1 映射/§9 gap#1 关闭）；SPEC-0009 v1.1.0（§3.1/AC-AIP-07/§4.1）；SPEC-0040 v1.0.1（harness-only 退役注记）；ADR-0004；specs/README 行更新；gin 侧 SPEC-0021/0022 回写随其合入 |
+| verification | 独立 PRE-REVIEW（pre-reviewer-0041b，首轮 BLOCK→修复→re-check PASS，checklist 18/18）；独立联合 CODE-REVIEW（code-reviewer-0041c，APPROVE WITH COMMENTS，F1–F5 全处置：F2 guard 四态自测、F3 漂移负例补档含无效探针如实记录、F5 context 确认）；root T029 联合复核（契约冻结零漂移 diff、mall-ai Redis 同 head ×2 13 ok/0 skip、race、conformance；gin 定向+race、consumer CDC 7/7）；换绑正式 v1.1.0 后两仓 make verify 复绿、gin `--require-tag` PASS；Q1 出口实测（校准隔离，同 head ×2）：TTFB p50 12.2–12.5ms（-83% vs 74ms 基线）、E2E p95 ≤78.0ms、断流→error p95 ≤0.41ms；storefront v2 E2E 自包含同 head ×2 全过；pre-main guard 双向实测拦截草稿 |
+| known_limitation | 真 UAT 栈（VM）当前未运行：storefront v2 E2E 以本地构建 bundle + route-mock 完成（UI bundle 为 v2 重做后构建；VM 503 探测记录在案），真栈全链断言重定留作联合阶段后续验证项；真 UAT 全栈 admin E2E 为 route-mock 形态；live provider 数字不入库（§12-4 A 延续）；Q1 数值判定仅在冻结校准口径（MJ-2 调和），非生产时延承诺；F1 工具面 summary 信任边界为阶段 4 前置义务（open-work 记录）；eino/eino-ext MVS 错配与真实 provider 行为限制延续阶段 1；cluster drill 延续 N/A+理由 |
+| rollback | 排空后整版本回退（v1.1.0 契约 tag 与历史 `contracts/ai v1.0.0` 并存不可变；服务回退旧镜像后 v2 事件不再产生，`payload_json` 对旧 consumer 不可见即忽略）；Redis 键/TTL 无变化；无 DB migration；回退披露同阶段 1 模式（runbook）；重新发布需重新 human gate |

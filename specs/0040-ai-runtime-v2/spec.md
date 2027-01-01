@@ -2,7 +2,7 @@
 id: SPEC-0040
 title: AI Runtime v2 阶段 1：Eino 运行时升级与运行时契约基线
 status: approved
-version: 1.0.0
+version: 1.0.1
 updated_at: 2027-01-01
 owner: lead
 approved_by: human
@@ -208,3 +208,5 @@ adr: []
 | known_limitation | 升级前 fixture 录制/replay 由 human clarify C 明确豁免；真实 provider live 未运行（§12-4 A known limitation）；eino v0.9.24 + eino-ext/openai v0.1.13 经 Go MVS 组合，上游错配与真实 provider 行为未验证、无兼容层；`AgenticMessage`、`WrapModel`/checkpoint 工具列表继承未验证；真实集群排空/原子换版/整版本回滚演练 **N/A**（无可用非生产集群；仅本地测试/runbook 核对，见 runbook §4）；HITL 不兼容 checkpoint 仅以损坏字节测试 fail-closed，未回放真实旧格式；会话兼容为格式级验证；部分中性词汇表字段为后续阶段保留（见 contract 文档）。以上不阻断本阶段 Release，但不得宣称已验证 |
 | human_waiver | human 2027-01-01 明确豁免缺失的实施前独立设计审查，接受独立 retrospective design review（ACCEPT WITH COMMENTS）作为缓解；未声称实施前预审已执行（T040 记录） |
 | rollback | 按 clarify A 排空后整版本回退（旧镜像+旧代码），披露新版本已写但旧版本不可读的状态；不假设混合版本互读。HITL checkpoint 不兼容 fail-closed、需重新生成草案；会话格式/Redis 键/TTL 本阶段不变；回滚不涉及 DB migration；重新发布需重新走 human gate |
+
+> **2027-01-01 harness-only 条款退役（v1.0.1；SPEC-0041 Q5，Release `AI-STREAM-V2-01-R1`）**：FR-005、US3 AC2、Key Entities"场景 mock 引擎"行与 Independent Test 中的"仅经 test/eval harness 注入"限定由 human 同日裁决退役——scenario 引擎允许进入 `internal/ai/runtime` 的 provider 选择路径作为默认 mock 实现。新边界（阶段 2 起）：`internal/services/ai` 与 `cmd/` 不得直接 import scenario，runtime 内单一生产入口，contract 包保持 Eino-free；断言见 SPEC-0041 T016 替换测试。上文原文保留为阶段 1 历史表述，不再代表当前边界。

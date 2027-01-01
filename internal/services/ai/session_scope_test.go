@@ -212,16 +212,25 @@ func TestPrefUseRecordIsScoped(t *testing.T) {
 	}
 }
 
-// TestFeedbackCarriesScopeDimensions: feedback entries must record scope_id
-// and surface while retaining session_id (D3 row 5). RED now: no such fields.
+// TestFeedbackCarriesScopeDimensions: with the CURRENT request shape (no
+// admin/context fields yet), SubmitFeedback must still resolve scope via the
+// by-sid sidecar written during a prior Chat turn (Q6=B immediate-accuracy
+// path). RED now: no sidecar, no scope_id/surface fields.
 func TestFeedbackCarriesScopeDimensions(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
 	uid := int64(885001 + time.Now().Nanosecond()%1000)
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
 	ctx := context.Background()
+
+	// A prior Chat turn on this (uid, sid) must populate the by-sid sidecar.
+	sid := "scoped-fb"
+	chatOnce(t, svc, uid, sid, "要反馈的回答", false, "", "")
+
 	today := time.Now().UTC().Format("20060102")
 	fkey := "ai:feedback:" + today
 	if _, err := svc.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
-		UserId: uid, SessionId: "scoped-fb", Rating: 1,
+		UserId: uid, SessionId: sid, Rating: 1,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -231,17 +240,16 @@ func TestFeedbackCarriesScopeDimensions(t *testing.T) {
 	}
 	found := false
 	for _, v := range vals {
-		if strings.Contains(v, fmt.Sprintf(`"user_id":%d`, uid)) && strings.Contains(v, `"scoped-fb"`) {
-			// shared instance hygiene: remove only our entry, never the list key
+		if strings.Contains(v, fmt.Sprintf(`"user_id":%d`, uid)) && strings.Contains(v, fmt.Sprintf(`%q`, sid)) {
 			t.Cleanup(func() { _ = client.LRem(ctx, fkey, 0, v).Err() })
 			found = true
 			if !strings.Contains(v, `"scope_id"`) || !strings.Contains(v, `"surface"`) {
-				t.Fatalf("feedback entry missing scope dimensions: %s", v)
+				t.Fatalf("feedback entry missing scope dimensions (sidecar reverse-lookup not implemented): %s", v)
 			}
 		}
 	}
 	if !found {
-		t.Skip("feedback entry for this uid/session not found in today's list (shared instance): " + fkey)
+		t.Skip("our feedback entry not present in shared today's list: " + fkey)
 	}
 }
 

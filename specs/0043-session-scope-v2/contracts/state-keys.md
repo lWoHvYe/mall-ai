@@ -9,7 +9,8 @@
 | `ai:sess:v2:{uid}:idx` | mall-ai services/ai | 31m（续期） | **新增** per-user LRU 索引 | zset，成员=窗口键 |
 | `ai:prefs:applied:<uid>:<sid>` | mall-ai services/ai | 1h | **退役**（同悬崖） | 原偏好使用记录 |
 | `ai:prefs:applied:<uid>:<ScopeID>` | mall-ai services/ai | 1h | **新增**（Q1=a） | 值保留 session_id 字段 |
-| `ai:feedback:*` | mall-ai services/ai | 现状 | 值扩展 +surface/+scope_id | 键不变，旧字段语义不破坏 |
+| `ai:feedback:*` | mall-ai services/ai | 90d | 值扩展（见 data-model §2 / research R-10） | 键不变；请求侧新增 optional 输入（Q6=B） |
+| `ai:sess:v2:{uid}:by-sid:<sha12(sid)>` | mall-ai services/ai | 31m | **新增** feedback 侧车反查 | LRU 淘汰连带清理成员 |
 | `ai:turn:{uid}:*` / `ai:action:*` / `ai:cart:*` / `ai:hitl:*` | mall-ai（turn 域） | 现状 | **零改动**（D3 表承诺） | lease 键 `(user, client session)` 维持 |
 | `ai:usage:<UTC day>:*` / `ai:rate:*` | mall-ai | 现状 | 零改动；Q4 语义正式化 | UTC 日切+软限额=既有行为的条款化 |
 | gin BFF 侧键 | gin 仓 | — | 不触及 | 单仓路由；BFF 铸造 session_id 不变 |

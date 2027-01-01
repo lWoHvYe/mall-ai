@@ -42,6 +42,21 @@
 - **Decision**: 出口记录三数：① 会话 Load/Append p50/p95（真 Redis seam 本地环回，同 head ×2）；② 切换前后键基数对照（`ai:sess:*` vs `ai:sess:v2:*`，验收=新键族上界 16×用户数）；③ TTFB/端到端既有门不回退（复跑 SPEC-0041 Q1 隔离门，容忍带 ±10%）。
 - **Rationale**: 与阶段 2 判定口径同构（中性 seam、校准隔离环境），避免再造第二事实源。
 
+## R-9 Eino v0.9.24 能力核查（Q6=B + human「充分利用 Eino 能力」指示）
+
+- **Decision**: 采纳两处框架原生能力，其余不强行迁移：
+  1. `adk.WithSessionValues` / `GetSessionValues` / `AddSessionValue`（chatmodel.go:174/299、call_option.go:52）：Chat 运行链以框架会话值携带服务端派生 scope（runtime 边界内由中性输入投影为 session values；Eino 类型不出边界，D1 保持）。工具/记录路径取 scope 不再依赖临时 ctx-value 新增。
+  2. 既有 `compose.WithCheckPointStore`/`WithCheckPointID`（chatmodel.go:1047+）维持阶段 1 用法；本包不改 checkpoint 键（Q5=a）。
+- **明确不采**: 不引入 ADK runSession 作为历史权威（历史权威=本仓 Redis 窗口键，AI-CSB 目标条款要求服务端可控 + 20/30min/LRU 语义是自有存储纪律；框架 session 不承担持久历史）；`withSharedParentSession`（agent_tool.go/call_option.go:69）属阶段 5 子 agent 边界透出面，本包仅在矩阵登记为候选机制，不接入。
+- **Rationale**: 框架 session values 恰好解决"跨工具/记录路径传递服务端派生 scope"的自定义管道问题，同时给阶段 5 D5（自定义 ctx sink 跨边界契约）提前立样板。
+- **Alternatives**: 全面改用框架 session 做历史=权威错位+AI-5 键清单失控（否）；继续纯自研 ctx values=无视指示且与 D5 冲突面更大（否）。
+
+## R-10 feedback scope 双源判定（Q6=B 落地细节）
+
+- **Decision**: 优先级 请求显式字段（proto optional，`admin` bool=5、`context` AIChatContext=6，字段号 plan 复核）→ 侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>`（hash 存 scope 元组 JSON+scope_id，TTL 31m 随 idx 续期，LRU 淘汰连带清理成员）→ unresolved。多命中记 `scope_candidates` + `scope_ambiguous=true`。
+- **Rationale**: gin 跟进前旧 BFF 即得精确（单 surface 单 context 场景命中唯一）；有歧义时诚实标记，禁止猜测；字段填充后精确化，双通道收敛。
+- **Alternatives**: 仅等 BFF 填字段（阶段 3 交付面空转，否）；反馈时反向暴力枚举所有窗口重算哈希（O(16) 可行但语义模糊于歧义处理，劣于侧车）。
+
 ## R-8 环境事实（FR-010）
 
 - **Decision**: seam 实例探测序：`16379`（quickstart 约定口）→ `6380`（现运行 `redis-ai-turn-test`，无认证、search 模块在位）→ 停手上报；禁止新建容器与共享实例 FLUSHALL；测试键唯一前缀+Cleanup（阶段 2 已实证该纪律可行）。

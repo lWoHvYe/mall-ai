@@ -19,12 +19,15 @@
 
 ## Phase 2: Foundation（T004 后开始）
 
-- [ ] T005 [mall-ai] 实现 `internal/services/ai/scope.go`：SessionScope 派生 + ScopeID 哈希 + 窗口键/索引键构造——使 T002 归一化组转绿。逐字段实现 data-model.md §1：`SessionScope.Surface`（admin 派生枚举）、`SessionScope.ContextKind`（白名单）、`SessionScope.ContextRef`（strip+128 截）、`SessionScope.RuntimeNS`（空→d）、`SessionScope.ClientSessionID`（trim/64 截/空→default），归一化规则以 data-model.md §1 表为 canonical，本任务不复制约束正文。
+- [ ] T004b [mall-ai] Q6=B 契约切片（先于 feedback 实现；同 Q7 先例纪律）：`contracts/ai/api/proto/mall/ai/v1/ai.proto` 的 `AIFeedbackRequest` 新增 `bool admin = 5;` + `AIChatContext context = 6;`（1–4 零变更）；按 contracts/ai/README protoc 36.2 命令 regen `api/gen`（既有消息/stub 不动）；`cd contracts/ai && go build ./... && go vet ./...`；更新 contracts/ai/README C-A 段（v1.2.0 计划：additive optional）+ BINDING 新草稿 SHA 行；不合 main、不打 tag。
+
+：SessionScope 派生 + ScopeID 哈希 + 窗口键/索引键构造——使 T002 归一化组转绿。逐字段实现 data-model.md §1：`SessionScope.Surface`（admin 派生枚举）、`SessionScope.ContextKind`（白名单）、`SessionScope.ContextRef`（strip+128 截）、`SessionScope.RuntimeNS`（空→d）、`SessionScope.ClientSessionID`（trim/64 截/空→default），归一化规则以 data-model.md §1 表为 canonical，本任务不复制约束正文。
 - [ ] T006 [mall-ai] 配置接线 `AI_RUNTIME_NS`：`internal/platform/config` + `cmd/ai` 注入路径 + `docs/configuration.md` 条目——使 T002 config 组转绿。
 
 ## Phase 3: User Story 1 - 同 scope 连续性（P1）
 
 - [ ] T007 [US1] [mall-ai] 重写 `internal/services/ai/session.go`：Load/Append 走 scope 键（`ai:sess:v2:{uid}:<ScopeID>`，20 条/30min/TTL 续期语义不变），删除旧键路径；`service.go` 调用点改传 scope——使 `TestSessionScopeContinuity` 绿（data-model.md §1/§2，SessionScope.ClientSessionID 保留为输入）。
+- [ ] T007b [US1] [mall-ai] Eino 能力接入（R-9）：`runtime` 中性入口接受 scope 投影（`contract` 词汇增中性 scope 载体，Eino 类型不出边界），`adkStreamRunner` 以 `adk.WithSessionValues` 注入服务端派生 scope；服务层从同一投影写/读侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>`（data-model §2 新行；LRU 淘汰 Lua 连带 SREM 成员）。`TestSidecarWrittenOnChat`（RED 补入 T002 组：Chat 后侧车含本窗口 scope 元组）。
 - [ ] T008 [US1] [mall-ai] LRU 原子实现（单 Lua：ZADD touch + `ZREMRANGEBYRANK 0 -(17)` 捕获被淘汰成员 + DEL 窗口键；保留 16、第 17 即淘；idx TTL 31m——与 research R-3 同式）——使 `TestScopeLRU` 绿。
 
 ## Phase 4: User Story 2 - 隔离与 fail-closed（P1）
@@ -40,7 +43,7 @@
 
 - [ ] T012 [US4] [mall-ai] preferences：`ai:prefs:applied:<uid>:<ScopeID>` 键迁移 + 值保留 `session_id` 字段（data-model.md §2 行3）；`service.go recordPreferenceUse` 改传 scope——使 `TestPrefUseScopedKey` 绿（RED 并入 T002 组补写）。
 - [ ] T013 [US4] [mall-ai] gap #2 定稿落地：偏好加载失败 fail-open 显式化（现有静默路径注释→条款引用）+ warn 日志 + 新增专用 metric 点位（`internal/platform/metrics`）；单测断言"失败继续无偏好、attribution 不发、metric+1"。
-- [ ] T014 [US4] [mall-ai] feedback 条目 +`surface`/+`scope_id`（保留 `session_id`）——使 `TestFeedbackScopeFields` 绿（RED 补入 T002 组）。
+- [ ] T014 [US4] [mall-ai] feedback 条目按 FR-011 判定序落 `surface`/`scope_id`（或 candidates+ambiguous / unresolved；保留 `session_id`）——使 `TestFeedbackCarriesScopeDimensions` 绿（T004b 字段可用后补请求显式路径用例）。
 
 ## Phase 7: User Story 5 - usage 口径条款化（P3）
 
@@ -57,7 +60,7 @@
 
 ## Dependencies & Completion Order
 
-- T001/T002（红 seam）→ T003（PRE-REVIEW 送审物=本包文档+红态）→ T004（human 批准）→ Phase 2–7（T005–T015，故事序 US1→US2 可并行文件不同者 [P]，US3 依赖 T007 完成旧键路径替换面）→ T016/T017 → T018 → T019 → T020 → T021。
+- T001/T002（红 seam）→ T003（PRE-REVIEW 送审物=本包文档+红态）→ T004（human 批准）→ Phase 2（T004b 契约切片先行）→ T005–T015，故事序 US1→US2 可并行文件不同者 [P]，US3 依赖 T007 完成旧键路径替换面）→ T016/T017 → T018 → T019 → T020 → T021。
 - 红测试必须先于对应实现观察红态（AGENTS §4；证据留存红态输出）。
 - 单写会话驻留本分支至合门；环境纪律违例（新起容器/共享 FLUSHALL）=立即停手上报。
 

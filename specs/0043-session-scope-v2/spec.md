@@ -2,7 +2,7 @@
 id: SPEC-0043
 title: AI Runtime v2 阶段 3：服务端会话 scope 与键迁移
 status: draft
-version: 0.2.0
+version: 0.3.0
 updated_at: 2027-01-01
 owner: lead
 approved_by: null
@@ -12,6 +12,7 @@ domain: ai
 supersedes: ["SPEC-0007 AC-AIC-13", "SPEC-0007 AC-AIC-14", "SPEC-0007 §9 gap #2", "SPEC-0007 §9 gap #3", "SPEC-0007 §9 gap #6"]
 superseded_by: null
 adr: ["ADR-0002（阶段 3 承接承诺，本包兑现）"]
+contracts: ["contracts/ai v1.2.0（Q6=B：AIFeedbackRequest additive optional 字段）"]
 ---
 
 # Feature Specification: AI Runtime v2 阶段 3：服务端会话 scope 与键迁移
@@ -20,7 +21,7 @@ adr: ["ADR-0002（阶段 3 承接承诺，本包兑现）"]
 **Created**: 2027-01-01
 **Status**: Draft（待 clarify → plan/checklist/tasks/analyze → human 批准 → PRE-REVIEW）
 **Risk class**: **高**（状态悬崖=AI 服务会话状态键迁移；提案 §6 行 3、§10.24 硬要求）。完整原生路径 + 实施前独立 PRE-REVIEW（**无豁免**）+ 实施后独立 CODE-REVIEW。首个真破坏性状态悬崖：旧键不迁移、切换即失效。
-**路由**: **mall-ai 单仓**（键权威在本仓；gin/BFF 请求形状不变，SPEC-0021/0022 无必须跟进；不拉 root 控制面，人类裁决与出口记录留治理位——pilot §10.24）。
+**路由**: **mall-ai 主导 + 一次 C-A additive 契约动作**（键权威在本仓；Q6=B 使 `contracts/ai` 出现 optional 字段 minor→v1.2.0，走草稿 SHA→human→tag 契约工作流；旧消费方 wire 兼容，gin 无必须跟进，BFF 若填充新字段属可选后续 change；不拉 root 控制面，人类裁决与出口记录留治理位——pilot §10.24 + human Q6 裁决 2027-01-01）。
 **Input**: 提案 §4-D3（键决策表**原样定死**）、§4-C7（悬崖披露）、§6 在途状态处置表、§5-4/§5-5（出口量化口径）；ADR-0002 AI-CSB-01..06 承接表；SPEC-0007 §9 gap #2/#3/#6（expiry=本 Release）；SPEC-0040/0041 Release 基座；SPEC-0032 FR-011 与 SPEC-0039 FR-009 披露措辞先例。
 
 ## Change delta（阶段 3 计划；结果列随 human 批准/Release 更新）
@@ -32,7 +33,8 @@ adr: ["ADR-0002（阶段 3 承接承诺，本包兑现）"]
 | CLOSED | SPEC-0007 §9 gap #6（session-reuse residual） | 服务端按 context 强制派生 scope 即本包交付面 | pending |
 | MODIFIED | SPEC-0007 §9 gap #2（偏好加载失败静默） | 处置定稿为显式契约（选项待 clarify） | pending |
 | MODIFIED | SPEC-0007 §9 gap #3（usage 日切/全局并发口径） | 口径定稿写入条款 | pending |
-| UNCHANGED | `contracts/ai` v1.1.0（C-A/C-B）、turn/lease 键 `(user, client session)`（AI-TA-02）、draft/action 键与 claim（AI-TA-05）、BFF 铸造 session_id（SPEC-0021）、SSE v2 事件、Redis 非会话键（`ai:action`/`ai:hitl:*`/`ai:cart:*` 语义） | 零契约/键语义变更；scope 为 mall-ai 内部派生 | pending |
+| MODIFIED | mall-ai `contracts/ai/`（C-A，Q6=B） | `AIFeedbackRequest` 新增 optional `admin` + `context`（复用既有 `AIChatContext` 形状）→ `contracts/ai v1.2.0` additive minor：草稿 SHA→human→tag（Q7 先例同构）；既有字段零变更、旧调用方忽略新字段；feedback 记录面见下行 | pending |
+| UNCHANGED | C-B 事件段（v1.1.0 不动）、turn/lease 键 `(user, client session)`（AI-TA-02）、draft/action 键与 claim（AI-TA-05）、BFF 铸造 session_id（SPEC-0021）、SSE v2 事件、Redis 非会话键（`ai:action`/`ai:hitl:*`/`ai:cart:*` 语义） | 零契约/键语义变更；scope 为 mall-ai 内部派生 | pending |
 | DISCLOSED | Release record（本包 + SPEC-0007 §4.1 映射） | 切换悬崖一次性作废披露、在途状态处置表逐项定稿 | pending |
 
 > scope 键本身不是对外契约（客户端不可指定 scope 内容，`session_id` 仍由 BFF 铸造并透传）；本包无 C-A/C-B 变更，不触发契约工作流 §5。破坏性面是**存储态悬崖**，按 §6 直接切换 + fail-closed + 排空披露处置。
@@ -59,6 +61,7 @@ scope 组件取值（非开放项，本包定死）：`surface ∈ {storefront, 
 | Q2 | per-user 历史驻留总量上界（D3 行 7） | ✅ **并存窗口上限 16/用户 + LRU 淘汰**（淘汰=删窗口键+索引项）；存储上界可算 16×20 条/用户；不选"不设限"（治理不接受无理由） |
 | Q3 | gap #2 偏好加载失败处置 | ✅ **fail-open 契约化 + 观测点**：读取失败按无偏好继续对话（现行为升为条款），配 warn 日志 + 专用 metric 点位；理由锚定 AI-1 故障隔离。不触 C-B 契约（拒绝新增降级事件面，阶段 2 刚冻结） |
 | Q4 | gap #3 usage 日切/全局并发口径定稿 | ✅ **UTC 自然日切 + 软限额**：turn 开始读当刻计数判定、结束原子 HINCRBY 入账；允许单并发 turn 至多一个 in-flight 超额，禁止跨日回填错账（入账日记 turn 开始日）。键格式维持现状（`ai:usage:<UTC yyyymmdd>:…`），语义正式化 |
+| Q6 | feedback 条目 scope 维度来源：`AIFeedbackRequest` 无 admin/context 输入，完整 ScopeID 不可重建（独立审查巡线发现，D3 行5 张力） | ✅ **B + 充分利用 Eino 能力（human 2027-01-01）**：① C-A additive：`AIFeedbackRequest` 增 optional `admin`/`context`（Q7 先例，contracts/ai v1.2.0 走草稿→human→tag）；② 即时精确：Chat 回合经 **ADK `WithSessionValues`**（chatmodel.go:174/call_option.go:52，Eino 类型不出边界）携带服务端派生 scope，服务层写侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>`（TTL 31m，随 LRU 连带清理）；`SubmitFeedback` 判定序=请求显式字段→侧车反查（唯一→精确 scope_id；多命中→candidates+ambiguous；无→unresolved），旧 BFF 不改即得精确/诚实歧义（research R-9/R-10） |
 | Q5 | 切换窗在途状态逐项处置 | ✅ **非历史键跨切可用 + 在途 turn 自然收尾**：turn/lease、`ai:action`、`draft_cart`、HITL checkpoint 键未变→跨切可用（现状语义）；在途未完成 turn 正常收尾，done 追加落在新 scope 成为该窗口首条（该 turn 早先历史随作废蒸发，机制上不可区分旧新 turn，必然行为）；披露写死 Release record + 部署前尽量排空 lease 的操作约束。拒绝 B（turn 键加 epoch 违背 D3「lease 键不变」）与 C（全量作废违背「维持现键」承诺） |
 
 ## User Scenarios & Testing
@@ -103,7 +106,7 @@ usage 日切（本地/UTC、跨日竞态）与全局并发计数口径写入条�
 ## Requirements
 
 - **FR-001**: MUST 以服务端派生 scope 为历史唯一装载键：`scope = (user_id, surface, context_kind?, context_ref?, runtime_ns)` + 客户端 `session_id` 输入；键格式/哈希规则在 plan 定稿并写入条款，客户端不可指定 scope 本体。
-- **FR-002**: MUST 保持 turn/lease、draft/action、feedback 之外的既有键语义零改动（D3 表）；不新增业务写 RPC；身份仍只来自 user_id（ADR-0001）。
+- **FR-002**: MUST 保持 turn/lease、draft/action、feedback 之外的既有键语义零改动（D3 表）；不新增业务写 RPC；身份仍只来自 user_id（ADR-0001）。feedback 相关变更仅限 Q6=B 授权的 `AIFeedbackRequest` optional 字段（additive minor）；C-B 事件段零触。
 - **FR-003**: MUST 跨 scope 隔离为机制化断言：真 Redis seam 下跨用户/跨 surface/跨 context 负例（读写不可见、0 副作用），非仅文档。
 - **FR-004**: MUST 直接切换 + fail-closed：旧 `(user, session)` 历史键不迁移不双读；切换披露（一次性作废）入 Release record，措辞对齐 SPEC-0032 FR-011 / SPEC-0039 FR-009 先例。
 - **FR-005**: 在途状态处置表（turn/draft_cart/action/checkpoint/history）逐项定稿"跨切可用"或"fail-closed 重生成+披露"（Q5），无遗留开放格。
@@ -111,6 +114,7 @@ usage 日切（本地/UTC、跨日竞态）与全局并发计数口径写入条�
 - **FR-007**: gap #2/#3 MUST 以定稿文本入 canonical：偏好加载失败=fail-open 契约 + 观测点（warn+metric，无偏好继续）；usage=UTC 日切 + 软限额入账语义（turn 开始日入账、单并发至多一个 in-flight 超额）。各带测试锚点；SPEC-0007 §9 三行（#2/#3/#6）随本 Release 关闭。
 - **FR-008**: 行为变更测试齐全：核心 seam 红测试先行；负例断言错误分类/状态不变/0 副作用；真实 Redis seam 同 head ×2 + race；`make verify`；无 live 凭据（§12-4 A 维持）。
 - **FR-009**: 证据入 `.tmp/review/AI-SESSION-SCOPE-V2-01/` 不提交；PRE-REVIEW/CODE-REVIEW 双独立审查硬门（无豁免）；出口含量化口径（§5-4：会话状态读写延迟分位/键基数变化 + 既有 TTFB 门不回退）。
+- **FR-011**: feedback scope 判定序 MUST 为：请求显式 `admin`/`context`（Q6=B optional 字段，归一化同 chat 规则）→ 侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>` 反查（唯一命中→精确 `scope_id`；多命中→`scope_candidates`+`scope_ambiguous=true`；无→`scope_unresolved`），禁止猜测式精确化；侧车 MUST 与窗口共命运（写入经 ADK session values 同源投影，LRU 淘汰连带移除成员，TTL 随 idx）。
 - **FR-010**: 环境纪律：seam 测试复用既有 redis-stack 实例（约定口优先，端口探测先行），禁止共享实例 FLUSHALL，测试键自清理，不新起容器。
 
 ## Success Criteria

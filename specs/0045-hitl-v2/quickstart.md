@@ -28,7 +28,7 @@ go test -count=1 ./internal/services/ai/ -run 'TestReviewAssemblySentinel' -v
 ## 3. UAT HITL E2E 三负例（真 Redis，提案 §8 行 4 义务）
 
 ```bash
-go test -count=1 ./internal/services/ai/ -run 'TestHitlV2E2E_(SaveFailure|DuplicateConfirm|AbortThenResume)' -v
+go test -count=1 ./internal/services/ai/ -run 'TestHitlV2E2E_SaveFailure|TestHitlV2E2E_ResumeStoreFailure|TestHitlV2DuplicateConfirmConvergence|TestHitlV2AbortSemantics|TestHitlV2AbortRetryInputSameShape' -v
 ```
 
 期望：保存失败→无 INTERRUPTED 假象；重复确认→CAS 收敛；Abort 后 Resume→拒绝（AC-AIH-09/10）。

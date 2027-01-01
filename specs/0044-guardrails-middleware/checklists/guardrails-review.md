@@ -3,7 +3,7 @@
 ## 裁决折叠与完备性
 - [ ] Q1–Q6 逐项 ask-question 裁决回写 spec 与 data-model/research 无漂移（Q5 按 FR-008 默认的定稿是否被如实记录）。
 - [ ] 三护栏面+两还债+F1 全部有 AC 与测试锚点；Out of Scope 对齐 §10.26（阶段 4 HITL/B1/B2 无渗漏）。
-- [ ] eval 门槛数值在 spec/contracts/data-model/quickstart 四处一致（100%/≤2%/零漏/≤1%/+10%）。
+- [ ] eval 门槛数值在实际持有者（spec Q6/FR-006、contracts/eval-corpus、quickstart §4、tasks T013）一致（100%/≤2%/零漏/≤1%/+10%；data-model 不持数值——PRE-REVIEW MN-2 修正）。
 
 ## 边界与框架纪律
 - [ ] 只用 `Handlers`（ChatModelAgentMiddleware），零处使用 deprecated `Middlewares`；Eino 类型不出 runtime（contract 中性配置面核）。

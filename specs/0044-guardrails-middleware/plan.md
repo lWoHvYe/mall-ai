@@ -54,7 +54,7 @@
 **B. 实现切片（批准后本分支连续驻留）**
 - B1 红先行（规则纯函数表驱动 + handler 链集成红 + 等价门基线快照）。
 - B2 guardrails 包（rules/policy/audit）→ handlers 组装（输入框定/输出尾窗/gate denied）→ metrics 3 点位 → 接线（adk_agent Handlers、config 中性开关）。
-- B3 还债 A 迁移 + 等价门复跑（含 Q1 时延门）；不可调和即停单回报（Q4）。
+- B3 还债 A 迁移 + 等价门复跑（含 直通时延门（阶段 2 Q1 口径））；不可调和即停单回报（Q4）。
 - B4 还债 B 复验 + 矩阵两行落位；F1 断言并轨。
 - B5 回归全量（真 Redis seam ×2 同 head、race、`make verify`、eval 门槛报告）+ 文档（configuration/open-work F1 closed/README）。
 **C. 出口（本会话自携治理回写，§10.26 教训）**

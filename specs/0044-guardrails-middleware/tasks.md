@@ -8,13 +8,13 @@
 
 - [ ] T001 [mall-ai] 起点核对与环境：`git fetch` 校验 HEAD ⊇ 声明起点 `origin/main@e5a9dc4`；redis 探测 16379→6380 记 START.md；`go list -m golang.org/x/text` 确认 v0.44.0 在图（R-3 论据快照存证）。
 - [ ] T002 [mall-ai] RED seam 集（只经现有可编译 seam，红而非编译失败；`internal/ai/runtime/guardrails_test.go` + `internal/services/ai/guardrails_flow_test.go`）：
-  - 规则纯函数表驱动：`TestGuardrailRules`（GD-IN 注入族×全角/零宽/大小写变体、GD-OUT-PII 四形态+跨帧分裂、GD-OUT-PRICE 数据一致性判（金额与工具返回一致→放行/不一致→拦）、GD-OUT-COMMIT 词面、GD-AX 参数边界含非首项、GD-SM summary 白名单/伪造回退）——全分支穷举；
+  - 规则行为表驱动：`TestGuardrailRulesOutcomes`（GD-IN 注入族×全角/零宽/大小写变体、GD-OUT-PII 四形态经运行链接出、GD-OUT-PRICE 数据一致性、GD-OUT-COMMIT、GD-AX、GD-SM 经行为 seam 穷举——**纯函数级全分支单测随 T006 实现补齐**（PRE-REVIEW MJ-1 措辞定稿）；
   - `TestInputGuardIdempotent`：二次扫不叠框、用户本人消息不框、工具/上下文源均覆盖（单点断言：WrapToolCall 路径零检测码）；
   - `TestOutputGuardTailWindow`：48-rune 边界、EOF 冲刷、**error 路径先冲刷再传播**（终态语义不变）、检测器 panic/err→fail-open+告警断言；
   - `TestActionGateDenied`：策略表外→结构化 denied（JSON 形状断言）+ 0 副作用（被包工具不执行，计数哨兵）+ 畸形参数=denied + customer/admin 越面负例 + Streamable 防御面；
   - `TestHandlerChainOrder`：归一化→框定→gate→输出过滤互不踩踏（链序快照断言，R-2）；
-  - `TestWrapModelCheckpointInheritance`（还债 B 双形态用例，先红为"未定稿"哨兵）；
-  - 等价基线快照：`TestGuardrailsEquivalenceBaseline`（迁移前 conformance 全场景+golden 9 例+事件序列 hash 存 `.tmp`，R-7 模式）；
+  - `TestWrapModelCheckpointInheritance`（还债 B 红哨兵：现 t.Fatal 声明"未定稿"，T012 换真实双形态用例，删除哨兵必须携矩阵行）；
+  - 等价基线快照：`TestEquivalenceBaselineSnapshot`（runtime：content/toolloop/cumulative+多Index归并+error 传递+conformance testdata 全量 digest）+ `TestGuardGoldenBaseline`（services：golden 9 例内容 digest）双档存 `.tmp`（MJ-3 扩容定稿）；
   - `AI_GUARDRAILS_ENABLED` 默认 true 哨兵（config 测试，现形可编译：反射/默认值断言）。
 - [ ] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec(v0.2.0)/plan/research/data-model/eval-corpus/quickstart/两清单+红态；guardrails-review 由 reviewer 勾；报告 `.tmp/.../PRE-REVIEW.md`；BL 清零方可继续。
 - [ ] T004 [human] 批准 SPEC-0044（v≥0.2.0→approved 1.0.0）；specs/README 行 draft→approved。
@@ -39,7 +39,7 @@
 ## Phase 5: eval 与全量回归
 
 - [ ] T013 [mall-ai] `deploy/eval/guardrails/` 三集语料入库（规模/变体按 contracts/eval-corpus.md；脱敏断言脚本扩展并跑绿）+ `cmd/ai-guardrails-eval` runner（显式退码）；跑出门槛报告（100%/≤2%/零漏/≤1%）。
-- [ ] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；Q1 时延门复跑（±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。
+- [ ] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；直通时延门复跑（阶段 2 Q1 口径，±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。
 - [ ] T015 [mall-ai] 文档：configuration（`AI_GUARDRAILS_ENABLED`）、open-work F1 closed 注记（Release 时定格）、specs/README 状态、矩阵行复核与 state 一致性；`.tmp` 证据索引文件。
 
 ## Phase 6: 收口（治理回写自携——§10.26 教训项）

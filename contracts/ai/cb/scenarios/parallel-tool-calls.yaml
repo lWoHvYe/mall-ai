@@ -1,0 +1,13 @@
+id: cb-parallel-tool-calls
+direction: both
+traces: [SPEC-0041 US3/AC1, SPEC-0007 AI-TA-01, SPEC-0006 AC-AIH-13]
+notes: C4 解锁形态；两 tool_call 按 Index 归并，结果可交错返回但成对归属正确
+expected_events:
+  - {type: tool_call, payload: {name: search_products, arguments: '{"query":"手机"}'}}
+  - {type: tool_call, payload: {name: list_my_orders, arguments: '{"limit":3}'}}
+  - {type: tool_result, payload: {name: list_my_orders, ok: true, summary: "1 个订单", truncated: false}}
+  - {type: tool_result, payload: {name: search_products, ok: true, summary: "3 件商品", truncated: false}}
+  - {type: delta, delta: "你的手机订单已发货；手机商品如下……"}
+  - {type: usage, payload: {prompt_tokens: 200, completion_tokens: 60, total_tokens: 260}}
+  - {type: done}
+invariants: [turn_id-equal-all-events, result-pairs-match-calls-by-name]

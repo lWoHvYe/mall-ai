@@ -1,0 +1,9 @@
+id: cb-draft-action
+direction: both
+traces: [SPEC-0007 AI-TA-05, SPEC-0007 AI-TA-06, SPEC-0006 AC-AIH-03]
+expected_events:
+  - {type: tool_call, payload: {name: draft_cart, arguments: '{"items":[{"sku_id":9,"quantity":2}]}'}}
+  - {type: draft, draft_json: '{"type":"cart_draft","draft_id":"d-1","items":[],"total_cent":59800}', action_id: "d-1", action_type: "cart_draft"}
+  - {type: delta, delta: "已生成购物车草案，请确认后才会加入。"}
+  - {type: done}
+invariants: [at-most-one-action-event-per-turn, draft-requires-action-identity, turn_id-equal-all-events]

@@ -204,7 +204,12 @@ message AIFeedbackRequest {
 }
 
 message AIChatEvent {
-  // type is one of: delta, tool, done, error, attribution, draft.
+  // v2 event vocabulary (SPEC-0041/ADR-0004): delta | tool_call |
+  // tool_result | interrupt | draft | attribution | usage | done | error.
+  // Per-event payload structure is declared by the C-B schema
+  // (cb/events.schema.json); "tool" is a v1 legacy type retired at this
+  // release (historical readers only, never emitted post-cutover);
+  // "interrupt" is vocabulary-now, emitter lands in stage 4.
   string type = 1;
   string delta = 2;
   string tool = 3;
@@ -220,4 +225,9 @@ message AIChatEvent {
   // action_id/action_type identify the one turn-scoped action draft, if any.
   string action_id = 8;
   string action_type = 9;
+  // payload_json carries v2 structured payloads for tool_call/tool_result/
+  // usage events (and schema-reserved interrupt), per ADR-0004 decision 4.
+  // Existing fields 1-9 keep their v1 semantics unchanged; old consumers
+  // ignore this field. Empty when the event type defines no payload.
+  string payload_json = 10;
 }

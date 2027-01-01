@@ -14,7 +14,7 @@
 
 ```bash
 # 目标行为：只有 internal/ai/runtime/** 可 import cloudwego/eino/adk
-go test ./internal/ai/runtime/... -run 'TestRuntimeBoundary|TestImports' -count=1
+go test ./internal/ai/runtime/... -run 'TestRuntimeBoundary' -count=1
 # 全仓 import 检查（等价实现由 tasks 提供；示例）
 grep -rn '"github.com/cloudwego/eino' --include='*.go' internal cmd | grep -v '^internal/ai/runtime/'
 # 期望：第二条无输出；第一条通过
@@ -24,16 +24,22 @@ grep -rn '"github.com/cloudwego/eino' --include='*.go' internal cmd | grep -v '^
 
 ```bash
 # 不依赖外部网络/真实模型；YAML 场景 mock 由 test/eval harness 注入
-go test ./internal/ai/runtime/... -run 'TestConformance|TestRuntimeBoundary' -count=1
+go test ./internal/ai/runtime/... -run 'TestConformance|TestRuntimeBoundary|TestScenarioMockHarnessOnly' -count=1
 # 或：make runtime-conformance
 # 期望：全部通过；覆盖场景见 contracts/runtime-vocabulary-v0.md §4 与 research.md §6
 ```
+
+说明：YAML 场景覆盖累计/增量内容、并行/乱序/跳号 tool_calls、args 分片/畸形、流中断，并在模型适配器归一化层断言；unknown tool、MaxIterations、interrupt/checkpoint 由 Go 测试经真实 ADK wiring 覆盖。harness-only guard 由 `TestScenarioMockHarnessOnly` 单独断言。
 
 默认生产 mock 行为回归：
 
 ```bash
 go test ./internal/services/ai -run 'TestGoldenAssistantTurns|TestProvider|TestChat' -count=1
 # 期望：与阶段 1 前外部行为一致（v0.9.24 下 golden turn 的 unknown tool 问题已修复）
+# 真实 gRPC 入口（bufconn server/client）：Chat 流 + SearchKnowledge
+go test ./internal/services/ai -run 'TestAIServiceGRPCEntryChatAndSearchKnowledge' -count=1
+# 失败隔离/限流/usage/读取工具预算与结果上限：
+go test ./internal/services/ai -run 'TestChatFaultInjection|TestChatModelFailure|TestReadTools' -count=1
 ```
 
 ## 4. 既有行为与真实 seam 回归

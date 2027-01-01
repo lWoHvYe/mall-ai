@@ -22,6 +22,12 @@
 
 > 具体 Go 类型/签名在 plan/implementation 中定型；本 contract 固定语义边界、命名领域与检查要求。词汇表版本化：后续阶段（2–6）如需改变事件集/scope/StateStore 语义，必须走对应阶段的行为 AC/契约变更，不在阶段 1 偷渡。
 
+### 阶段 1 实现状态（2027-01-01）
+
+- **生产路径已使用**：`Message`（含 `ToolCallID`）、`MessageStream`、`Agent`、`Tool`/`ToolSpec`/`ToolResult`、`ToolCall`、`ResponseMeta`/`Usage`、`ProviderConfig` 现有字段、`SearchKnowledge`/`KnowledgeSearcher`/`KnowledgeChunk`（经 service RAG adapter）。
+- **已定义并通过合同测试、但阶段 1 生产路径保留/未接线**：`Event`（现有 SSE 仍走 C-A protobuf，阶段 2 的 SSE v2 上游）、`CheckpointHandle`/`BusinessBinding`/`ReviewRunner`（阶段 4 双权威模型；当前 HITL meta 仍为既有内联 map）、`ScopeKey`/`StateKey`（阶段 3 scope 键）、`ModelRequest`/`ModelStream`/`ModelChunk`、`ModelPolicy` 的 `Streaming`/`PromptPricePer1K`/`CompletionPricePer1K`/`UsageHook`、`ToolResult.Structured`/`Metadata`/`ToolErrorInvalidArguments`。
+- 上述保留字段是 FR-003 的词汇表定义，不代表阶段 1 已实现后续阶段行为；必须在阶段 2+ 的对应 change 中接线并验证。
+
 ## 3. 与现有 canonical 的映射（阶段 1 初始映射；后续阶段逐条 partial supersede）
 
 | ai-runtime 契约主题 | 来源 canonical | 阶段 1 处理 |

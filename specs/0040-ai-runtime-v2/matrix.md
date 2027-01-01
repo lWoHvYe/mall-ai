@@ -8,14 +8,14 @@
 | 能力 | 消息路径 | 结论（2027-01-01） | Last live verification date | Owner | Trigger cadence | 阶段 1 本地证据 / 说明 |
 |---|---|---|---|---|---|---|
 | ADK ChatModelAgent 工具循环（ChatModel.WithTools 调用时 option） | `schema.Message` | 支持未验证（本地测试通过） | N/A（live 未运行） | lead | 阶段出口 + 季度 | `TestGoldenAssistantTurns` 9/9；`TestDeepSeekAdapterToolOptionContract`（fake OpenAI server）；`TestMockModelReadsCallTimeTools` |
-| 流 chunk 归一化：累计/增量内容、并行/乱序 tool_calls、args 合并 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceScenarios`：cumulative-content、parallel-tool-calls、out-of-order-index、incremental-args、malformed-args、stream-break |
+| 流 chunk 归一化：累计/增量内容、并行/乱序/跳号 tool_calls、args 合并 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceScenarios`：cumulative-content、parallel-tool-calls、out-of-order-index、skipped-index、incremental-args、malformed-args、stream-break |
 | 未知工具失败关闭 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceUnknownTool`（ADK ToolNode / UnknownToolsHandler） |
 | MaxIterations 逃逸有界失败 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceMaxIterations`（MaxIterations=2，已知工具循环） |
 | interrupt / checkpoint / resume（确定性 review agent） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestDraftReviewAgentInterruptsAndResumes`、`TestConformanceInterruptCheckpoint`、真实 Redis 服务测试 |
 | `AgenticMessage` 内容块/事件路径 | `AgenticMessage` | 支持未用（阶段 1 未接入） | N/A | lead | 阶段出口 + 季度 | 阶段 1 保持 `schema.Message` 路径；v0.9 两路径并存；后续阶段评估 |
 | v0.8 callback → Middleware / `AgentMiddleware` 迁移面 | `schema.Message` | 支持未用（阶段 1 未使用这些扩展） | N/A | lead | 阶段出口 + 季度 | 破坏面已记录；阶段 1 代码不依赖 callback/AgentMiddleware；后续引入 middleware 时再验证 |
 | `WrapModel`/checkpoint/resume 工具列表继承 | `schema.Message` | 支持未验证（风险已列） | N/A | lead | 阶段出口 + 季度 | 提案已列 v0.9 破坏面（`WrapModel.WithTools` 不被 checkpoint/resume 继承）；阶段 1 保持现有 `toolAwareModel` 包装与确定性 checkpoint；需后续阶段性验证 |
-| eino-ext/openai ChatModel（OpenAI-compatible 端点） | `schema.Message` | 支持未验证（上游版本错配，策略 A） | N/A | lead | 阶段出口 + 季度 | eino-ext/openai v0.1.13 + eino v0.9.24 经 MVS；fake OpenAI 测试（含 `model.WithTools` 工具列表与 tool_calls）通过；real provider live 未跑（§12-4 A） |
+| eino-ext/openai ChatModel（OpenAI-compatible 端点） | `schema.Message` | 支持未验证（上游版本错配，策略 A） | N/A | lead | 阶段出口 + 季度 | eino-ext/openai v0.1.13 + eino v0.9.24 经 MVS；fake OpenAI 测试（构造、Generate、`model.WithTools`/tool_calls、Stream、provider error）通过；real provider live 未跑（§12-4 A） |
 | 多 agent / agent-as-tool / DeepAgents | `schema.Message` / `AgenticMessage` | 支持未用（阶段 5） | N/A | lead | 阶段 5 出口 + 季度 | 阶段 1 未启用；生产启用另受 ADR-0003 证据门约束 |
 | RAG 管线（Eino loader/splitter/indexer/retriever） | N/A（管线组件） | 未在阶段 1 评估（阶段 6） | N/A | lead | 阶段 6 | 按 §12-5 批准“做”，排期阶段 6 `AI-RAG-PIPELINE-01`；阶段 1 不改 RAG 行为/alias |
 

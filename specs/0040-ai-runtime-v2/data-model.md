@@ -69,8 +69,8 @@ ADK checkpoint serialization is adapter-private. Stage 1: if incompatible across
 | Field | Type | Rules |
 |---|---|---|
 | `Scenario` | YAML document | Injected only by tests/eval harness; production `AI_PROVIDER=mock` unaffected |
-| `Steps/Events` | ordered scripted model outputs | Supports multi/parallel tool calls, out-of-order/skipped Index, cumulative/delta/truncated JSON args, unknown tool, MaxIterations escape, interrupt, stream break |
-| `Expectations` | per-event assertions | Conformance asserts neutral runtime output; no external network |
+| `Chunks` / `StreamError` | ordered scripted model chunks and optional terminal stream error | Supports multi/parallel tool calls, out-of-order/skipped Index, cumulative/delta/truncated JSON args, and stream break; unknown tool/MaxIterations/interrupt are Go-constructed tests over the ADK wiring |
+| `Expect.Messages` / `Expect.ErrorContains` | expected normalized messages and/or error substring | YAML conformance asserts normalized `schema.Message` output at the model-adapter layer; no external network |
 
 ## 8. Capability matrix v0 (evidence, not canonical)
 

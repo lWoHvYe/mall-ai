@@ -1,4 +1,4 @@
-// C-A contract draft: AIService (owned by mall-ai contracts/ai).
+// C-A contract: AIService (owned by mall-ai contracts/ai).
 //
 // Extracted from gin-kratos-gorm api/proto/mall/v1/mall.proto @96c0133
 // (P0 step 1, human-approved 2A pilot D-7a/b, 2027-01-01). Q1-Q3 DRI decisions

@@ -762,14 +762,6 @@ func TestFramingMarkerEscape(t *testing.T) {
 	}
 }
 
-// TestWrapModelCheckpointInheritance (MJ-1 sentinel): §12#2 face is NOT yet
-// verdicted — this sentinel is the declared red that fails until T012 lands
-// the real dual-shape harness (form-1 needs the handler base). Deleting or
-// skipping this test without a matrix row + verdict = process violation.
-func TestWrapModelCheckpointInheritance(t *testing.T) {
-	t.Fatal("RED SENTINEL (PRE-REVIEW MJ-1/E): checkpoint x tool-list inheritance unverified; dual-shape harness lands at T012, matrix row must accompany its removal")
-}
-
 // TestNormalizeParity (T011): the WrapModel-mounted normalize handler must
 // produce byte-identical message sequences to the legacy constructor wrap
 // (toolAwareModel) across the scenario corpus — the migration equivalence

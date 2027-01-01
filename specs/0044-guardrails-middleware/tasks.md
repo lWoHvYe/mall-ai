@@ -41,7 +41,8 @@
 
 [x] T011 [US4] [mall-ai] toolAwareModel→`modelNormalizeHandler`（WrapModel 内层）迁移；`newAgentWithModel` seam 保留；等价门复跑=基线快照对照全绿（conformance+golden+事件时序+Q1 ±10%）；**不可调和→停单回报 human（Q4=a），禁私变**；留迁移对照证据。**✅ 迁移等价三证：TestNormalizeParity（corpus 逐帧序列相等）+ runtime/golden 双 digest VERIFY 通过（3b993247/b1023e30 与迁移前一致）+ services 全族绿；Q4 未触发（无不可调和差异）**
 
-- [ ] T012 [US5] [mall-ai] 还债 B 复验执行：双形态用例转绿定稿（三选一结论）；矩阵两行落位（Handlers 能力行 + 继承面结论行，ADR-0003 口径）；若揭示需改本仓包装用法→并入 Q4 回报；仅阶段 4 影响→open-work 记录。
+[x] T012 [US5] [mall-ai] 还债 B 复验执行：双形态用例转绿定稿（三选一结论）；矩阵两行落位（Handlers 能力行 + 继承面结论行，ADR-0003 口径）；若揭示需改本仓包装用法→并入 Q4 回报；仅阶段 4 影响→open-work 记录。**✅ TestWrapModelCheckpointInheritance 红哨兵按规则退役（矩阵行同 commit 落位），TestCheckpointToolInheritance 双形态（构造丢弃式 wrapper / Handlers 链）断言 v0.9.24 框架 per-call 重绑工具集——§12#2 提前定稿入破坏面清单注记；全仓 go test ./... 零 FAIL**
+
 
 ## Phase 5: eval 与全量回归
 

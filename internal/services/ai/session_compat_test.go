@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -54,5 +55,51 @@ func TestRedisSessionStorePreservesLegacyFormat(t *testing.T) {
 	}
 	if ttl, err := client.TTL(ctx, key).Result(); err != nil || ttl <= 0 || ttl > sessionTTL {
 		t.Fatalf("session TTL = %v err=%v", ttl, err)
+	}
+}
+
+// TestRedisSessionStoreCapsToMaxMessages covers SPEC-0007 #1 (20-message
+// history cap) on the real Redis seam: appending beyond the window keeps
+// exactly the most-recent sessionMaxMsgs entries, drops the OLDEST first
+// (non-head coverage), and (re)sets the 30-minute TTL on every append.
+func TestRedisSessionStoreCapsToMaxMessages(t *testing.T) {
+	addr := os.Getenv("TEST_REDIS_ADDR")
+	if addr == "" {
+		t.Skip("set TEST_REDIS_ADDR to run the session cap integration test")
+	}
+	client := redis.NewClient(&redis.Options{Addr: addr})
+	t.Cleanup(func() { _ = client.Close() })
+	ctx := context.Background()
+	uid := time.Now().UnixNano()
+	sid := "stage2-cap"
+	key := sessionKey(uid, sid)
+	t.Cleanup(func() { _ = client.Del(context.Background(), key).Err() })
+
+	store := &redisSessionStore{client: client}
+	total := sessionMaxMsgs + 10
+	for i := 0; i < total; i++ {
+		if err := store.Append(ctx, uid, sid, &contract.Message{
+			Role: contract.RoleUser, Content: fmt.Sprintf("m-%02d", i),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	msgs, err := store.Load(ctx, uid, sid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(msgs) != sessionMaxMsgs {
+		t.Fatalf("loaded = %d, want %d", len(msgs), sessionMaxMsgs)
+	}
+	// oldest dropped, newest retained.
+	if msgs[0].Content != fmt.Sprintf("m-%02d", total-sessionMaxMsgs) {
+		t.Fatalf("first retained = %q, want the (total-max)-th item", msgs[0].Content)
+	}
+	if last := msgs[len(msgs)-1]; last.Content != fmt.Sprintf("m-%02d", total-1) {
+		t.Fatalf("last = %q, want newest item m-%02d", last.Content, total-1)
+	}
+	ttl, err := client.TTL(ctx, key).Result()
+	if err != nil || ttl <= 0 || ttl > sessionTTL {
+		t.Fatalf("TTL after churn = %v err=%v, want (0, %v]", ttl, err, sessionTTL)
 	}
 }

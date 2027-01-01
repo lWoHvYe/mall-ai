@@ -1,0 +1,37 @@
+{
+  "fixture": "deepseek-delta-toolloop",
+  "recorded_from": "internal/ai/runtime/fakeendpoint @ mall-ai SPEC-0041 Q2 (local fake endpoint; no live provider, no credentials)",
+  "recorded_at": "2027-01-01",
+  "endpoint": "/v1/chat/completions",
+  "request_meta": {
+    "messages_omitted": true,
+    "model": "deepseek-chat",
+    "prompt_version": "{{PROMPT_VERSION}}",
+    "stream_options_usage": true,
+    "temperature": 0.2,
+    "tool_payload": "demo seed only"
+  },
+  "responses": [
+    {
+      "stream": true,
+      "data_lines": [
+        "{\"choices\":[{\"delta\":{\"role\":\"assistant\",\"tool_calls\":[{\"function\":{\"arguments\":\"{\\\"query\\\":\",\"name\":\"search_products\"},\"id\":\"call-1\",\"index\":0,\"type\":\"function\"}]},\"finish_reason\":null,\"index\":0}],\"created\":1735689600,\"id\":\"chatcmpl-fake-000-000\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"choices\":[{\"delta\":{\"tool_calls\":[{\"function\":{\"arguments\":\"\\\"DEMO_SEED\\\"}\"},\"index\":0}]},\"finish_reason\":null,\"index\":0}],\"created\":1735689600,\"id\":\"chatcmpl-fake-000-001\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\",\"index\":0}],\"created\":1735689600,\"id\":\"chatcmpl-fake-000-002\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "[DONE]"
+      ],
+      "http_status": 200
+    },
+    {
+      "stream": true,
+      "data_lines": [
+        "{\"choices\":[{\"delta\":{\"content\":\"为你\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1735689601,\"id\":\"chatcmpl-fake-001-000\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"choices\":[{\"delta\":{\"content\":\"找到 2 件\"},\"finish_reason\":null,\"index\":0}],\"created\":1735689601,\"id\":\"chatcmpl-fake-001-001\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"choices\":[{\"delta\":{\"content\":\"演示商品。\"},\"finish_reason\":null,\"index\":0}],\"created\":1735689601,\"id\":\"chatcmpl-fake-001-002\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0}],\"created\":1735689601,\"id\":\"chatcmpl-fake-001-003\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\",\"usage\":{\"prompt_tokens\":120,\"completion_tokens\":45,\"total_tokens\":165}}",
+        "[DONE]"
+      ],
+      "http_status": 200
+    }
+  ]
+}

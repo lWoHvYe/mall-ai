@@ -25,6 +25,8 @@ adr: [0001, 0020, 0050]
 
 > **2027-01-01 governance delta（ADR-0002 / SPEC-0040 阶段 1）**：按已批准的 §7a 完整包，SPEC-0039 停止后的 pending supersession 行已从 §4.1 移除，AC-AIC-18/20 恢复为完整 current；session-reuse residual 重登记于 §9（owner lead / expiry 阶段 3 Release）。不改变既有 AC 行为文本。
 
+> **2027-01-01 v1.3.0 delta merge（Release `AI-STREAM-V2-01-R1`，SPEC-0041）**：§3.2/§6 事件文本升级到 v2 词汇（`AI-ST-01..03`，§4.3），`AC-AIC-06` 进 §4.1 历史映射；v1 `tool`→`tool_call`/`tool_result` 为经授权的一次性改名（此后 ADR-0004 增量纪律生效）。gap #1 关闭，#2/#3 expiry 收敛阶段 3。
+
 > **2026-12-30 v1.2.0 delta merge（human 按当前证据 Release `AI-CONTEXT-ASSIST-01-R1`）**：已将 [SPEC-0035](../0035-order-context-assistant/spec.md) 的可选客户订单/售后上下文、BFF 形状校验、AI 服务所有权校验/安全快照与失败语义合入 §3.1、§3.4、§4.3、§5–§9、§11；新增 `AC-AIC-15..22`；真实模型 live/UAT/第二客户 live 仍未运行。旧 AC 未 supersede。storefront UI 行为无独立 canonical，保留在 SPEC-0035 change record。F3 eval 断言与 session-reuse residual 由 human 2026-12-30 接受为 follow-up。
 
 ## 1. 目标/非目标
@@ -57,7 +59,7 @@ adr: [0001, 0020, 0050]
 ### 3.2 熔断/流
 
 - breaker open -> Unavailable；stream failure -> error event；success reset。
-- 事件：delta/tool/draft/attribution/error/done；空答案 -> error；客户端断开 -> canceled。每个已接受 turn 的事件都带同一 server-issued `turn_id`；`draft` 还带同 turn 的 `action_id`/`action_type`；BFF 本地合成的 mid-stream error 复用最后已知 turn_id。
+- 事件（v2，`AI-STREAM-V2-01-R1` 起）：`delta`/`tool_call`/`tool_result`/`usage`/`done`/`error` 由本阶段实际产生；`draft`/`attribution` 语义同前；`interrupt` 为词汇保留（产生端=阶段 4），阶段 2 任何流不得出现。空答案 -> error；客户端断开 -> canceled。v1 `tool` 类型退役，切换后不再产生（历史读取容忍，一次性改名经 §4.1 授权，不构成 additive 违例）。每个已接受 turn 的事件都带同一 server-issued `turn_id`；`draft` 还带同 turn 的 `action_id`/`action_type`；BFF 本地合成的 mid-stream error 复用最后已知 turn_id。
 - 完成后 append user/assistant 到 session；append 失败只 warn。
 - 非 admin 偏好 prompt + attribution；空偏好不发送；admin 不加载偏好。
 - draft 只来自当前 turn action sink，且 1 个 turn 至多 1 个 action-bearing proposal；多于 1 个则整个 turn 失败（无 done/history/draft，不是 last-wins）。旧 per-user `PopRecent` 跨 turn/session 重放退役；无当前 turn sink 不发 draft，也不转发 tool JSON。
@@ -100,6 +102,7 @@ adr: [0001, 0020, 0050]
 | 被替代 AC | superseded_by | release |
 |---|---|---|
 | AC-AIC-10 | AI-TA-11 | AI-TURN-ACTION-01-R1 |
+| AC-AIC-06 | AI-ST-01..03（v2 事件词汇产生/真流式/终态与 action 判定面） | AI-STREAM-V2-01-R1 |
 
 `AC-AIC-10` 的“sink 或 PopRecent、drafts=nil 转发 tool JSON”已被 `AI-TA-11` 的“只发当前 turn sink 产出、无 sink 不发、PopRecent 退役”替代；旧原文保留在上一表。
 
@@ -121,6 +124,16 @@ adr: [0001, 0020, 0050]
 | AI-TA-10 | 并发/race：同会话并发一胜一冲突、同草案并发确认至多一次 Cart 写入；同 turn >1 action-bearing proposal 时整个 turn 失败（无 done/history/action） |
 | AI-TA-11 | v1 不再通过 PopRecent 跨 turn/跨 session 重放 draft；无本 turn sink 不发 draft；Release 时将 SPEC-0007 AC-AIC-10 标 historical |
 | AI-TA-12 | admin Chat UI 可流式显示回答/tool/campaign draft action 与 turn/action 身份；发起审核只用同 turn_id/action_id 并接既有 Start/确认/Abort；失败无 fallback；旧 direct Start 按钮禁用，admin-web typecheck/build 及既有 Playwright E2E 同 head 两次通过 |
+
+### 4.3 v2 事件 AC（合入自 SPEC-0041，Release `AI-STREAM-V2-01-R1`）
+
+| AC | 验收标准 |
+|---|---|
+| AI-ST-01 | v2 产生端词汇：`delta`/`tool_call`/`tool_result`/`usage`/`done`/`error` 实际产生，`draft`/`attribution` 语义同前，`interrupt` 不产生（负例守卫）；全事件同 turn 同一 server-issued `turn_id`；`usage` 先于 `done`；`done`/`error` 终态互斥且 error 后无 done |
+| AI-ST-02 | 真流式：首 `delta` 非全量聚合（结构性断言）；工具轮产生 `tool_call`/`tool_result` 事件；`tool_result.summary` ≤256 字符且脱敏、缺失时计数/形态摘要回退；畸形 args/交错/unknown tool 的 fail-closed 语义与 v1 一致 |
+| AI-ST-03 | 并行 action 判定面：每 turn 至多 1 个 `draft` 事件；并行交错下以 sink 计数判定，超限整 turn 失败（对齐 AI-TA-05..07 且断言不放宽）；TTFB/端到端数值验收仅在 SPEC-0041 冻结校准口径判定，全链层断言时序与非聚合 |
+
+`AC-AIC-06` 的"delta/tool/error/done；空答案 error"由 `AI-ST-01..03` 整体替代（`tool`→`tool_call`/`tool_result` 为经授权的一次性改名；此后事件面变更遵循 ADR-0004 增量纪律）。
 
 ### 4.3 客户记录上下文 AC（合入自 SPEC-0035）
 
@@ -155,7 +168,7 @@ adr: [0001, 0020, 0050]
 
 - gRPC：`Chat`（server stream）。
 - 客户 `AIChatRequest` additive `AIChatContext context = 5`（`kind`/`ref`）；public `/api/v1/ai/chat` 接受 optional `context`，BFF 校验形状后转发；无 context 旧请求保持不变；admin 请求忽略 context。不新增 route/RPC/event。
-- 事件：`delta` / `tool` / `error` / `attribution` / `draft` / `done`；`AIChatEvent` 新增 additive `turn_id`、`action_id`、`action_type`（draft 才有 action_id/type）。
+- 事件：v2 词汇（`AI-ST-01..03`）：`delta`/`tool_call`/`tool_result`/`interrupt`（保留，阶段 2 不产生）/`draft`/`attribution`/`usage`/`done`/`error`；`AIChatEvent` additive `turn_id`/`action_id`/`action_type`（历史，AC-AIC-06 文本已替代）；**C-A v1.1.0 additive `payload_json`**（tool_call/tool_result/usage 结构化载荷；逐事件结构权威 = `contracts/ai/cb/events.schema.json` + `cb/wire-mapping.md`，ADR-0004 决策 4/5；既有字段零变更）。
 - 错误：Unavailable（disabled/breaker/usage load/Redis 或 turn/action store 连接/写失败）、Invalid（user/message/length）、ResourceExhausted（rate/budget）、Aborted（同 user/同 session 活跃 turn 冲突）、Internal。
 - 上下文错误：`InvalidArgument`（形状/类型非法）、泛化 `NotFound`（不存在或非当前用户，不泄露存在性）、`Unavailable`（依赖/Internal/Unknown/DataLoss/Unimplemented 等读取失败）；错误不回显 ref，失败在模型/session 前返回。
 - `draft_cart`：存储 turn_id；Get/Complete 在既有 done 幂等后只校验 owner 与生成 turn 的 done（无当前 turn 入参；同 owner 后 turn 可确认先前成功草案）；旧 unbound/无 done fail-closed。
@@ -186,11 +199,12 @@ adr: [0001, 0020, 0050]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | timeout/长度/session TTL/20 边界仍未覆盖；长度与 key 已有测试 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
-| 2 | 偏好加载失败静默忽略是否契约未定 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
-| 3 | usage 日切/全局并发口径未定义 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
+| 2 | 偏好加载失败静默忽略是否契约未定 | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
+| 3 | usage 日切/全局并发口径未定义 | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
 | 5 | 真实模型 live context eval、真实模型手工 UAT、第二客户 live 越权未运行（UAT `AI_PROVIDER=mock`；human 2026-12-30 按当前证据 Release，live 保留为 known limitation）；F3 live eval 断言由 human 接受为 follow-up | lead / follow-up（§12-4 A：live 为 known limitation） |
 | 6 | session-reuse residual：服务端尚未按 context 强制重键 session（SPEC-0039 已停止/由 ADR-0002 supersede；D3 阶段 3 将承接 scope 模型） | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
+
+> **2027-01-01 v1.3.0 closure（阶段 2）**：原 gap #1（timeout/长度/session TTL/20 边界覆盖）已在 Release `AI-STREAM-V2-01-R1` 关闭（SPEC-0041 T020 边界覆盖负例 + T017 并发计时口径测试；本地/fake 环境，非 live）。#2/#3 expiry 由"阶段 2/3"收敛为阶段 3。
 
 > **2027-01-01 closure**：原阶段 1 继承 gap #4（失败隔离无故障注入测试）已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为服务层 limiter/usage/session/model/熔断故障注入与 gin BFF AI-unavailable 回归（本地/非 live）。live/UAT 限制仍为 known limitation，不据此宣称已 live 验证。
 

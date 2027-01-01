@@ -47,9 +47,13 @@ func newChatModel(ctx context.Context, cfg ProviderConfig) (model.ToolCallingCha
 	}
 }
 
-// mockModel makes the assistant usable without network access. It calls
-// search_products once and then answers from the tool result, which exercises
-// the full Eino ADK loop in tests and local compose.
+// mockModel makes the assistant usable without network access. Per SPEC-0041
+// Q5 its default behavior is scenario-file driven (embedded mockdata, the
+// production provider entry; distinct from the harness-only scenario model):
+// a decision step (tool call(s) or direct answer) followed by an answer step
+// expanded over the trailing tool results. The default script keeps the v1
+// keyword routing observable-equivalent (AC-AIP-02 replacement text) and adds
+// the no-tool direct answer and parallel >=2 tool_call shapes.
 type mockModel struct {
 	tools []*schema.ToolInfo
 }
@@ -61,13 +65,46 @@ func (m *mockModel) WithTools(tools []*schema.ToolInfo) (model.ToolCallingChatMo
 }
 
 func (m *mockModel) Generate(_ context.Context, in []*schema.Message, opts ...model.Option) (*schema.Message, error) {
-	last := in[len(in)-1]
-	if last.Role == schema.Tool {
-		return &schema.Message{Role: schema.Assistant, Content: mockAnswer(last.ToolName, last.Content)}, nil
+	msgs, err := m.scriptMessages(in, opts...)
+	if err != nil {
+		return nil, err
 	}
+	out := &schema.Message{Role: schema.Assistant}
+	for _, msg := range msgs {
+		out.Content += msg.Content
+		if len(msg.ToolCalls) > 0 {
+			out.ToolCalls = append(out.ToolCalls, msg.ToolCalls...)
+		}
+		if msg.ResponseMeta != nil {
+			out.ResponseMeta = msg.ResponseMeta
+		}
+	}
+	return out, nil
+}
+
+func (m *mockModel) Stream(_ context.Context, in []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
+	msgs, err := m.scriptMessages(in, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return schema.StreamReaderFromArray(msgs), nil
+}
+
+// scriptMessages resolves the scripted reply for one model call. Selection is
+// stateless: the same (tools, latest user query) inputs always replay the
+// same chunk sequence (Q5 determinism).
+func (m *mockModel) scriptMessages(in []*schema.Message, opts ...model.Option) ([]*schema.Message, error) {
+	if len(in) == 0 {
+		return nil, fmt.Errorf("mock: empty input")
+	}
+	scripts, err := loadMockScripts()
+	if err != nil {
+		return nil, err
+	}
+	last := in[len(in)-1]
 	query := ""
 	for i := len(in) - 1; i >= 0; i-- {
-		if in[i].Role == schema.User {
+		if in[i] != nil && in[i].Role == schema.User {
 			query = in[i].Content
 			break
 		}
@@ -78,74 +115,77 @@ func (m *mockModel) Generate(_ context.Context, in []*schema.Message, opts ...mo
 		// time instead of calling ChatModel.WithTools before generation.
 		tools = common.Tools
 	}
-	name, payload := mockToolCallFor(query, tools)
-	args, _ := json.Marshal(payload)
-	return &schema.Message{
-		Role: schema.Assistant,
-		ToolCalls: []schema.ToolCall{{
-			ID:   "mock-call-1",
-			Type: "function",
-			Function: schema.FunctionCall{
-				Name:      name,
-				Arguments: string(args),
-			},
-		}},
-	}, nil
-}
-
-func (m *mockModel) Stream(ctx context.Context, in []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
-	msg, err := m.Generate(ctx, in, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return schema.StreamReaderFromArray([]*schema.Message{msg}), nil
-}
-
-func (m *mockModel) mockToolCall(query string) (string, map[string]any) {
-	return mockToolCallFor(query, m.tools)
-}
-
-func mockToolCallFor(query string, tools []*schema.ToolInfo) (string, map[string]any) {
-	q := strings.ToLower(query)
-	has := func(name string) bool {
-		for _, ti := range tools {
-			if ti.Name == name {
-				return true
+	sc := selectMockScript(scripts, toolSet(tools), query)
+	if last != nil && last.Role == schema.Tool {
+		// Answer round: expand the scripted template over ALL trailing tool
+		// messages (parallel rounds included) with the deterministic
+		// formatter, then stream the result as per-line deltas.
+		content := ""
+		if sc != nil && sc.Answer.Content != "" {
+			content, _ = expandToolAnswer(sc.Answer.Content, in)
+		} else {
+			content = mockAnswer(last.ToolName, last.Content)
+		}
+		var meta *schema.ResponseMeta
+		if sc != nil {
+			meta = sc.Usage.meta()
+		}
+		parts := splitAnswerLines(content)
+		out := make([]*schema.Message, 0, len(parts))
+		for i, part := range parts {
+			msg := &schema.Message{Role: schema.Assistant, Content: part}
+			if i == len(parts)-1 {
+				msg.ResponseMeta = meta
 			}
+			out = append(out, msg)
 		}
-		return false
+		return out, nil
 	}
-	if has("draft_cart") && (strings.Contains(q, "购物车") || strings.Contains(q, "草案")) {
-		return "draft_cart", map[string]any{"items": []map[string]any{{"sku_id": 10171, "quantity": 1}}}
+	if sc != nil && len(sc.Decision.ToolCalls) > 0 {
+		return []*schema.Message{decisionCalls(sc, query)}, nil
 	}
-	if has("preview_campaign") && (strings.Contains(q, "预览") || strings.Contains(q, "试算")) {
-		return "preview_campaign", map[string]any{"type": "THRESHOLD", "threshold_cent": 30000, "discount_cent": 3000, "sample_price_cent": 30000, "quantity": 1}
-	}
-	if has("sales_summary") { // admin agent
-		switch {
-		case strings.Contains(q, "退款") || strings.Contains(q, "售后"):
-			return "refund_summary", map[string]any{"days": 30}
-		case strings.Contains(q, "库存") || strings.Contains(q, "缺货") || strings.Contains(q, "补货"):
-			return "low_stock", map[string]any{"threshold": 10, "limit": 10}
-		case strings.Contains(q, "活动") || strings.Contains(q, "促销") || strings.Contains(q, "满减") || strings.Contains(q, "优惠"):
-			return "draft_campaign", map[string]any{"name": "AI 满减活动", "type": "THRESHOLD", "threshold_cent": 30000, "discount_cent": 3000, "days": 7}
-		default:
-			return "sales_summary", map[string]any{"days": 30}
+	if sc != nil && sc.Decision.Content != "" {
+		// Direct answer shape (no tool round), streamed per line.
+		parts := splitAnswerLines(sc.Decision.Content)
+		out := make([]*schema.Message, 0, len(parts))
+		for i, part := range parts {
+			msg := &schema.Message{Role: schema.Assistant, Content: part}
+			if i == len(parts)-1 {
+				msg.ResponseMeta = sc.Usage.meta()
+			}
+			out = append(out, msg)
 		}
+		return out, nil
 	}
-	if has("search_knowledge") && (strings.Contains(q, "适合") || strings.Contains(q, "怎么选") || strings.Contains(q, "对比") || strings.Contains(q, "有什么区别")) {
-		return "search_knowledge", map[string]any{"query": query, "limit": 5}
+	// No script matched (e.g. agent without search_products): the v1 fallback
+	// shape so an over-eager model call still lands on the unknown-tool path.
+	return []*schema.Message{{
+		Role: schema.Assistant,
+		ToolCalls: []schema.ToolCall{{ID: "mock-call-1", Type: "function",
+			Function: schema.FunctionCall{Name: "search_products",
+				Arguments: fmt.Sprintf(`{"query":%q,"page_size":5}`, query)}}},
+	}}, nil
+}
+
+func decisionCalls(sc *mockScript, query string) *schema.Message {
+	msg := &schema.Message{Role: schema.Assistant}
+	for _, call := range sc.Decision.ToolCalls {
+		idx := call.Index
+		typ := call.Type
+		if typ == "" {
+			typ = "function"
+		}
+		msg.ToolCalls = append(msg.ToolCalls, schema.ToolCall{
+			ID:    call.ID,
+			Type:  typ,
+			Index: &idx,
+			Function: schema.FunctionCall{
+				Name:      call.Name,
+				Arguments: expandQuery(call.Arguments, query),
+			},
+		})
 	}
-	switch {
-	case has("search_policy") && (strings.Contains(q, "政策") || strings.Contains(q, "规则") || strings.Contains(q, "运费")):
-		return "search_policy", map[string]any{"query": query}
-	case has("list_my_orders") && (strings.Contains(q, "订单") || strings.Contains(q, "发货") || strings.Contains(q, "物流")):
-		return "list_my_orders", map[string]any{"limit": 5}
-	case has("list_my_after_sales") && (strings.Contains(q, "退货") || strings.Contains(q, "退款") || strings.Contains(q, "售后")):
-		return "list_my_after_sales", map[string]any{"limit": 5}
-	default:
-		return "search_products", map[string]any{"query": query, "page_size": 5}
-	}
+	return msg
 }
 
 func mockAnswer(toolName, toolResult string) string {

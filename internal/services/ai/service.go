@@ -120,7 +120,9 @@ func New(cfg Config, agent agentRunner, sessions sessionStore, limit limiter, lo
 		cfg.Timeout = streamTimeout
 	}
 	return &Service{cfg: cfg, agent: agent, sessions: sessions, limiter: limit,
-		breaker: newCircuitBreaker(5, time.Minute), log: logger}
+		breaker: newCircuitBreaker(5, time.Minute), log: logger,
+		pricePromptPer1K: cfg.PricePromptPer1K, priceCompletion: cfg.PriceCompletionPer1K,
+		dailyBudget: cfg.DailyTokenBudget, globalBudget: cfg.GlobalDailyTokenBudget}
 }
 
 func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer) error {
@@ -299,6 +301,14 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	defer out.Close()
 
 	var answer strings.Builder
+	// v2 fail-closed terminal for FR-012 violations (parallel interleave of
+	// action-bearing tools): no further draft events, error is terminal.
+	failMultiAction := func() error {
+		result = "error"
+		s.breaker.Failure()
+		_ = sendEvent(&aiv1.AIChatEvent{Type: "error", Error: "assistant produced more than one action; no action is available"})
+		return nil
+	}
 	for {
 		chunk, recvErr := out.Recv()
 		if errors.Is(recvErr, io.EOF) {
@@ -318,10 +328,34 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 			continue
 		}
 		if chunk.Role == contract.RoleTool {
-			if chunk.ToolName != "" {
-				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool", Tool: chunk.ToolName})
+			name := chunk.ToolName
+			if name == "" {
+				continue
+			}
+			// Drafts published by this tool round replace the raw
+			// tool_result event (wire-mapping: draft carries identity, the
+			// raw payload never does). A second action poisons the turn:
+			// suppress everything and end terminal.
+			pending := draftSink.drainAll()
+			if draftSink.actionCount() > 1 {
+				return failMultiAction()
+			}
+			replaced := false
+			for _, p := range pending {
+				if p.toolName == "" || p.toolName == name {
+					replaced = true
+				}
+				_ = sendEvent(&aiv1.AIChatEvent{Type: "draft", DraftJson: string(p.data), ActionId: p.actionID, ActionType: p.actionType})
+			}
+			if !replaced {
+				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_result", PayloadJson: toolResultPayload(name, true, chunk.Content)})
 			}
 			continue
+		}
+		if chunk.Role == contract.RoleAssistant && len(chunk.ToolCalls) > 0 {
+			for _, call := range chunk.ToolCalls {
+				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_call", PayloadJson: toolCallPayload(call.Function.Name, call.Function.Arguments)})
+			}
 		}
 		if chunk.ResponseMeta != nil && chunk.ResponseMeta.Usage != nil {
 			promptTokens += int64(chunk.ResponseMeta.Usage.PromptTokens)
@@ -343,11 +377,13 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		_ = sendEvent(&aiv1.AIChatEvent{Type: "error", Error: "empty assistant response"})
 		return nil
 	}
-	if actionDraftCount(ctx) > 1 {
-		result = "error"
-		s.breaker.Failure()
-		_ = sendEvent(&aiv1.AIChatEvent{Type: "error", Error: "assistant produced more than one action; no action is available"})
-		return nil
+	if draftSink.actionCount() > 1 {
+		return failMultiAction()
+	}
+	// Drafts published without a following tool chunk (defensive; normal
+	// rounds drain above) are emitted inline before usage/done.
+	for _, p := range draftSink.drainAll() {
+		_ = sendEvent(&aiv1.AIChatEvent{Type: "draft", DraftJson: string(p.data), ActionId: p.actionID, ActionType: p.actionType})
 	}
 	if ctx.Err() != nil {
 		result = "canceled"
@@ -386,9 +422,10 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		// profile is empty or the user is an admin.
 		_ = sendEvent(&aiv1.AIChatEvent{Type: "attribution", AttributionJson: string(attribution)})
 	}
-	raw, actionID, actionType, actionN := draftSink.take()
-	if actionN == 1 && len(raw) > 0 {
-		_ = sendEvent(&aiv1.AIChatEvent{Type: "draft", DraftJson: string(raw), ActionId: actionID, ActionType: actionType})
+	// Usage event precedes done (cb invariant usage-before-done). The same
+	// counters feed recordUsage/metrics (deferred): one source, no drift.
+	if promptTokens > 0 || completionTokens > 0 {
+		_ = sendEvent(&aiv1.AIChatEvent{Type: "usage", PayloadJson: usagePayload(promptTokens, completionTokens, s.pricePromptPer1K, s.priceCompletion)})
 	}
 	return sendEvent(&aiv1.AIChatEvent{Type: "done"})
 }

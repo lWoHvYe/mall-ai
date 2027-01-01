@@ -1,0 +1,128 @@
+package ai
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// SPEC-0041 v2 payload helpers (contracts/ai/cb/wire-mapping.md, frozen draft
+// e52bc1c; ADR-0004 decision 4). Structured payloads travel exclusively in
+// AIChatEvent.payload_json; no existing v1 field carries a second meaning
+// (FR-011).
+
+// toolResultSummary derives a count/shape digest of a tool result. It NEVER
+// embeds raw payload content (order numbers, phones, addresses, model-facing
+// text stay out of the summary), so the event is PII-redacted by
+// construction. A tool may carry its own sanitized "summary" string in the
+// result JSON; it is passed through the 256-rune budget. truncated marks that
+// the source payload (or the passed-through summary) exceeded the budget.
+func toolResultSummary(name, raw string) (summary string, truncated bool) {
+	truncated = len([]rune(raw)) > 256
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &fields); err == nil {
+		if s, ok := jsonString(fields, "summary"); ok {
+			if r := []rune(s); len(r) > 256 {
+				return string(r[:256]), true
+			}
+			return s, truncated
+		}
+		if n, ok := jsonArrayOf(fields, "products"); ok {
+			return fmt.Sprintf("找到 %d 件商品", n), truncated
+		}
+		if n, ok := jsonArrayOf(fields, "orders"); ok {
+			return fmt.Sprintf("%d 个订单", n), truncated
+		}
+		if n, ok := jsonArrayOf(fields, "after_sales"); ok {
+			return fmt.Sprintf("%d 条售后", n), truncated
+		}
+		if n, ok := jsonArrayOf(fields, "stocks"); ok {
+			return fmt.Sprintf("%d 个 SKU", n), truncated
+		}
+		if n, ok := jsonArrayOf(fields, "results"); ok {
+			return fmt.Sprintf("命中 %d 条资料", n), truncated
+		}
+		if n, ok := jsonArrayOf(fields, "items"); ok && name == "draft_cart" {
+			return fmt.Sprintf("购物车草案含 %d 项", n), truncated
+		}
+	}
+	switch name {
+	case "draft_cart":
+		return "购物车草案已生成", truncated
+	case "draft_campaign":
+		return "活动草案已生成", truncated
+	case "preview_campaign":
+		return "优惠试算完成", truncated
+	case "search_policy":
+		return "已返回规则说明", truncated
+	case "search_knowledge":
+		return "命中资料结果", truncated
+	default:
+		return "已完成查询", truncated
+	}
+}
+
+func jsonString(fields map[string]json.RawMessage, key string) (string, bool) {
+	raw, ok := fields[key]
+	if !ok {
+		return "", false
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return "", false
+	}
+	return s, true
+}
+
+func jsonArrayOf(fields map[string]json.RawMessage, key string) (int, bool) {
+	raw, ok := fields[key]
+	if !ok {
+		return 0, false
+	}
+	var arr []json.RawMessage
+	if err := json.Unmarshal(raw, &arr); err != nil {
+		return 0, false
+	}
+	return len(arr), true
+}
+
+// toolCallPayload is the cb tool_call envelope: {"name","arguments"}.
+func toolCallPayload(toolName, arguments string) string {
+	raw, err := json.Marshal(map[string]string{"name": toolName, "arguments": arguments})
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
+
+// toolResultPayload is the cb tool_result envelope:
+// {"name","ok","summary","truncated"}.
+func toolResultPayload(name string, ok bool, raw string) string {
+	summary, truncated := toolResultSummary(name, raw)
+	encoded, err := json.Marshal(map[string]any{
+		"name": name, "ok": ok, "summary": summary, "truncated": truncated,
+	})
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
+}
+
+// usagePayload is the cb usage envelope. Values must be the same counters the
+// metrics/recordUsage path persists (D2 single source); cost follows the
+// recordUsage formula so stream and accounting can never diverge.
+func usagePayload(promptTokens, completionTokens, pricePromptPer1K, priceCompletion int64) string {
+	cost := (promptTokens*pricePromptPer1K + completionTokens*priceCompletion) / 1000
+	if cost < 0 {
+		cost = 0
+	}
+	encoded, err := json.Marshal(map[string]any{
+		"prompt_tokens":     promptTokens,
+		"completion_tokens": completionTokens,
+		"total_tokens":      promptTokens + completionTokens,
+		"cost_cents":        cost,
+	})
+	if err != nil {
+		return ""
+	}
+	return string(encoded)
+}

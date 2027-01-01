@@ -49,10 +49,12 @@ type suite struct {
 }
 
 type event struct {
-	Type  string `json:"type"`
-	Delta string `json:"delta"`
-	Tool  string `json:"tool"`
-	Error string `json:"error"`
+	Type    string `json:"type"`
+	Delta   string `json:"delta"`
+	Error   string `json:"error"`
+	Payload struct {
+		Name string `json:"name"`
+	} `json:"payload"`
 }
 
 type result struct {
@@ -354,11 +356,16 @@ func stream(url, token, prompt, session string, context *chatContextPayload) (st
 		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &ev); err != nil {
 			continue
 		}
+		// v2 vocabulary (SPEC-0041/C-B): tool attribution from tool_call
+		// payload; unknown event types are skipped without breaking the
+		// stream (consumer degradation, ADR-0004 d3).
 		switch ev.Type {
 		case "delta":
 			text.WriteString(ev.Delta)
-		case "tool":
-			tools = append(tools, ev.Tool)
+		case "tool_call":
+			if ev.Payload.Name != "" {
+				tools = append(tools, ev.Payload.Name)
+			}
 		case "error":
 			errText.WriteString(ev.Error)
 		case "done":

@@ -22,7 +22,7 @@ override GOSUMDB := off
 export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
 endif
 
-.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check check-ai-mesh image runtime-conformance
+.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check check-ai-mesh image runtime-conformance pre-main-guard fixture-check
 
 help:
 	@echo "mall-ai - AI Runtime v2 service and ai-domain contracts"
@@ -38,7 +38,9 @@ help:
 	@echo "  ai-pref-eval     live preference A/B benchmark (needs deployed stack)"
 	@echo "  ai-rag-eval      live RAG hit@k harness (needs deployed stack)"
 	@echo "  api-check        contracts/ai standalone module build/vet"
-	@echo "  runtime-conformance  no-network runtime boundary + YAML conformance tests"
+	@echo "  runtime-conformance  no-network runtime boundary + YAML conformance + v2/CDC/fixture tests"
+	@echo "  pre-main-guard       block draft contracts/ai references from reaching main (T019)"
+	@echo "  fixture-check        assert eval fixture redaction rules (Q2/§5-2)"
 	@echo "  check-ai-mesh    UAT-only: AI SA read/write mesh probes (needs kubectl)"
 	@echo "  image            docker build mall/ai:$(IMAGE_TAG)"
 
@@ -62,7 +64,7 @@ fmt-check:
 vet:
 	$(GO) vet ./...
 
-verify: fmt-check vet test api-check
+verify: fmt-check vet test api-check pre-main-guard fixture-check
 	@echo "verify: OK"
 
 ai-pref-eval:
@@ -77,7 +79,13 @@ ai-eval:
 api-check:
 	@cd contracts/ai && $(GO) mod verify && $(GO) build ./... && $(GO) vet ./...
 runtime-conformance:
-	$(GO) test ./internal/ai/runtime/... -run 'TestRuntimeBoundary|TestConformance' -count=1
+	$(GO) test ./internal/ai/runtime/... ./internal/services/ai/ -run 'TestRuntimeBoundary|TestConformance|TestProductionMockEngineBoundaries|TestMock(Shape|Determinism|CartDraft)|TestC4|TestV2|TestCbScenarios|TestFixture' -count=1
+
+pre-main-guard:
+	./scripts/pre-main-guard.sh
+
+fixture-check:
+	./scripts/assert-fixture-redaction.sh
 
 check-ai-mesh:
 	./scripts/check-ai-mesh.sh

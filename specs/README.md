@@ -8,12 +8,12 @@
 | Capability | Canonical spec | Status / Version | Owner | 备注（迁入时） |
 |---|---|---|---|---|
 | ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | approved v1.2.1 (updated 2027-01-01) | lead | 已合入 SPEC-0032 turn-scoped action/Start 绑定、SPEC-0038 `draft_cart` 5 秒预算与失败关闭（AI-DCT-01..04）；2027-01-01 阶段 1 继承 gaps #1/#3 关闭（Release `AI-RUNTIME-V2-01-R1`） |
-| ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | approved v1.2.2 (updated 2027-01-01) | lead | 已合入 SPEC-0032、SPEC-0035；2027-01-01 §7a governance delta；阶段 1 继承 gap #4 关闭（Release `AI-RUNTIME-V2-01-R1`）；live/UAT 仍 known limitation |
+| ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | approved v1.3.0 (updated 2027-01-01) | lead | 已合入 SPEC-0032/0035/0041（v2 事件 AC `AI-ST-01..03`，AC-AIC-06 替代；Release `AI-STREAM-V2-01-R1`）；阶段 1 gap #4 与阶段 2 继承 gap #1 关闭；live/UAT 仍 known limitation |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
-| ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | approved v1.0.1 (updated 2027-01-01) | lead | 独立 capability；阶段 1 继承 gaps #1/#2/#3 关闭（Release `AI-RUNTIME-V2-01-R1`） |
+| ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | approved v1.1.0 (updated 2027-01-01) | lead | 已合入 SPEC-0041（AC-AIP-02→07 默认 mock 场景化，§4.1 映射；Release `AI-STREAM-V2-01-R1`）；阶段 1 继承 gaps #1/#2/#3 关闭 |
 | ai-ops-brief | [SPEC-0010](0010-ai-ops-brief/spec.md) | approved v1.1.0 (updated 2026-12-29) | lead | 已合入 SPEC-0034（ai-ops-brief anomaly explanations，0034 正文按方案留 gin 仓为 change packet 历史） |
 | ai-knowledge | [SPEC-0011](0011-ai-knowledge/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
-| ai-runtime | [SPEC-0040](0040-ai-runtime-v2/spec.md) | canonical v0 / released 1.0.0 (updated 2027-01-01; Release `AI-RUNTIME-V2-01-R1`) | lead | 新 capability：runtime 单一边界 + 中性契约词汇表 v0 + 验证基建；与 SPEC-0006/0007/0009 的条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts；由 human 2027-01-01 批准并 Release |
+| ai-runtime | [SPEC-0040](0040-ai-runtime-v2/spec.md) | canonical v0 / released v1.0.1 (updated 2027-01-01; Release `AI-RUNTIME-V2-01-R1`；v1.0.1 记录 harness-only 条款退役=SPEC-0041 Q5) | lead | 新 capability：runtime 单一边界 + 中性契约词汇表 v0 + 验证基建；与 SPEC-0006/0007/0009 的条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts；由 human 2027-01-01 批准并 Release |
 
 ## Change packets（历史，不是 canonical）
 
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已合入；`AC-AIC-10` 由 `AI-TA-11` 替代；admin Chat UI 随 change 记录保留 |
 | [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 已入 SPEC-0006 |
+| [SPEC-0041](0041-ai-stream-v2/spec.md) | SPEC-0007/0009/0040（+gin 0021/0022 同步） | **merged 2027-01-01** | Release `AI-STREAM-V2-01-R1`；真流式+事件协议 v2（AI-ST-01..03）+C-B 契约 `contracts/ai v1.1.0`（Q7 additive `payload_json`）+默认 mock 场景化（AC-AIP-07）+C4 并行解锁；限制披露见包内 Release record |
 
 ## 跨仓指针（正文不在本仓）
 

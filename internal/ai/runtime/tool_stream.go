@@ -12,9 +12,12 @@ import (
 )
 
 // toolAwareModel buffers one DeepSeek stream. DeepSeek emits cumulative
-// messages, not deltas, so the last chunk is the authoritative message. With
-// tool_calls we return that one message (ADK dispatches tools); without tools
-// we diff cumulative content and replay real deltas to SSE.
+// messages, not deltas. SPEC-0041 v2 (T013) replays chunks live: assistant
+// content is diffed against the previous cumulative prefix and forwarded per
+// chunk (no full-aggregation first packet), while tool_call fragments are
+// accumulated by Index and delivered as one merged assistant message at stream
+// end so ADK dispatches complete calls. Provider errors surface on the live
+// reader after the chunks already received (v2 error-terminal semantics).
 type toolAwareModel struct {
 	inner model.ToolCallingChatModel
 }
@@ -36,52 +39,86 @@ func (m *toolAwareModel) Generate(ctx context.Context, in []*schema.Message, opt
 }
 
 func (m *toolAwareModel) Stream(ctx context.Context, in []*schema.Message, opts ...model.Option) (*schema.StreamReader[*schema.Message], error) {
-	stream, err := m.inner.Stream(ctx, in, opts...)
+	inner, err := m.inner.Stream(ctx, in, opts...)
 	if err != nil {
 		return nil, err
 	}
-	defer stream.Close()
-	var chunks []*schema.Message
+	out, writer := schema.Pipe[*schema.Message](8)
+	go func() {
+		defer writer.Close()
+		defer inner.Close()
+		m.pipe(inner, writer)
+	}()
+	return out, nil
+}
+
+func (m *toolAwareModel) pipe(inner *schema.StreamReader[*schema.Message], writer *schema.StreamWriter[*schema.Message]) {
+	previous := ""
+	var fragments []*schema.Message
+	var lastMeta *schema.ResponseMeta
+	var last *schema.Message
+	sentAny := false
 	for {
-		chunk, recvErr := stream.Recv()
+		chunk, recvErr := inner.Recv()
 		if errors.Is(recvErr, io.EOF) {
 			break
 		}
 		if recvErr != nil {
-			return nil, recvErr
+			// v2: chunks already forwarded stay delivered; the error is the
+			// terminal signal on the live reader.
+			writer.Send(nil, recvErr)
+			return
 		}
-		if chunk != nil {
-			chunks = append(chunks, chunk)
-		}
-	}
-	if len(chunks) == 0 {
-		return schema.StreamReaderFromArray([]*schema.Message{}), nil
-	}
-	last := chunks[len(chunks)-1]
-	combined := mergeCumulativeChunks(chunks)
-	if len(combined.ToolCalls) > 0 {
-		return schema.StreamReaderFromArray([]*schema.Message{combined}), nil
-	}
-	// Repair adapters that emit true deltas instead of cumulative messages.
-	previous := ""
-	out := make([]*schema.Message, 0, len(chunks))
-	for _, chunk := range chunks {
-		delta := chunk.Content
-		if strings.HasPrefix(chunk.Content, previous) {
-			delta = strings.TrimPrefix(chunk.Content, previous)
-		}
-		previous = chunk.Content
-		if delta == "" && chunk.ResponseMeta == nil {
+		if chunk == nil {
 			continue
 		}
-		out = append(out, &schema.Message{
-			Role: schema.Assistant, Content: delta, ResponseMeta: chunk.ResponseMeta,
-		})
+		last = chunk
+		if len(chunk.ToolCalls) > 0 {
+			fragments = append(fragments, chunk)
+		}
+		if chunk.ResponseMeta != nil {
+			lastMeta = chunk.ResponseMeta
+		}
+		delta := ""
+		if chunk.Content != "" {
+			// Repair cumulative adapters (DeepSeek) and pass true deltas.
+			delta = chunk.Content
+			if strings.HasPrefix(chunk.Content, previous) {
+				delta = strings.TrimPrefix(chunk.Content, previous)
+			}
+			previous = chunk.Content
+		}
+		if len(fragments) > 0 {
+			// Tool round: content deltas stream live; usage/meta and merged
+			// calls ride the final assistant message to avoid double counting.
+			if delta != "" {
+				if closed := writer.Send(&schema.Message{Role: schema.Assistant, Content: delta}, nil); closed {
+					return
+				}
+				sentAny = true
+			}
+			continue
+		}
+		if delta != "" || chunk.ResponseMeta != nil {
+			if closed := writer.Send(&schema.Message{
+				Role: schema.Assistant, Content: delta, ResponseMeta: chunk.ResponseMeta,
+			}, nil); closed {
+				return
+			}
+			sentAny = true
+		}
 	}
-	if len(out) == 0 {
-		out = append(out, last)
+	if len(fragments) > 0 {
+		merged := mergeCumulativeChunks(fragments)
+		// Content already streamed live; carry only calls + meta here.
+		merged.Content = ""
+		merged.ResponseMeta = lastMeta
+		writer.Send(merged, nil)
+		return
 	}
-	return schema.StreamReaderFromArray(out), nil
+	if !sentAny && last != nil {
+		writer.Send(last, nil)
+	}
 }
 
 // mergeCumulativeChunks keeps the last cumulative content but merges tool-call

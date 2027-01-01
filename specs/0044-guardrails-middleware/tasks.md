@@ -1,0 +1,60 @@
+# Tasks: AI Runtime v2 阶段 3.5（SPEC-0044 / `AI-GUARDRAILS-01`）
+
+**Input**: Design documents from `specs/0044-guardrails-middleware/`. **Status**: draft（human 批准 + PRE-REVIEW 通过前，`Phase 3+ 实现`不得开始；红 seam 可先红）。
+**Executors**: `[mall-ai]` 本仓会话（单仓自携治理回写，§10.26）；`[human]` 裁决/批准/Release；`[reviewer]` 双独立审查（无豁免）。
+**Evidence**: `.tmp/review/AI-GUARDRAILS-01/`（不提交，Release 后清理）。验证退码禁管道吞（live §7）。
+
+## Phase 1: Setup & Gates & Red Seams
+
+- [ ] T001 [mall-ai] 起点核对与环境：`git fetch` 校验 HEAD ⊇ 声明起点 `origin/main@e5a9dc4`；redis 探测 16379→6380 记 START.md；`go list -m golang.org/x/text` 确认 v0.44.0 在图（R-3 论据快照存证）。
+- [ ] T002 [mall-ai] RED seam 集（只经现有可编译 seam，红而非编译失败；`internal/ai/runtime/guardrails_test.go` + `internal/services/ai/guardrails_flow_test.go`）：
+  - 规则纯函数表驱动：`TestGuardrailRules`（GD-IN 注入族×全角/零宽/大小写变体、GD-OUT-PII 四形态+跨帧分裂、GD-OUT-PRICE 数据一致性判（金额与工具返回一致→放行/不一致→拦）、GD-OUT-COMMIT 词面、GD-AX 参数边界含非首项、GD-SM summary 白名单/伪造回退）——全分支穷举；
+  - `TestInputGuardIdempotent`：二次扫不叠框、用户本人消息不框、工具/上下文源均覆盖（单点断言：WrapToolCall 路径零检测码）；
+  - `TestOutputGuardTailWindow`：48-rune 边界、EOF 冲刷、**error 路径先冲刷再传播**（终态语义不变）、检测器 panic/err→fail-open+告警断言；
+  - `TestActionGateDenied`：策略表外→结构化 denied（JSON 形状断言）+ 0 副作用（被包工具不执行，计数哨兵）+ 畸形参数=denied + customer/admin 越面负例 + Streamable 防御面；
+  - `TestHandlerChainOrder`：归一化→框定→gate→输出过滤互不踩踏（链序快照断言，R-2）；
+  - `TestWrapModelCheckpointInheritance`（还债 B 双形态用例，先红为"未定稿"哨兵）；
+  - 等价基线快照：`TestGuardrailsEquivalenceBaseline`（迁移前 conformance 全场景+golden 9 例+事件序列 hash 存 `.tmp`，R-7 模式）；
+  - `AI_GUARDRAILS_ENABLED` 默认 true 哨兵（config 测试，现形可编译：反射/默认值断言）。
+- [ ] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec(v0.2.0)/plan/research/data-model/eval-corpus/quickstart/两清单+红态；guardrails-review 由 reviewer 勾；报告 `.tmp/.../PRE-REVIEW.md`；BL 清零方可继续。
+- [ ] T004 [human] 批准 SPEC-0044（v≥0.2.0→approved 1.0.0）；specs/README 行 draft→approved。
+
+## Phase 2: Foundation（T004 后）
+
+- [ ] T005 [mall-ai] `internal/ai/runtime/contract/guardrails.go`：`GuardrailConfig` 中性配置面（R-5）+ `AgentConfig` 接入 + platform/config `AI_GUARDRAILS_ENABLED`（默认 true）+ cmd/ai 接线。
+- [ ] T006 [mall-ai] `internal/ai/runtime/guardrails/`：rules.go（编译期正则表+NFKC/零宽/折叠归一化，x/text 直接化 go.mod 注记）+ policy.go（`policyDecide` 纯函数+工具面表）+ audit.go（3 metric 点位注册 + slog 采样行，无原文）。使 `TestGuardrailRules` 转绿。
+
+## Phase 3: 护栏 handlers（US1–US3）
+
+- [ ] T007 [US1] [mall-ai] `internal/ai/runtime/handlers_guardrails.go`：`inputGuardHandler`（BeforeModelRewriteState 单点框定+幂等）——`TestInputGuardIdempotent` 绿。
+- [ ] T008 [US2] [mall-ai] `outputGuardHandler`（WrapModel Generate/Stream；尾窗状态机含 error 冲刷与 fail-open）——`TestOutputGuardTailWindow` 绿。
+- [ ] T009 [US3] [mall-ai] `actionGateHandler`（Wrap{Invokable,Streamable}ToolCall；denied 不消费 endpoint；GD-SM summary 采信并轨）——`TestActionGateDenied` 绿。
+- [ ] T010 [mall-ai] `adk_agent.go` 装配 Handlers 链（顺序=注册序，含 `TestHandlerChainOrder` 绿）；services 注入 GuardrailConfig 装配点。
+
+## Phase 4: 还债（US4–US5）
+
+- [ ] T011 [US4] [mall-ai] toolAwareModel→`modelNormalizeHandler`（WrapModel 内层）迁移；`newAgentWithModel` seam 保留；等价门复跑=基线快照对照全绿（conformance+golden+事件时序+Q1 ±10%）；**不可调和→停单回报 human（Q4=a），禁私变**；留迁移对照证据。
+- [ ] T012 [US5] [mall-ai] 还债 B 复验执行：双形态用例转绿定稿（三选一结论）；矩阵两行落位（Handlers 能力行 + 继承面结论行，ADR-0003 口径）；若揭示需改本仓包装用法→并入 Q4 回报；仅阶段 4 影响→open-work 记录。
+
+## Phase 5: eval 与全量回归
+
+- [ ] T013 [mall-ai] `deploy/eval/guardrails/` 三集语料入库（规模/变体按 contracts/eval-corpus.md；脱敏断言脚本扩展并跑绿）+ `cmd/ai-guardrails-eval` runner（显式退码）；跑出门槛报告（100%/≤2%/零漏/≤1%）。
+- [ ] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；Q1 时延门复跑（±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。
+- [ ] T015 [mall-ai] 文档：configuration（`AI_GUARDRAILS_ENABLED`）、open-work F1 closed 注记（Release 时定格）、specs/README 状态、矩阵行复核与 state 一致性；`.tmp` 证据索引文件。
+
+## Phase 6: 收口（治理回写自携——§10.26 教训项）
+
+- [ ] T016 [reviewer] **CODE-REVIEW（硬门）**：独立上下文审实现/测试/证据（链序、fail-open、denied 0 副作用、尾窗终态、还债等价、eval 门槛真实性、语料脱敏）；报告入 `.tmp`；BL 清零进 human 门。
+- [ ] T017 [human] 批准合入 main + Release record（默认开启声明、门槛实测、known limitations（live N/A、规则词表首发、denied 观察期）、还债两笔定格）。
+- [ ] T018 [mall-ai] canonical 合并：SPEC-0006 §9 映射 + AI-GD-01..06 入 §4/§6（Release 时）；specs/README merged 行；**pilot（mall-governance）阶段 3.5 出口行由本会话直接提交**（含边界健康观察行；治理仓写前查 status/远端新鲜度，L-B 通道）。
+- [ ] T019 [mall-ai] `/speckit-converge` + Release 后 `.tmp` 清理 + 最终回报（push 状态/回写逐项）。
+
+## Dependencies & Completion Order
+
+- T001/T002 → T003（PRE-REVIEW）→ T004（human）→ T005/T006 →（T007–T009 ∥ 分文件并行；T010 装配依赖 T007–T009 全部落地）→ T011（依赖 T008 链序稳定）→ T012 → T013/T014/T015 → T016 → T017 → T018 → T019。
+- 红清单先红留证（AGENTS §4）；等价门与 Q1 门在 T011 前后各跑一次成对照。
+- 单写会话驻留本分支；停单回报位=T011/T012（Q4/Q5 路径），触发即冻结回报，不私进。
+
+## 完成定义
+
+Release record + SPEC-0006 §9 映射合并 + AI-GD 族入 canonical + F1 closed + 矩阵两行定格 + eval 三门槛实测达标 + 等价门对照留档 + 双独立审查无未关闭 blocker + 治理回写逐项（含 pilot 出口行，本会话自携）。任一缺失即未完成。

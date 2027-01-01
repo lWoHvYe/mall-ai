@@ -104,7 +104,7 @@ adr: []
 ## Requirements
 
 - **FR-001**: 三类护栏 MUST 以 v0.9 `TypedChatModelAgentMiddleware`（Handlers，非 deprecated `Middlewares`）挂点实现于 `internal/ai/runtime`，Eino 类型不出边界；策略/规则配置经中性词汇由 services 注入。
-- **FR-002**: 检测/拦截/策略判定 MUST 为服务端确定性规则（纯函数可穷举单测），不引入模型自审、不新增第三方栈（AI-7）、不依赖网络。
+- **FR-002**: 检测/拦截/策略判定 MUST 为服务端确定性规则（纯函数可穷举单测），不引入模型自审、不新增第三方栈（AI-7；**既有依赖图内模块由 indirect 提升为直接 require 不属新增栈**——x/text v0.44.0 论据见 research R-3/T001 存证）、不依赖网络。
 - **FR-003**: 输入面检测落点=回灌文本进入模型状态前（`BeforeModelRewriteState` 或 `WrapToolCall` 出口，plan 论证单点唯一）；处置=数据框定标注（Q1=a：命中段保留内容+附加边界声明，不删除不丢信息，审计计数）；同源规则覆盖工具结果与检索回灌，禁双实现。
 - **FR-004**: 输出面拦截 MUST 位于事件产生前（与 v2 事件/历史 append/usage 同源，不产生"事件已发但内容不符"分叉）；命中→替换为脱敏/中性文案继续（Q2=a）；检测器异常 fail-open+告警+metric；流式=每帧至多滞后 48 rune 的尾窗放行、终帧强制冲刷（error 路径同样冲刷，不吞终态）；跨 delta 分裂模式负例为必测项；done/error 终态互斥语义不变。
 - **FR-005**: 动作面 gate MUST 早于任何业务副作用（Redis/工具内写路径），覆盖全部工具调用、写候选面（draft_cart/draft_campaign/preview_campaign）叠额外面（Q3=a）；策略表=代码内确定性纯函数（穷举单测，无热更面）；拒绝=结构化 denied 回模型（非 error 终态）+审计计数+0 副作用；写边界（AI-2）不因 gate 松动；`tool_result.summary` 采信白名单（F1）在同一策略框架内定稿断言。

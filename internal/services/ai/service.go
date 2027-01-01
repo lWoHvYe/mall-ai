@@ -41,6 +41,9 @@ type Config struct {
 	PriceCompletionPer1K   int64
 	CircuitFailures        int
 	CircuitCooldown        time.Duration
+
+	// RuntimeNS scopes the v2 session namespace (SPEC-0043 D3; empty = "d").
+	RuntimeNS string
 }
 
 // Service streams assistant turns. It never touches business state directly:
@@ -158,6 +161,16 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		sessionID = sessionID[:64]
 	}
 
+	// SPEC-0043: conversation history keys on the SERVER-DERIVED scope.
+	// Derived before any state write (fail-closed: invalid scope inputs
+	// produce InvalidArgument with 0 side effects); the turn domain below
+	// intentionally keeps the coarser (user, client session) lease (D3).
+	scope, err := deriveSessionScope(req.GetUserId(), req.GetAdmin(), req.GetContext(), s.cfg.RuntimeNS, sessionID)
+	if err != nil {
+		result = "invalid"
+		return err
+	}
+
 	ctx, cancel := context.WithTimeout(stream.Context(), s.cfg.Timeout)
 	defer cancel()
 
@@ -241,7 +254,15 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 
 	var contextPrompt string
 	if !req.GetAdmin() {
-		contextPrompt, err = s.resolveChatContext(ctx, req.GetUserId(), req.GetContext())
+		// SPEC-0043 R-2: context resolution consumes the normalized scope
+		// inputs (single source; control-char refs normalize instead of
+		// erroring, business-record validation unchanged). A request without
+		// context stays nil here (no-context semantics preserved).
+		var normalizedCtx *aiv1.AIChatContext
+		if req.GetContext() != nil {
+			normalizedCtx = &aiv1.AIChatContext{Kind: scope.ContextKind, Ref: scope.ContextRef}
+		}
+		contextPrompt, err = s.resolveChatContext(ctx, req.GetUserId(), normalizedCtx)
 		if err != nil {
 			result = "error"
 			if status.Code(err) == codes.InvalidArgument {
@@ -252,7 +273,8 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		}
 	}
 
-	history, err := s.sessions.Load(ctx, req.GetUserId(), sessionID)
+	history, loadErr := s.sessions.Load(ctx, scope)
+	err = loadErr
 	if err != nil {
 		result = "error"
 		s.log.Warn("ai session load failed", "user_id", req.GetUserId(), "error", err)
@@ -267,7 +289,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 				if applied, ok := preferenceAttributionOf(prefs); ok {
 					attribution = applied.JSON()
 				}
-				s.recordPreferenceUse(ctx, req.GetUserId(), sessionID, prefs)
+				s.recordPreferenceUse(ctx, scope, prefs)
 			}
 		}
 	}
@@ -405,7 +427,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	}
 	s.breaker.Success()
 	appendCtx, appendCancel := context.WithTimeout(cleanupBase, 3*time.Second)
-	appendErr := s.sessions.Append(appendCtx, req.GetUserId(), sessionID,
+	appendErr := s.sessions.Append(appendCtx, scope,
 		&contract.Message{Role: contract.RoleUser, Content: message},
 		&contract.Message{Role: contract.RoleAssistant, Content: answer.String()})
 	appendCancel()

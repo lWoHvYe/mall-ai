@@ -33,11 +33,11 @@ type faultSessions struct {
 	appends int
 }
 
-func (f *faultSessions) Load(context.Context, int64, string) ([]*contract.Message, error) {
+func (f *faultSessions) Load(context.Context, SessionScope) ([]*contract.Message, error) {
 	f.loads++
 	return nil, f.loadErr
 }
-func (f *faultSessions) Append(_ context.Context, _ int64, _ string, _ ...*contract.Message) error {
+func (f *faultSessions) Append(_ context.Context, _ SessionScope, _ ...*contract.Message) error {
 	f.appends++
 	return nil
 }

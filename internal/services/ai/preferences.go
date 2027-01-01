@@ -162,11 +162,15 @@ type preferenceUseRecord struct {
 }
 
 // recordPreferenceUse writes a short-lived, user-scoped attribution record so
-// operators can see which explicit profile influenced a session.
-func (s *Service) recordPreferenceUse(ctx context.Context, userID int64, sessionID string, prefs *aiv1.AIPreferences) {
-	if s.cache == nil || sessionID == "" {
+// operators can see which explicit profile influenced a conversation window.
+// SPEC-0043 Q1=a: keyed by ScopeID (same namespace/lifetime domain as the
+// history window); the value keeps the client session_id field for audit.
+func (s *Service) recordPreferenceUse(ctx context.Context, scope SessionScope, prefs *aiv1.AIPreferences) {
+	if s.cache == nil || scope.ClientSessID == "" {
 		return
 	}
+	sessionID := scope.ClientSessID
+	userID := scope.UserID
 	attribution, ok := preferenceAttributionOf(prefs)
 	if !ok {
 		return
@@ -182,5 +186,5 @@ func (s *Service) recordPreferenceUse(ctx context.Context, userID int64, session
 	s.log.Info("ai preference applied", "user_id", userID, "session_id", sessionID,
 		"brands", len(attribution.Brands), "categories", len(attribution.Categories),
 		"has_budget", attribution.BudgetMinCent > 0 || attribution.BudgetMaxCent > 0)
-	_ = s.cache.Set(ctx, fmt.Sprintf("ai:prefs:applied:%d:%s", userID, sessionID), raw, time.Hour).Err()
+	_ = s.cache.Set(ctx, fmt.Sprintf("ai:prefs:applied:%d:%s", userID, scope.ScopeID()), raw, time.Hour).Err()
 }

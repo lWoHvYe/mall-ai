@@ -136,6 +136,9 @@ type Config struct {
 	AIEnabled bool
 	// AIProvider is "mock" (deterministic, no network) or "deepseek".
 	AIProvider string
+
+	// AIRuntimeNS is the session-scope namespace (SPEC-0043 D3 runtime_ns).
+	AIRuntimeNS string
 	// DeepSeekAPIKey authenticates the DeepSeek API; required for that provider.
 	DeepSeekAPIKey  string
 	DeepSeekBaseURL string
@@ -206,6 +209,7 @@ func Load(service string) (*Config, error) {
 		MySQLMaxOpenConns:    defaultMySQLMaxOpenConns,
 		MySQLMaxIdleConns:    defaultMySQLMaxIdleConns,
 		AIProvider:           "mock",
+		AIRuntimeNS:          "d",
 		DeepSeekBaseURL:      "https://api.deepseek.com",
 		AIModel:              "deepseek-chat",
 		AIMaxTokens:          1024,
@@ -698,6 +702,9 @@ func applyEnv(c *Config) error {
 			return fmt.Errorf("AI_ENABLED must be a boolean (got %q)", v)
 		}
 		c.AIEnabled = parsed
+	}
+	if v := os.Getenv("AI_RUNTIME_NS"); v != "" {
+		c.AIRuntimeNS = strings.TrimSpace(v)
 	}
 	if v := os.Getenv("AI_PROVIDER"); v != "" {
 		c.AIProvider = v

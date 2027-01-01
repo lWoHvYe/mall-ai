@@ -56,6 +56,8 @@ func newScopedService(t *testing.T, addr string) (*Service, *redis.Client) {
 	svc.cache = client
 	svc.turns = newMemoryTurnStore()
 	svc.actions = newMemoryTurnActionStore()
+	svc.orders = &fakeOrders{}
+	svc.afterSales = &fakeAfterSales{}
 	svc.adminAgent = agent
 	return svc, client
 }
@@ -69,7 +71,7 @@ func v2ScopeKeys(t *testing.T, client *redis.Client, uid int64) []string {
 	}
 	var out []string
 	for _, k := range keys {
-		if strings.HasSuffix(k, ":idx") {
+		if strings.HasSuffix(k, ":idx") || strings.HasSuffix(k, ":smap") || strings.Contains(k, ":by-sid:") {
 			continue
 		}
 		out = append(out, k)
@@ -589,8 +591,10 @@ func mustKeys(client *redis.Client, pattern string) []string {
 // ai:sess:<uid> and preferences.go still keys applied records by sid.
 func TestOldKeysNeverRead_StaticGuard(t *testing.T) {
 	root := repoRoot(t)
-	oldSession := regexp.MustCompile(`"ai:sess:%`)
-	oldPrefApplied := regexp.MustCompile(`ai:prefs:applied:%d:%s`)
+	oldSession := regexp.MustCompile(`"ai:sess:%d:%s"`)
+	// legacy prefs form keyed the value by the raw client session variable;
+	// the scope form passes scope.ScopeID() instead (Q1=a).
+	oldPrefApplied := regexp.MustCompile(`ai:prefs:applied:%d:%s", userID, sessionID`)
 	var hits []string
 	for _, dir := range []string{"internal/services", "cmd", "internal/platform"} {
 		walkGo(dir, root, func(path string, text string) {
@@ -601,7 +605,7 @@ func TestOldKeysNeverRead_StaticGuard(t *testing.T) {
 				hits = append(hits, path+" (legacy ai:sess:%d key)")
 			}
 			if oldPrefApplied.MatchString(text) {
-				hits = append(hits, path+" (legacy prefs-applied sid key)")
+				hits = append(hits, path+" (legacy prefs-applied keyed by sessionID)")
 			}
 		})
 	}

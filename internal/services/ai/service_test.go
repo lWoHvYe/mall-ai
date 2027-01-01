@@ -38,11 +38,11 @@ type fakeSessions struct {
 	loads    int
 }
 
-func (f *fakeSessions) Load(context.Context, int64, string) ([]*contract.Message, error) {
+func (f *fakeSessions) Load(context.Context, SessionScope) ([]*contract.Message, error) {
 	f.loads++
 	return nil, nil
 }
-func (f *fakeSessions) Append(_ context.Context, _ int64, _ string, msgs ...*contract.Message) error {
+func (f *fakeSessions) Append(_ context.Context, _ SessionScope, msgs ...*contract.Message) error {
 	f.appended = append(f.appended, msgs...)
 	return nil
 }

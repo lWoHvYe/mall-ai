@@ -95,7 +95,7 @@ adr: [0024]
 
 ## 10. ADR
 
-- [ADR-0024](../../docs/adr/0024-ai-knowledge-surfaces.md)：quality/policy/preferences/feedback。
+- [ADR-0024](../../docs/adr/gin/0024-ai-knowledge-surfaces.md)：quality/policy/preferences/feedback。
 - policy 迁 RAG/DB、多 provider 路由需新 ADR。
 
 ## 11. Backfill

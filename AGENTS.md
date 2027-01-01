@@ -4,10 +4,10 @@
 
 ## 0. 先读
 
-- 必读：[宪法](.specify/memory/constitution.md)、当前 change 的 Spec/ADR；契约草稿并入后，另读 `contracts/ai/README.md`（当前在分支 `p0-ca-aiservice-draft`）。
+- 必读：[宪法](.specify/memory/constitution.md)、当前 change 的 Spec/ADR、`contracts/ai/README.md`。
 - 治理上位文件在 mall-governance 仓（按锁定 commit 引用）：`governance/polyrepo-governance-design-overview.md`、`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md`。
 - 提案输入（不在本仓，引用时按 git 历史锁定）：AI Runtime v2 设计提案（gin-kratos-gorm 仓 `docs/proposals/ai-runtime-v2-design.md` rev 0.5+）。SPEC-0040 起，行为以 mall-ai `specs/` 内 change packet 与 ai 域 canonical 为准。
-- ai 域 canonical 与 SPEC-0006..0011/0032/0038 迁移完成后，以本仓 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
+- ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
 
 ## 1. 角色
 

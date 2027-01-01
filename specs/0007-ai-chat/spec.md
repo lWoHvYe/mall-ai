@@ -194,9 +194,9 @@ adr: [0001, 0020, 0050]
 
 ## 10. ADR
 
-- [ADR-0020](../../docs/adr/0020-ai-chat-orchestration.md)：入口校验/配额/熔断/会话/偏好/事件/失败隔离。
-- [ADR-0001](../../docs/adr/0001-internal-trust.md)：BFF 信任边界；可选 context 只是提示，`user_id` 仍只来自访问令牌。
-- [ADR-0050](../../docs/adr/0050-ai-turn-action-protocol.md)：AI Turn / turn-scoped Action v1（Release `AI-TURN-ACTION-01-R1`，2026-12-20）。
+- [ADR-0020](../../docs/adr/gin/0020-ai-chat-orchestration.md)：入口校验/配额/熔断/会话/偏好/事件/失败隔离。
+- [ADR-0001](../../docs/adr/gin/0001-internal-trust.md)：BFF 信任边界；可选 context 只是提示，`user_id` 仍只来自访问令牌。
+- [ADR-0050](../../docs/adr/gin/0050-ai-turn-action-protocol.md)：AI Turn / turn-scoped Action v1（Release `AI-TURN-ACTION-01-R1`，2026-12-20）。
 - provider 适配/模型选择归 ai-provider；不在此重复。
 
 ## 11. Backfill

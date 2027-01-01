@@ -109,7 +109,7 @@ adr: [0021]
 
 ## 10. ADR
 
-- [ADR-0021](../../docs/adr/0021-ai-rag-versioned-index.md)：版本化索引/build Job/follower/alias/consumer/reconcile/lazy。
+- [ADR-0021](../../docs/adr/gin/0021-ai-rag-versioned-index.md)：版本化索引/build Job/follower/alias/consumer/reconcile/lazy。
 - 多租户/多 index/清理策略需新 ADR。
 
 ## 11. Backfill

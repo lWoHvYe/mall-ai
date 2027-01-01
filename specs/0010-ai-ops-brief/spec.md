@@ -131,7 +131,7 @@ adr: [0023]
 
 ## 10. ADR
 
-- [ADR-0023](../../docs/adr/0023-ai-ops-brief.md)：确定性聚合/调度/webhook 签名/失败语义。
+- [ADR-0023](../../docs/adr/gin/0023-ai-ops-brief.md)：确定性聚合/调度/webhook 签名/失败语义。
 - 模型生成/多副本调度/重试队列需新 ADR。
 
 ## 11. Backfill

@@ -4,8 +4,8 @@
 
 - [SPEC-0007 agentic chat](../0007-ai-chat/spec.md) §3.1–§3.3, §5–§7
 - [SPEC-0006 tools/HITL](../0006-ai-tools-hitl/spec.md) §3.1–§3.3, §5
-- [ADR-0004](../../docs/adr/0004-p3-0-contract-and-production-scope.md): P3-1 needs its own Turn/Action Spec/ADR covering turn identity, session concurrency, draft/confirm, cancellation, recovery and mesh read-only allowlist
-- [ADR-0019](../../docs/adr/0019-ai-hitl-tool-safety.md), [ADR-0020](../../docs/adr/0020-ai-chat-orchestration.md)
+- [ADR-0004](../../docs/adr/gin/0004-p3-0-contract-and-production-scope.md): P3-1 needs its own Turn/Action Spec/ADR covering turn identity, session concurrency, draft/confirm, cancellation, recovery and mesh read-only allowlist
+- [ADR-0019](../../docs/adr/gin/0019-ai-hitl-tool-safety.md), [ADR-0020](../../docs/adr/gin/0020-ai-chat-orchestration.md)
 - Current `internal/services/ai/{service,session,cart_draft_store,cart_draft_tool,adk_hitl,context}.go`
 - [docs/ai-design.md](../../docs/ai-design.md), [docs/ai-hardening-review.md](../../docs/ai-hardening-review.md)
 

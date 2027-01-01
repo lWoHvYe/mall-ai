@@ -95,7 +95,7 @@ adr: [0022]
 
 ## 10. ADR
 
-- [ADR-0022](../../docs/adr/0022-ai-provider-runtime.md)：provider/breaker/limiter/usage。
+- [ADR-0022](../../docs/adr/gin/0022-ai-provider-runtime.md)：provider/breaker/limiter/usage。
 - quality/policy/preferences/feedback 见 SPEC-0011/ADR-0024；多 provider 路由需新 ADR。
 
 ## 11. Backfill

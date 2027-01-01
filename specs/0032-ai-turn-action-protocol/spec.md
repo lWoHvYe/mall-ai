@@ -19,7 +19,7 @@ adr: [0050]
 **Feature Branch**: `0032-ai-turn-action-protocol`
 **Created**: 2026-12-20
 **Status**: Approved 1.0.0
-**Input**: P3-1 AI Turn/Action protocol（[roadmap-status](../../docs/roadmap-status.md)、[ADR-0004](../../docs/adr/0004-p3-0-contract-and-production-scope.md) 要求独立的 Turn/Action protocol ADR，涵盖 turn identity、session concurrency、draft/confirm、cancellation、recovery、mesh read-only allowlist）。本 change 是第一块有界切片：不增加新的业务写入动作；让现有 AI Chat 有 turn 身份和单会话并发边界，并把已有 `draft_cart` 与 admin campaign HITL 草案都确认为 turn-scoped 的 Action。
+**Input**: P3-1 AI Turn/Action protocol（[roadmap-status](../../docs/roadmap-status.md)、[ADR-0004](../../docs/adr/gin/0004-p3-0-contract-and-production-scope.md) 要求独立的 Turn/Action protocol ADR，涵盖 turn identity、session concurrency、draft/confirm、cancellation、recovery、mesh read-only allowlist）。本 change 是第一块有界切片：不增加新的业务写入动作；让现有 AI Chat 有 turn 身份和单会话并发边界，并把已有 `draft_cart` 与 admin campaign HITL 草案都确认为 turn-scoped 的 Action。
 
 ## Change delta
 

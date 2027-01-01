@@ -143,8 +143,8 @@ turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](.
 
 ## 10. ADR
 
-- [ADR-0019](../../docs/adr/0019-ai-hitl-tool-safety.md)：只读默认、draft→人工确认→BFF 写、HITL 状态机、身份/checkpoint/CAS、失败隔离。
-- [ADR-0050](../../docs/adr/0050-ai-turn-action-protocol.md)：AI Turn / turn-scoped Action v1（Release `AI-TURN-ACTION-01-R1`，2026-12-20）。
+- [ADR-0019](../../docs/adr/gin/0019-ai-hitl-tool-safety.md)：只读默认、draft→人工确认→BFF 写、HITL 状态机、身份/checkpoint/CAS、失败隔离。
+- [ADR-0050](../../docs/adr/gin/0050-ai-turn-action-protocol.md)：AI Turn / turn-scoped Action v1（Release `AI-TURN-ACTION-01-R1`，2026-12-20）。
 - 直接写/多写工具需新 ADR。
 
 ## 11. Backfill

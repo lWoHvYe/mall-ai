@@ -1,7 +1,7 @@
 # mall-ai ADR index（重新起册）
 
 > 历史 ADR 全部留在 gin-kratos-gorm 仓 `docs/adr/` 作历史（试点方案 §5）；本仓 ADR 索引自 2027-01-01 迁入后重新起册，仅供未来 mall-ai 自身 ADR 使用，并回链相关历史 ADR；不复制正文。
-> 新 ADR 在本目录从 `0001` 起编号；编号独立于 gin-kratos-gorm 的 ADR 序列。
+> 历史 ADR 的回链指针保存在 `docs/adr/gin/`（保留 gin 编号，仅指针不复制正文）；本仓自有 ADR 在 `docs/adr/` 根下从 `0001` 起独立编号（引用时注明 mall-ai ADR-NNNN，避免与 gin 编号混淆）。
 
 ## 与 ai 域相关的历史 ADR（权威正文在 gin-kratos-gorm 仓 `docs/adr/`）
 - ADR-0001 internal trust — `gin-kratos-gorm/docs/adr/0001-internal-trust.md`

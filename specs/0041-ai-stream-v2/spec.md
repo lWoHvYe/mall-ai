@@ -2,7 +2,7 @@
 id: SPEC-0041
 title: AI Runtime v2 阶段 2：真流式与事件协议 v2
 status: draft
-version: 0.2.0
+version: 0.2.1
 updated_at: 2027-01-01
 owner: lead
 approved_by: null
@@ -18,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0041-ai-stream-v2`
 **Created**: 2027-01-01
-**Status**: Draft v0.2.0（PRE-REVIEW=BLOCK 的 MJ/MN findings 已修入；BL-1 传输映射升 human Q7 裁决；待 reviewer 复核 + T009 批准）
+**Status**: Draft v0.2.1（PRE-REVIEW findings 已修入；Q7=human 2027-01-01 裁决 (a) additive optional `payload_json`；待 reviewer T035 复核 → T009 批准）
 **Risk class**: **高**（SSE 对外契约变更 + action 判定面；提案 §6 行 2）。完整原生路径 + **实施前独立 PRE-REVIEW（本次无豁免）** + 实施后独立 CODE-REVIEW。
 **Input**: 提案 rev 0.5 §4-D2/C2/C4、§5-2/§5-4、§6 行 2、§8 行 1/行 3/行 6、§11 风险 2/3；§12-4 A（live known limitation）、§12-5（RAG 属阶段 6）；mall-ai `AI-RUNTIME-V2-01-R1` Release（阶段 1 基座）；governance live 文档 §2.1 L-A/§2.2 契约切片/§3 机制清单；pilot §10.20/§10.21（C-B 增量演进纪律、机制门最小集）。
 
@@ -42,10 +42,10 @@ adr: []
 |---|---|---|
 | Q1 | TTFB/端到端分位目标数值如何定 | ✅ **(a) 先测基线再定数**：A2/B 期在本地 fake endpoint + 场景 mock 测基线（live deepseek 数字不入库，§12-4 A）；验收=相对基线改善+绝对上限双卡；**目标数值在 PRE-REVIEW 终稿前写死进下方占位区，不得带开放数字过门** |
 | Q2 | 每配置端点形态 fixture 的录制来源 | ✅ **(a) 本地 fake 端点录制**：fixture 入 `deploy/eval/fixtures/`，按 §5-2 脱敏规则（demo 种子环境、system prompt 版本占位、工具结果掩码/哈希、user 文本不落盘）；deepseek 真实形态在 Release record 记 live known limitation |
-| Q3 | contracts/ai 版本策略 | ✅ **(a) minor v1.1.0**：C-A 不动、C-B 为新增段（纯 additive）；gin 锁版重测后独立合 main |
+| Q3 | contracts/ai 版本策略 | ✅ **(a) minor v1.1.0**：C-B 为新增段，C-A 既有 9 字段零变更、语义不变；**Q7 修订（2027-01-01）：唯一允许变更 = `AIChatEvent` 新增 optional `payload_json` 字段（additive）**；gin 锁版重测后独立合 main |
 | Q4 | v2 事件词汇范围 | ✅ **(a) 9 类一次入词汇**：`delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error` + 全事件 turn_id（提案 §8 行 1）；阶段 2 不产生 interrupt（产生端语义归阶段 4 自身 spec，届时只增不改），scenarios 对 interrupt 仅 schema 级断言 |
 | Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | ✅ **(a) 场景文件驱动 + 增强默认剧本**：scenario 引擎从 test/eval harness 进 runtime provider 选择（生产化边界与阶段 1 harness-only guard 的调整见 plan，Eino 边界纪律不变）；默认剧本=旧 golden 增强版（覆盖 tool_call 决策路径与并行形态）；UAT 执行形态随新剧本切换并在 AC-AIP-02（本 change 替代文本）声明 |
-| Q7 | v2 payload 跨 gRPC hop 的 C-A 传输映射（**PRE-REVIEW BL-1 引出**，Q3 裁决的"C-A 不动"不覆盖本问题） | 选项：(a) `AIChatEvent` **additive optional 字段**（如 `payload_json`，per-event 载荷结构由 C-B schema 声明；contracts/ai v1.1.0 = C-A additive minor + C-B 段；wire 兼容，旧 consumer 忽略新字段，BFF default 分支加告警后仍 skip）——reviewer 与 author 联合推荐；(b) 复用既有字段承载 JSON（第二语义，PRE-REVIEW 已否决）；(c) signal-only 事件（wire 不带 payload，usage/工具展示退化）。裁决前 T010/T011 冻结不得推进 | pending |
+| Q7 | v2 payload 跨 gRPC hop 的 C-A 传输映射（**PRE-REVIEW BL-1 引出**） | ✅ **(a) additive optional 字段**：`AIChatEvent` 新增 `payload_json`（string，optional），per-event 载荷结构由 C-B schema 声明并双侧 scenarios 断言；`contracts/ai v1.1.0` = C-A additive minor（既有字段零变更）+ C-B 段；wire 兼容（旧 consumer 忽略新字段），proto type 注释同 PR 更新为 v2 集；BFF default 分支 warn+metrics 后 skip。映射细节入 ADR-0004"传输映射"节 |
 | Q6 | 阶段 2 known gaps 承接（§12-6） | ✅ **继承 SPEC-0007 #1**（timeout/长度/TTL/20 边界覆盖，入 tasks）；#2/#3 顺延阶段 3；SPEC-0009/0006/0008/0010/0011 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks |
 
 **Q1 目标数值（基线已测于 A2.5/T004，证据 `.tmp/review/AI-STREAM-V2-01/Q1-BASELINE.md`；已按 Q1 裁决写死，A3 PRE-REVIEW 送终稿）**：
@@ -92,7 +92,7 @@ storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可
 
 ## Requirements
 
-- **FR-001**: MUST 在 `contracts/ai/` 落地 C-B v2 事件 schema + scenarios（Q3/Q4），走草稿 SHA→绑定登记→human→正式 tag；C-A 语义不变。
+- **FR-001**: MUST 在 `contracts/ai/` 落地 C-B v2 事件 schema + scenarios（Q3/Q4），走草稿 SHA→绑定登记→human→正式 tag；C-A 既有字段零变更、语义不变，唯一新增 = Q7 授权的 optional `payload_json`。
 - **FR-002**: MUST 实现真流式并满足 Q1 目标；测量口径（分位、环境、数据源）写入 AC/证据任务。
 - **FR-003**: 事件产出、metrics、usage、history、draft 发布 MUST 同源 v2 流；AI-TA-01/07/12 回归。
 - **FR-004**: 并行解锁 MUST 满足 C4 全前置（US3），否则显式保持顺序并记录。
@@ -121,7 +121,7 @@ storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可
 
 ## Out of Scope
 
-阶段 3 scope 键迁移（SPEC-0007 #2/#3 顺延对象）、阶段 4 模型驱动 interrupt 的**产生端语义**（词汇入契约见 Q4）、阶段 5 子 agent、阶段 6 RAG 管线、生产放量、真实 provider live 验证（known limitation）、`cross-check` 脚本（§10.21 延后）。
+阶段 3 scope 键迁移（SPEC-0007 #2/#3 顺延对象）、阶段 4 模型驱动 interrupt 的**产生端语义**（词汇入契约见 Q4）、阶段 5 子 agent、阶段 6 RAG 管线、生产放量、真实 provider live 验证（known limitation）、`cross-check` 脚本（§10.21 延后）；`payload_json` 之外的一切 C-A 字段变更（含既有字段改名/删除/语义调整）。
 
 ## Cross-repo 同步清单（brief 草稿骨架，A2 完成后定稿持久化）
 

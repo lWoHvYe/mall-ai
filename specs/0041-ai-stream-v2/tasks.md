@@ -21,7 +21,7 @@
 - [x] T007 [root] tasks/analyze 完成自检（见 `.tmp/.../ANALYZE.md`），补 converge 前置；更新 plan 链接一致性。
 - [x] T008 [human→独立 reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/ADR-0004/checklists/基线数值；报告 `.tmp/review/AI-STREAM-V2-01/PRE-REVIEW.md`；blocker 清零或 human 书面豁免方可继续。**首轮完成（pre-reviewer-0041b）：verdict=BLOCK，BL-1 升 Q7，MJ/MN findings 已修入 v0.2.0；T035 复核。**
 - [ ] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。
-- [ ] T009 [human] 批准 SPEC-0041（v≥0.2.0）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。
+- [ ] T009 [human] 批准 SPEC-0041（v≥0.2.1）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。前置=T035 复核通过。
 - [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（含 AIChatEvent proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
 - [ ] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。
 
@@ -42,7 +42,7 @@
 ## Phase 5: Consumer Implementation [gin]（T011 后并行；锚定同一冻结 SHA）
 
 - [ ] T023 [gin] 开本仓 change packet（全局号 `0042`，AI BFF 事件 v2）：SPEC-0021/0022 delta 从 canonical 起步，含未知事件降级（可观测 warn/metrics）、mid-stream error 合成回归、切换窗口披露、**前端 TS 生成链**（Q6 裁入 gin tasks）；引用 mall-ai brief 冻结 SHA。
-- [ ] T024 [gin] BFF/SSE 转发 v2 + 未知事件降级（跳过+告警、不断流）实现与测试（red 先行；bff aistream/gateway/admin 断言 v2）。
+- [ ] T024 [gin] BFF/SSE 转发 v2（含 `payload_json`→SSE 载荷映射与双侧 scenarios 断言）+ 未知事件降级（跳过+warn/metrics、不断流）实现与测试（red 先行；bff aistream/gateway/admin 断言 v2）。
 - [ ] T025 [gin] consumer 侧 CDC：跑同一 scenarios 源（gateway/admin handler 层断言事件解析与 Q7 映射字段）；pre-main guard 目标（**main-merge 时** go.mod contracts/ai 必须正式 tag；联调分支允许草稿绑定）入检查。
 - [ ] T026 [gin] storefront + admin-web 事件解析重做（独立验收：typecheck/vitest/build；E2E 同 head ×2 覆盖 v2 事件流/降级/断流 UI；提案 §11 风险 2 明示不可漏）。
 - [ ] T027 [gin] UAT 执行形态基线重定：新默认 mock 剧本下的 admin Chat/storefront 断言更新（不放宽），记录在案。

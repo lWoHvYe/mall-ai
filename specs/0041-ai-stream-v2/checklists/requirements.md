@@ -14,7 +14,7 @@
 ## Requirement Completeness
 
 - [x] FRs testable: v2 schema/CDC both sides, TTFB measurement protocol, C4 preconditions enumerated, mock scenario-driven replacement, degradation policy, mechanism gates (pre-main guard/CDC/binding registry), no-silent-guard-retirement (harness-only redefinition recorded as AC-visible consequence).
-- [ ] Q1 acceptance numbers filled — **intentionally open**: A2.5 baseline measurement must land before PRE-REVIEW; spec carries the freeze table and the "no open numbers through the gate" rule. (Owner: lead; due: A3 前)
+- [x] Q1 acceptance numbers filled by A2.5 (T004/T005; baseline 74/76/0.2ms, targets ≤50/≤80/≤5ms; relative+absolute reconciled, no 2-FAIL). Gate rule satisfied — frozen before PRE-REVIEW submission.
 - [x] Supersession obligations enumerated: AC-AIC-06 / AC-AIP-02 / AI-TA-07/12 impacts / SPEC-0021/0022 sync; §4.1 mapping writeback is an explicit release task, not implied.
 - [x] Edge cases cover cutover window inter-read, usage/done ordering, 断流终态, mock baseline re-record drift.
 - [x] Success criteria map to real seams: 双侧 CDC, 真实 E2E 同 head ×2, race, 降级策略测试, 出口记录一行边界健康观察; live 数字不冒充 (§12-4 A).

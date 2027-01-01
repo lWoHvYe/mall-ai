@@ -11,9 +11,9 @@
 
 ## Phase 2: Q1 Baseline Measurement（A2.5）[mall-ai]
 
-- [ ] T003 [mall-ai] 建可复用 fake OpenAI-compatible 端点 testutil（httptest，含 delta 分片/tool_calls 分片/usage/finish/错误码形态）；复用阶段 1 provider_test 模式，不改生产行为。
-- [ ] T004 [mall-ai] 用**现有实现**（v1 事件集、当前 mock、顺序执行）在 fake endpoint + 场景 mock 下测 TTFB p50 / 端到端 p95 / 断流→error 延迟基线；同环境两遍记录方差；结果写回 spec 占位表"基线"列 + 证据文件。
-- [ ] T005 [mall-ai] 依 Q1 裁决把目标数值写死进 spec 占位表（相对 ≥30% 改善 + 绝对上限）；若相对/绝对不可两全——停，回 [human] 调目标（2-FAIL 规则，不私降）。
+- [x] T003 [mall-ai] 建可复用 fake OpenAI-compatible 端点 testutil（httptest，含 delta 分片/tool_calls 分片/usage/finish/错误码形态）；复用阶段 1 provider_test 模式，不改生产行为。
+- [x] T004 [mall-ai] 用**现有实现**（v1 事件集、当前 mock、顺序执行）在 fake endpoint + 场景 mock 下测 TTFB p50 / 端到端 p95 / 断流→error 延迟基线；同环境两遍记录方差；结果写回 spec 占位表"基线"列 + 证据文件。
+- [x] T005 [mall-ai] 依 Q1 裁决把目标数值写死进 spec 占位表（相对 ≥30% 改善 + 绝对上限）；若相对/绝对不可两全——停，回 [human] 调目标（2-FAIL 规则，不私降）。
 
 ## Phase 3: Contract Slice & Design Review [root/mall-ai/human]
 

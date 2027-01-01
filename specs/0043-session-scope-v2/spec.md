@@ -28,13 +28,13 @@ contracts: ["contracts/ai v1.2.0（Q6=B：AIFeedbackRequest additive optional �
 
 | operation | canonical / 契约 reference | 变化 | 结果 |
 |---|---|---|---|
-| MODIFIED | SPEC-0007 §3/§6 AC-AIC-13/14（历史装载与延续） | 历史装载键由 `(user, client session_id)` 改为**服务端派生 scope**；同 scope 连续性、跨 scope 隔离、校验 fail-closed 进入新条款族 `AI-SS-01..06`（承接 AI-CSB-01..06，AI-ST/SSE v2 语义不动） | pending |
-| ADDED | SPEC-0007（新条款） | scope 模型定义（D3）：`scope = (user_id, surface, context_kind?, context_ref?, runtime_ns)`，客户端 `session_id` 保留为 scope 输入之一（"用户开新对话"语义与 AC-AIC-18 域不移除）；per-user 历史驻留总量上界新条款 | pending |
-| CLOSED | SPEC-0007 §9 gap #6（session-reuse residual） | 服务端按 context 强制派生 scope 即本包交付面 | pending |
-| MODIFIED | SPEC-0007 §9 gap #2（偏好加载失败静默） | 处置定稿为显式契约（选项待 clarify） | pending |
-| MODIFIED | SPEC-0007 §9 gap #3（usage 日切/全局并发口径） | 口径定稿写入条款 | pending |
-| MODIFIED | mall-ai `contracts/ai/`（C-A，Q6=B） | `AIFeedbackRequest` 新增 optional `admin` + `context`（复用既有 `AIChatContext` 形状）→ `contracts/ai v1.2.0` additive minor：草稿 SHA→human→tag（Q7 先例同构）；既有字段零变更、旧调用方忽略新字段；feedback 记录面见下行 | pending |
-| UNCHANGED | C-B 事件段（v1.1.0 不动）、turn/lease 键 `(user, client session)`（AI-TA-02）、draft/action 键与 claim（AI-TA-05）、BFF 铸造 session_id（SPEC-0021）、SSE v2 事件、Redis 非会话键（`ai:action`/`ai:hitl:*`/`ai:cart:*` 语义） | 零契约/键语义变更；scope 为 mall-ai 内部派生 | pending |
+| MODIFIED | SPEC-0007 §3/§6 AC-AIC-13/14（历史装载与延续） | 历史装载键由 `(user, client session_id)` 改为**服务端派生 scope**；同 scope 连续性、跨 scope 隔离、校验 fail-closed 进入新条款族 `AI-SS-01..06`（承接 AI-CSB-01..06，AI-ST/SSE v2 语义不动） | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| ADDED | SPEC-0007（新条款） | scope 模型定义（D3）：`scope = (user_id, surface, context_kind?, context_ref?, runtime_ns)`，客户端 `session_id` 保留为 scope 输入之一（"用户开新对话"语义与 AC-AIC-18 域不移除）；per-user 历史驻留总量上界新条款 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| CLOSED | SPEC-0007 §9 gap #6（session-reuse residual） | 服务端按 context 强制派生 scope 即本包交付面 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| MODIFIED | SPEC-0007 §9 gap #2（偏好加载失败静默） | 处置定稿为显式契约（选项待 clarify） | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| MODIFIED | SPEC-0007 §9 gap #3（usage 日切/全局并发口径） | 口径定稿写入条款 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| MODIFIED | mall-ai `contracts/ai/`（C-A，Q6=B） | `AIFeedbackRequest` 新增 optional `admin` + `context`（复用既有 `AIChatContext` 形状）→ `contracts/ai v1.2.0` additive minor：草稿 SHA→human→tag（Q7 先例同构）；既有字段零变更、旧调用方忽略新字段；feedback 记录面见下行 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
+| UNCHANGED | C-B 事件段（v1.1.0 不动）、turn/lease 键 `(user, client session)`（AI-TA-02）、draft/action 键与 claim（AI-TA-05）、BFF 铸造 session_id（SPEC-0021）、SSE v2 事件、Redis 非会话键（`ai:action`/`ai:hitl:*`/`ai:cart:*` 语义） | 零契约/键语义变更；scope 为 mall-ai 内部派生 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1`（详见本包 Release record） |
 | DISCLOSED | Release record（本包 + SPEC-0007 §4.1 映射） | 切换悬崖一次性作废披露、在途状态处置表逐项定稿 | merged 2027-01-01 in Release `AI-SESSION-V2-01-R1` |
 
 > scope 本体不是对外契约（客户端不可指定 scope 内容，`session_id` 仍由 BFF 铸造并透传），不进事件面；本包唯一契约动作 = Q6=B 授权的 `AIFeedbackRequest` optional 字段（C-A additive minor → `contracts/ai v1.2.0`，**触发**契约工作流 §5 草稿 SHA→human→tag，Q7 先例同构）；C-B 零触。破坏性面是**存储态悬崖**，按 §6 直接切换 + fail-closed + 排空披露处置。

@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/cloudwego/eino/adk"
+	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
@@ -101,7 +102,12 @@ func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
 	if err != nil {
 		return nil, err
 	}
-	cm = newToolAwareModel(cm)
+	return newAgentWithModel(ctx, cfg, newToolAwareModel(cm))
+}
+
+// newAgentWithModel is the internal seam used by conformance tests to inject a
+// scripted model while still exercising the real ADK agent wiring.
+func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel) (contract.Agent, error) {
 	einoTools, err := toEinoTools(cfg.Tools)
 	if err != nil {
 		return nil, err

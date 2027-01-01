@@ -1,0 +1,44 @@
+name: out-of-order-index
+description: Tool-call chunks arrive out of order and with skipped/duplicate indexes; normalization sorts by index.
+chunks:
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: call-c
+        type: function
+        name: search_policy
+        arguments: '{"query":"refund"}'
+        index: 2
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: call-a
+        type: function
+        name: search_products
+        arguments: '{"query":"phone"}'
+        index: 0
+      - id: call-b
+        type: function
+        name: get_product
+        arguments: '{"id":7}'
+        index: 1
+expect:
+  messages:
+    - role: assistant
+      content: ""
+      tool_calls:
+        - id: call-a
+          type: function
+          name: search_products
+          arguments: '{"query":"phone"}'
+          index: 0
+        - id: call-b
+          type: function
+          name: get_product
+          arguments: '{"id":7}'
+          index: 1
+        - id: call-c
+          type: function
+          name: search_policy
+          arguments: '{"query":"refund"}'
+          index: 2

@@ -22,7 +22,7 @@ override GOSUMDB := off
 export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
 endif
 
-.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check tmp-check check-ai-mesh image
+.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check tmp-check check-ai-mesh image runtime-conformance
 
 help:
 	@echo "mall-ai - AI Runtime v2 service and ai-domain contracts"
@@ -38,6 +38,7 @@ help:
 	@echo "  ai-pref-eval     live preference A/B benchmark (needs deployed stack)"
 	@echo "  ai-rag-eval      live RAG hit@k harness (needs deployed stack)"
 	@echo "  api-check        contracts/ai standalone module build/vet"
+	@echo "  runtime-conformance  no-network runtime boundary + YAML conformance tests"
 	@echo "  check-ai-mesh    UAT-only: AI SA read/write mesh probes (needs kubectl)"
 	@echo "  image            docker build mall/ai:$(IMAGE_TAG)"
 	@echo "  tmp-check        .tmp top-level allowlist check"
@@ -80,6 +81,9 @@ api-check:
 
 tmp-check:
 	@./scripts/check-tmp-layout.sh
+
+runtime-conformance:
+	$(GO) test ./internal/ai/runtime/... -run 'TestRuntimeBoundary|TestConformance' -count=1
 
 check-ai-mesh:
 	./scripts/check-ai-mesh.sh

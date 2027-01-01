@@ -1,0 +1,21 @@
+name: malformed-args
+description: Truncated/malformed arguments are preserved for downstream validation (no silent repair).
+chunks:
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: call-bad
+        type: function
+        name: search_products
+        arguments: '{"query":"unterminated'
+        index: 0
+expect:
+  messages:
+    - role: assistant
+      content: ""
+      tool_calls:
+        - id: call-bad
+          type: function
+          name: search_products
+          arguments: '{"query":"unterminated'
+          index: 0

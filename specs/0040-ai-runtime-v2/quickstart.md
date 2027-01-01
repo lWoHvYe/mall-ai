@@ -24,7 +24,8 @@ grep -rn '"github.com/cloudwego/eino' --include='*.go' internal cmd | grep -v '^
 
 ```bash
 # 不依赖外部网络/真实模型；YAML 场景 mock 由 test/eval harness 注入
-go test ./internal/ai/runtime/... -run TestConformance -count=1
+go test ./internal/ai/runtime/... -run 'TestConformance|TestRuntimeBoundary' -count=1
+# 或：make runtime-conformance
 # 期望：全部通过；覆盖场景见 contracts/runtime-vocabulary-v0.md §4 与 research.md §6
 ```
 
@@ -57,7 +58,7 @@ go list -m github.com/cloudwego/eino github.com/cloudwego/eino-ext/components/mo
 # 期望：eino v0.9.24；eino-ext 版本按 plan/research 记录
 ```
 
-按能力矩阵 v0（`specs/0040-ai-runtime-v2/matrix.md`）核对：
+按能力矩阵 v0（`specs/0040-ai-runtime-v2/matrix.md`）核对（结论/最后 live 日期/owner/触发节奏/破坏面清单）：
 - `schema.Message` 与 `AgenticMessage` 两路径分行；
 - v0.8 callback→Middleware / `AgentMiddleware` deprecated；
 - v0.9 `WrapModel` 工具列表 checkpoint/resume 行为；

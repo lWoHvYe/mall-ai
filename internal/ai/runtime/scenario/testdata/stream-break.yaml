@@ -1,0 +1,9 @@
+name: stream-break
+description: A provider stream error after a partial chunk is fail-closed and surfaces the error.
+chunks:
+  - role: assistant
+    content: "partial"
+stream_error: "upstream stream interrupted"
+expect:
+  messages: []
+  error_contains: "upstream stream interrupted"

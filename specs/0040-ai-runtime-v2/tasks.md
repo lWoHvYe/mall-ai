@@ -88,15 +88,15 @@ description: "Task list for SPEC-0040 / AI-RUNTIME-V2-01 implementation"
 
 ### Tests for US3
 
-- [ ] T021 [US3] Implement YAML scenario parser/loader and harness injection in `internal/ai/runtime/scenario/` (test/eval-only; not wired into production `cmd/ai` or default `AI_PROVIDER=mock`); cover `Scenario`, `Scenario.Steps`, `Scenario.Events`, `Scenario.Expectations` per `data-model.md` §7; add test data under `internal/ai/runtime/scenario/testdata/`.
-- [ ] T022 [US3] Add no-network conformance tests in `internal/ai/runtime/` covering all required shapes: multi/parallel tool_calls, out-of-order/skipped Index, cumulative/delta/malformed truncated args JSON, unknown tool, MaxIterations escape, interrupt, stream break; assert per-event neutral runtime output (see `contracts/runtime-vocabulary-v0.md` §4 and `research.md` §6).
-- [ ] T023 [US3] Add/retain regression that production `AI_PROVIDER=mock` observable behavior is unchanged in stage 1 and scenario engine is only harness-injected; ensure `cmd/ai` does not select scenario mock by config; test in `internal/services/ai/*_test.go`/`cmd/ai` tests.
-- [ ] T024 [US3] Create `specs/0040-ai-runtime-v2/matrix.md` capability matrix v0 per `data-model.md` §8 fields `Capability`, `MessagePath` (`schema.Message`/`AgenticMessage`), `Conclusion` (已验证/支持未用/不支持需自研), `LastLiveVerificationDate` (mark not-run/known limitation A), `Owner`, `TriggerCadence`, `BreakingSurfaceList`; reference from spec/contracts. Do not treat as canonical spec.
+- [x] T021 [US3] Implement YAML scenario parser/loader and harness injection in `internal/ai/runtime/scenario/` (test/eval-only; not wired into production `cmd/ai` or default `AI_PROVIDER=mock`); cover `Scenario`, `Scenario.Steps`, `Scenario.Events`, `Scenario.Expectations` per `data-model.md` §7; add test data under `internal/ai/runtime/scenario/testdata/`.
+- [x] T022 [US3] Add no-network conformance tests in `internal/ai/runtime/` covering all required shapes: multi/parallel tool_calls, out-of-order/skipped Index, cumulative/delta/malformed truncated args JSON, unknown tool, MaxIterations escape, interrupt, stream break; assert per-event neutral runtime output (see `contracts/runtime-vocabulary-v0.md` §4 and `research.md` §6).
+- [x] T023 [US3] Add/retain regression that production `AI_PROVIDER=mock` observable behavior is unchanged in stage 1 and scenario engine is only harness-injected; ensure `cmd/ai` does not select scenario mock by config; test in `internal/services/ai/*_test.go`/`cmd/ai` tests.
+- [x] T024 [US3] Create `specs/0040-ai-runtime-v2/matrix.md` capability matrix v0 per `data-model.md` §8 fields `Capability`, `MessagePath` (`schema.Message`/`AgenticMessage`), `Conclusion` (已验证/支持未用/不支持需自研), `LastLiveVerificationDate` (mark not-run/known limitation A), `Owner`, `TriggerCadence`, `BreakingSurfaceList`; reference from spec/contracts. Do not treat as canonical spec.
 
 ### Implementation for US3
 
-- [ ] T025 [US3] Wire scenario mock only into test/eval harness (e.g., test helper/eval package), not production provider selection; document invocation in `specs/0040-ai-runtime-v2/quickstart.md` if commands change; ensure no fixture recording/replay task or claim is introduced.
-- [ ] T026 [US3] Integrate conformance and boundary checks into an executable target/CI-ready command in Makefile/tests (`make verify` or documented target) and record expected outputs in `quickstart.md`; no network required for conformance itself.
+- [x] T025 [US3] Wire scenario mock only into test/eval harness (e.g., test helper/eval package), not production provider selection; document invocation in `specs/0040-ai-runtime-v2/quickstart.md` if commands change; ensure no fixture recording/replay task or claim is introduced.
+- [x] T026 [US3] Integrate conformance and boundary checks into an executable target/CI-ready command in Makefile/tests (`make verify` or documented target) and record expected outputs in `quickstart.md`; no network required for conformance itself.
 
 **Checkpoint**: US3 passes independently: conformance green offline, scenario mock harness-only, matrix v0 complete with honest live limitation.
 

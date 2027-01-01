@@ -72,3 +72,10 @@ func TestDraftReviewAgentInterruptsAndResumes(t *testing.T) {
 		t.Fatal("resume produced no output")
 	}
 }
+
+func TestResumeReviewCheckpointIncompatibleFailsClosed(t *testing.T) {
+	store := &memCheckPointStore{values: map[string][]byte{"cp-corrupt": []byte("not-a-valid-adk-checkpoint")}}
+	if err := ResumeReviewCheckpoint(context.Background(), "cp-corrupt", store); err == nil {
+		t.Fatal("expected fail-closed error for incompatible checkpoint format")
+	}
+}

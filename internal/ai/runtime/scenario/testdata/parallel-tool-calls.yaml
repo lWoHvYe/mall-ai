@@ -1,0 +1,31 @@
+name: parallel-tool-calls
+description: Two parallel tool calls in one assistant message with ordered indexes.
+chunks:
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: call-1
+        type: function
+        name: search_products
+        arguments: '{"query":"keyboard"}'
+        index: 0
+      - id: call-2
+        type: function
+        name: list_my_orders
+        arguments: '{"limit":3}'
+        index: 1
+expect:
+  messages:
+    - role: assistant
+      content: ""
+      tool_calls:
+        - id: call-1
+          type: function
+          name: search_products
+          arguments: '{"query":"keyboard"}'
+          index: 0
+        - id: call-2
+          type: function
+          name: list_my_orders
+          arguments: '{"limit":3}'
+          index: 1

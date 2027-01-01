@@ -23,7 +23,7 @@
 - [x] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。**✅ PASS（c03f3df）；18/18 归档于 738ece8；残留两处修入 1c2d415。**
 - [x] T009 [human] 批准 SPEC-0041（v≥0.2.1）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。前置=T035 复核通过。**✅ human 2027-01-01 批准；SPEC→approved 1.0.0，ADR-0004→Accepted，README 已登记。**
 - [x] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（`ai.proto` 为 `AIChatEvent` 新增 optional `payload_json` 并重生成 `api/gen`，含 proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。**✅ 完成：draft 见 BINDING.md（C-B schema/wire-mapping/7 scenarios/payload_json regen 全在案；待 T011 human 冻结）。**
-- [ ] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。
+- [x] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。**✅ human 2027-01-01 批准并冻结 e52bc1c；gin 0042 骨架已建（分支 0042-ai-bff-event-v2）；Phase 4∥5 开闸。**
 
 ## Phase 4: Provider Implementation [mall-ai]（T011 后开始）
 

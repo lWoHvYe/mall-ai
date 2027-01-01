@@ -123,9 +123,9 @@ storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可
 
 阶段 3 scope 键迁移（SPEC-0007 #2/#3 顺延对象）、阶段 4 模型驱动 interrupt 的**产生端语义**（词汇入契约见 Q4）、阶段 5 子 agent、阶段 6 RAG 管线、生产放量、真实 provider live 验证（known limitation）、`cross-check` 脚本（§10.21 延后）；`payload_json` 之外的一切 C-A 字段变更（含既有字段改名/删除/语义调整）。
 
-## Cross-repo 同步清单（brief 草稿骨架，A2 完成后定稿持久化）
+## Cross-repo 同步清单（brief 定稿，T011 冻结 SHA e52bc1c @ mall-ai 0041-ai-stream-v2；BINDING 见 contracts/ai/cb/BINDING.md）
 
-1. `mall-ai contracts/ai/`：C-B schema + scenarios（草稿 SHA → v1.1.0 tag，Q3）——**先行**；
+1. `mall-ai contracts/ai/`：C-B schema + scenarios + `payload_json`（**FROZEN e52bc1c** → v1.1.0 tag 随契约 PR）——**先行**；实现层对映射的断言以 `cb/wire-mapping.md` 为单一声明处；
 2. `mall-ai specs/0007`、`specs/0009`、`specs/0040`：事件 supersession、AC-AIP-02 替代、harness-only 条款退役映射（Release 合并；0007 §4.1/§8 附一次性改名授权注记）；
 3. `mall-ai runtime/service`：真流式、并行解锁（C4）、mock 替换、provider CDC、guard；
 4. `gin specs/0021`、`specs/0022`：BFF 转发/降级/admin UI 条款升版（gin 侧映射）；

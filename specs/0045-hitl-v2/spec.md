@@ -2,7 +2,7 @@
 
 **Feature Branch**: `0045-hitl-v2`（起点 `origin/main@f347d4a`，声明于 `.tmp/review/AI-HITL-V2-01/START.md`）
 **Created**: 2027-01-01
-**Status**: **Approved 1.0.0（human T025 批准 2027-01-02；D4 五段位 B/A/A/A/A 定死；PRE-REVIEW 无豁免已闭环：REJECT→修复→delta 复核 APPROVE WITH COMMENTS，blocker 0）**，进入实现。
+**Status**: **Released — `AI-HITL-V2-01-R1`（human T027 批准合入+发布 2027-01-02）**。Release record 见文末；双审闭环（PRE-REVIEW 两轮、CODE-REVIEW 两轮，findings 全关）。
 **Risk class**: **高**（审批/写入口安全面：AGENTS §4"资金/库存/权限或审批、HITL/checkpoint 语义"）。**PRE-REVIEW 无豁免** + 实施后独立 CODE-REVIEW + 两处 human 门。
 **路由**: **mall-ai 单仓**。外部 Start/Check/Resume/Abort 契约不变（C-A 零改动）；BFF 透传策略不动；C-B 事件面 **additive** → `contracts/ai` minor bump（本会话自携落 tag + BINDING 行）。若实现中发现任何一点会触碰 C-A/消费端必须跟进 → 按 Q4' 停单回报路径（见裁决表 R6）。
 **Input**: pilot §10.27（阶段 4 gate open；观察项三条继承）；提案 §4-D4 五段位裁决 **B/A/A/A/A**（human 2027-01-01）；提案 §8 行 4 交付面（模型驱动 interrupt/checkpoint、确定性 review agent 删除、AC-AIH-06/07 §7a 措辞 supersession、UAT HITL E2E 负例、AI-TA-05/08/12 回归）；SPEC-0040 矩阵 C3 行（验证宣称收窄义务）；SPEC-0041 Q4 伏笔（interrupt 词汇保留→真实产生）；SPEC-0044 护栏链与 §10.27 装配哨兵规则。
@@ -23,11 +23,11 @@
 
 | operation | canonical / 契约 reference | 变化 | 结果 |
 |---|---|---|---|
-| ADDED | SPEC-0006（新条款族 `AI-HV-01..0n`，Release 合并） | 模型驱动审核运行、interrupt/checkpoint 状态机、双权威 fail-closed、resume 输出抑制、abort 终态的长期 AC | pending |
-| MODIFIED | SPEC-0006 AC-AIH-06/07 | **§7a 授权的措辞 supersession**：AC-AIH-07 的"ADK interrupt"改为"模型驱动审核运行产生 interrupt（确定性 review agent 退役）"；AC-AIH-06 行为不变、措辞对齐新权威模型。行为语义（只读 DRAFT、不写 DB、校验面）不放宽 | pending |
-| MODIFIED | SPEC-0040 矩阵 C3 行 | interrupt/checkpoint 验证宣称按 R2 实际面如实收窄/升格；新增"模型驱动审核运行"capability 行 | pending |
-| MODIFIED | SPEC-0041 Q4 伏笔 / C-B 契约文档面 | `interrupt` 从"词汇保留、阶段 2 不产生"转为"**真实产生**（provider 侧审核运行产生；聊天流仍不产生 in-turn interrupt）"；events schema/wire-mapping/scenarios additive → `contracts/ai` minor bump | pending |
-| MODIFIED | runtime 实现面（非 canonical） | `draftReviewAgent` 确定性实现**删除**；Start 审核运行改经产品装配的 ChatModelAgent（含 SPEC-0044 护栏链），装配哨兵测试为硬门 | pending |
+| ADDED | SPEC-0006（新条款族 `AI-HV-01..0n`，Release 合并） | 模型驱动审核运行、interrupt/checkpoint 状态机、双权威 fail-closed、resume 输出抑制、abort 终态的长期 AC | **merged（2027-01-02，随 `AI-HITL-V2-01-R1`）** |
+| MODIFIED | SPEC-0006 AC-AIH-06/07 | **§7a 授权的措辞 supersession**：AC-AIH-07 的"ADK interrupt"改为"模型驱动审核运行产生 interrupt（确定性 review agent 退役）"；AC-AIH-06 行为不变、措辞对齐新权威模型。行为语义（只读 DRAFT、不写 DB、校验面）不放宽 | **merged（2027-01-02，随 `AI-HITL-V2-01-R1`）** |
+| MODIFIED | SPEC-0040 矩阵 C3 行 | interrupt/checkpoint 验证宣称按 R2 实际面如实收窄/升格；新增"模型驱动审核运行"capability 行 | **merged（2027-01-02，随 `AI-HITL-V2-01-R1`）** |
+| MODIFIED | SPEC-0041 Q4 伏笔 / C-B 契约文档面 | `interrupt` 从"词汇保留、阶段 2 不产生"转为"**真实产生**（provider 侧审核运行产生；聊天流仍不产生 in-turn interrupt）"；events schema/wire-mapping/scenarios additive → `contracts/ai` minor bump | **merged（2027-01-02，随 `AI-HITL-V2-01-R1`）** |
+| MODIFIED | runtime 实现面（非 canonical） | `draftReviewAgent` 确定性实现**删除**；Start 审核运行改经产品装配的 ChatModelAgent（含 SPEC-0044 护栏链），装配哨兵测试为硬门 | **merged（2027-01-02，随 `AI-HITL-V2-01-R1`）** |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -139,3 +139,16 @@ Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可�
 - fail-closed 矩阵通过率 = 全部对抗输入（篡改/畸形/越界/过期/越权/重复）→ 拒绝且 0 副作用，目标 100%。
 - 抑制面断言数：resume 后事件流/历史/action 表三类观察点均零增量。
 - 审核运行终态分布可观测：completed-without-interrupt（fail-closed）、interrupted（正常挂起）、fault（metric kind 分列）。
+
+---
+
+## Release record — `AI-HITL-V2-01-R1`（human 定稿 2027-01-02）
+
+- **合入**：main merge `289543a`（分支 HEAD `8b11c64`；起点 `origin/main@f347d4a`）。`contracts/ai/api|proto` **diff 恒空实证**（quickstart §6 命令复核）；C-B additive → tag **`contracts/ai/v1.3.0`**（@bd23e3b；negative.yaml 改述落 tag 后，BINDING 登记注释性差异，不回改）。主模块 go.mod 维持 `contracts/ai v1.2.0`（Go 包内容不变）。
+- **发布决定**：模型驱动 HITL 上线（Start 审核运行经产品装配、护栏链挂载；确定性 review agent 退役）。外部 Start/Check/Resume/Abort 契约、状态机语义（AC-AIH-08/09/10）、键面与 TTL **零变化**；新增 meta 字段（review_version/reason_code）为 additive。
+- **门槛实测（真 Redis 6380、最终头收口复跑）**：UAT 三件套全绿（保存失败/重复确认收敛/Abort-重试门同形——归一化逐字节相等、零拒绝反馈回流）；V1..V12 对抗矩阵落地（六 kind 全发射）；`make verify` rc=0（含 0044 三门槛不回退）；真 Redis seam 同 head ×2 exit=0、`-race` 全绿；0044 双 digest 复验一致（3b993247/b1023e30）。
+- **canonical 合并**：SPEC-0006 v1.4.0（§4.3 AI-HV-01..06 + AC-AIH-06/07 §7a 措辞 supersession + §9 注记）；SPEC-0040 矩阵 C3/interrupt 行按 R2/R5 实际面改写；open-work：FR-012 重放计数**实测结论回写（delta=0，无需去重，观察关闭为"已验证无此问题"）**；configuration.md `ai:hitl:*` 值形态换代披露行；specs/README/README 状态行；pilot §10.28（本会话自携）。
+- **义务定格**：提案 §8 行 4 交付面全达；D4 五段位逐条测试锚定（审查者独立复跑吻合）；0044 移交的"阶段 4 真 checkpoint 事件面复验"义务由 `TestCheckpointResumeToolSurface`/`TestHitlV2AbortRetryInputSameShape`/convergence 用例履行闭合。
+- **known limitations（不得声称为已验证）**：live provider N/A（§12-4 A）；模型审核判断质量不评估（本单交付状态语义与安全边界）；checkpoint 含框定草案正文副本（与 action payload 同域、30m TTL、服务内网可达；云上静态加密属平台基线）；completed_without_interrupt 后 action claim 悬挂属现状语义（观察项）；C-B tag 快照与分支 yaml 措辞存在已登记的注释性差异。
+- **决策记录**：R1=B / R2=A / R3=A / R4=A（MJ-02 归因修正：version 主判、解码纵深；MJ-03 顺序：SAVED no-op 先行）/ R5=A / R6 未触发停单（C-A 恒空达成）。
+- **审查**：PRE-REVIEW hv2-prereview 两轮（REJECT→delta APPROVE WITH COMMENTS，0 blocker）；CODE-REVIEW hv2-codereview 两轮（0 BL/6 MJ/9 MN→15 项全关→delta APPROVE WITH COMMENTS→NEW-01..05 收口）。教训延续：装配哨兵（§10.27 规则）在本单首次制度化执行并通过审查确认其判别边界（挂载存在探针；单挂=结构保证）。

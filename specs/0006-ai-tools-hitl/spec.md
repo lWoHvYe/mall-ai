@@ -21,6 +21,7 @@ adr: [0019, 0050]
 
 > 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
+> **2027-01-02 delta merge（AI-HITL-V2-01-R1）**：SPEC-0045 模型驱动 HITL 条款族 `AI-HV-01..06` 合入 §4.3；AC-AIH-06/07 按 §7a 授权完成**措辞 supersession**（行为不放宽，old/new 对照见 §4.3 注）。外部 Start/Check/Resume/Abort 契约与状态机语义不变。
 > **2027-01-01 delta merge（AI-GUARDRAILS-01-R1）**：SPEC-0044 护栏条款族 `AI-GD-01..06` 合入 §4.2；行为语义 additive，不改既有 AC-AIH/AI-TA。
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 行为不变（turn/action 约束为新增，不 supersede 既有 AC）。
 
@@ -77,8 +78,8 @@ adr: [0019, 0050]
 | AC-AIH-03 | 商品/政策/知识库工具返回受控摘要 |
 | AC-AIH-04 | `draft_cart`：1–10 行/qty 1–99/SKU ENABLED/price>0/库存足够/read-only/需身份 |
 | AC-AIH-05 | `draft_cart` Redis 10m/recent 5/Get/Complete 校验 user+owner/幂等 |
-| AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user |
-| AC-AIH-07 | Start：Enabled/cache/uid 校验；ADK interrupt；checkpoint/owner/meta 30m；不写 DB |
+| AC-AIH-06 | `campaign_draft` 只返回 DRAFT 不写 DB；preview 用 context user（2027-01-02 §7a 措辞对齐：草案产出面不变；后续审批挂起面见 AC-AIH-07/AI-HV 族） |
+| AC-AIH-07 | Start：Enabled/cache/uid 校验；**模型驱动审核运行（经 request_admin_review 工具）产生 ADK interrupt**（原确定性 review agent 措辞按 §7a supersede，2027-01-02，AI-HITL-V2-01）；checkpoint（完整 agent 态，64KiB 上限 fail-closed）/owner/meta 30m；不写 DB |
 | AC-AIH-08 | Check：属主/绑定 hash/campaign/rule；INTERRUPTED/FAILED -> CONFIRMING |
 | AC-AIH-09 | Resume：仅 CONFIRMING；CAS -> SAVED；SAVED 幂等；关闭 checkpoint |
 | AC-AIH-10 | Abort：owner；INTERRUPTED/CONFIRMING -> FAILED+reason；SAVED 不回退 |
@@ -93,6 +94,19 @@ adr: [0019, 0050]
 ### 4.1 Action-facing Turn/Action AC 指针
 
 turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。其中适用于本 spec 的条目为 `AI-TA-05`（Action 绑定/Start/旧 unbound）、`AI-TA-06`（确认语义）、`AI-TA-08`（只读 allowlist/权限）、`AI-TA-09`（错误映射/fault injection）、`AI-TA-10`（并发/单 action）与 `AI-TA-12`（admin Chat UI 与旧 direct Start 禁用）。既有 AC-AIH 行为原文保留，不受这些 additive AC 的 supersession。
+
+### 4.3 HITL v2 AC（AI-HV-01..06）
+
+模型驱动审核运行条款族自 Release `AI-HITL-V2-01-R1`（SPEC-0045，2027-01-02）并入；行为权威细节见 [SPEC-0045](../0045-hitl-v2/spec.md)（裁决表 R1–R6）。全部为服务端确定性状态语义，审批面一律 fail-closed（与 AI-GD-03 检测器 fail-open 分域）。
+
+| AC | 验收标准 |
+|---|---|
+| AI-HV-01 | Start 审核运行 MUST 为模型驱动（产品装配构造、护栏链挂载且单挂、admin allowlist+request_admin_review 工具面）；确定性 review agent 已退役不留兼容分支；interrupt 由模型经审核工具在 Start 运行内产生（R1），审核运行无聊天 turn 归属（不登记 turn、不产 v2 聊天事件） |
+| AI-HV-02 | 审核运行未产生 interrupt（直接作答/越上限）MUST fail-closed：无 checkpoint/meta/owner 行、错误分类如实；wall-clock/迭代上限与 checkpoint 体积上限（双向：写拒+读拒）为代码常量，改值须回 plan |
+| AI-HV-03 | checkpoint 承载完整 agent 态（含框定草案副本，实测基线 26.9KiB）；`meta.review_version=v2` 为悬崖**主判**（旧形态拒恢复 Conflict 类），结构/体积/owner/state 校验为纵深；恢复前双权威交叉校验，任何拒绝记独立 kind（missing/owner/corrupt/oversize/version/state）且 0 执行 0 写态 |
+| AI-HV-04 | Resume=状态终结：重放经 GetInterruptState 返回确定性 REVIEW_CONFIRMED（无拒绝反馈重放），续跑输出全程抑制——无新 action、会话历史/事件面/done marker 零增量、模型终答不落持久态；重放不重复计数（denials/annotations 实测 delta=0）；resume 段二次挂起=协议错误 |
+| AI-HV-05 | Abort 定死不直接 resume（Resume 仅 CONFIRMING，AC-AIH-09/10 保持）；既有 Check FAILED→CONFIRMING 重试门原样且重试路径模型输入与首确认基线归一化逐字节同形、无 reason/拒绝反馈字段 |
+| AI-HV-06 | interrupt 从 v2 保留词汇转**真实产生**：provider 观测面产生封闭引用形状 notice（checkpoint_id/draft_hash/reason/surface，无草案正文、无 turn_id），场景入 `contracts/ai/cb/review/`（tag v1.3.0，additive）；聊天 SSE 恒不产生（R5 零漂移，负例守卫在案） |
 
 ### 4.2 Guardrails AC（AI-GD-01..06）
 
@@ -154,6 +168,7 @@ turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](.
 | 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 后续 BFF/权限 change（owner lead） |
 | 5 | admin 工具权限来源/暴露面需确认 | lead / 后续 BFF/权限 change（owner lead） |
 
+> **2027-01-02 stage-4 注记**：模型驱动 interrupt/checkpoint 定稿为 AI-HV-01..06（Release `AI-HITL-V2-01-R1`）；原 gap #2（HITL Check/Resume 并发与 SAVED 后 meta/owner 清理无直测）中**并发/清理面已由 V8/convergence 用例覆盖**，SAVED 后 meta/owner 行清理属阶段 4 后观察（owner lead / open-work），gap #2 状态见 open-work。 
 > **2027-01-01 stage-3.5 注记**：`tool_result.summary` 信任边界（原 open-work F1，阶段 4 前置义务）已由 Release `AI-GUARDRAILS-01-R1` 关闭，条款并入 AI-GD-05；工具面/身份边界护栏由 AI-GD-01..04 承接。
 > **2027-01-01 closure**：原阶段 1 继承 gap #1（draft_cart Redis Get/Complete 直接测试）与 #3（其他读取工具超时/结果上限/失败隔离）已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为真实 Redis 的 draft Get/Complete 直测与阶段 1 read-tool deadline/cap/failure 测试（本地/非 live）。剩余 gap 维持 stage 4 / 后续 BFF change 归属。
 

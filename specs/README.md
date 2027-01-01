@@ -7,7 +7,7 @@
 
 | Capability | Canonical spec | Status / Version | Owner | 备注（迁入时） |
 |---|---|---|---|---|
-| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | approved v1.3.0 (updated 2027-01-01) | lead | 已合入 SPEC-0032 turn-scoped action/Start 绑定、SPEC-0038 `draft_cart` 5 秒预算与失败关闭（AI-DCT-01..04）；2027-01-01 阶段 1 继承 gaps #1/#3 关闭（Release `AI-RUNTIME-V2-01-R1`）；**2027-01-01 §4.2 合入 SPEC-0044 护栏族 AI-GD-01..06（Release `AI-GUARDRAILS-01-R1`），F1 summary 信任边界关闭** |
+| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | approved v1.4.0 (updated 2027-01-02) | lead | 已合入 SPEC-0032 turn-scoped action/Start 绑定、SPEC-0038 `draft_cart` 5 秒预算与失败关闭（AI-DCT-01..04）；2027-01-01 阶段 1 继承 gaps #1/#3 关闭（Release `AI-RUNTIME-V2-01-R1`）；2027-01-01 §4.2 合入 SPEC-0044 护栏族 AI-GD-01..06（Release `AI-GUARDRAILS-01-R1`），F1 summary 信任边界关闭；**2027-01-02 §4.3 合入 SPEC-0045 AI-HV-01..06（Release `AI-HITL-V2-01-R1`），AC-AIH-06/07 §7a 措辞 supersession 完成** |
 | ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | approved v1.4.0 (updated 2027-01-01) | lead | 已合入 SPEC-0032/0035/0041/**0043**（v2 事件 `AI-ST-01..03` + 会话 scope `AI-SS-01..06`；Release `AI-STREAM-V2-01-R1`/`AI-SESSION-V2-01-R1`）；gap #1..#4/#6 全关闭，余 #5 live；known limitation 口径不变 |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
 | ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | approved v1.1.0 (updated 2027-01-01) | lead | 已合入 SPEC-0041（AC-AIP-02→07 默认 mock 场景化，§4.1 映射；Release `AI-STREAM-V2-01-R1`）；阶段 1 继承 gaps #1/#2/#3 关闭 |
@@ -24,6 +24,7 @@
 | [SPEC-0041](0041-ai-stream-v2/spec.md) | SPEC-0007/0009/0040（+gin 0021/0022 同步） | **merged 2027-01-01** | Release `AI-STREAM-V2-01-R1`；真流式+事件协议 v2（AI-ST-01..03）+C-B 契约 `contracts/ai v1.1.0`（Q7 additive `payload_json`）+默认 mock 场景化（AC-AIP-07）+C4 并行解锁；限制披露见包内 Release record |
 | [SPEC-0043](0043-session-scope-v2/spec.md) | SPEC-0007（gap #2/#3/#6 + AC-AIC-13/14 目标态；ADR-0002 AI-CSB 承接） | **merged 2027-01-01** | Release `AI-SESSION-V2-01-R1`；服务端会话 scope 键迁移（AI-SS-01..06 入 SPEC-0007 v1.4.0）+ 16 窗 LRU/侧车共命运 + C-A `contracts/ai v1.2.0`（Q6=B optional）+ gap #2/#3/#6 关闭；限制披露见包内 Release record |
 | [SPEC-0044](0044-guardrails-middleware/spec.md) | **released v1.0.0（Release `AI-GUARDRAILS-01-R1`，human 2027-01-01）** | lead | 阶段 3.5 `AI-GUARDRAILS-01`：Eino v0.9 Handlers 挂载三类护栏（输入框定/输出 PII·价格·承诺拦截/动作前置 gate），默认开启（`AI_GUARDRAILS_ENABLED`）；还债两笔定格（迁移等价三证+§12#2 真 checkpoint 定稿）；AI-GD-01..06 已并入 SPEC-0006 §4.2；门槛实测入 Release record |
+| [SPEC-0045](0045-hitl-v2/spec.md) | **released v1.0.0（Release `AI-HITL-V2-01-R1`，human 2027-01-02）** | lead | 阶段 4 `AI-HITL-V2-01`：模型驱动 HITL interrupt/checkpoint（D4 五段位 B/A/A/A/A 定死）；外部契约零变化（C-A diff 空实证），C-B additive tag `contracts/ai/v1.3.0`；确定性 review agent 退役、装配哨兵制度化；AI-HV-01..06 已并入 SPEC-0006 §4.3 |
 
 ## 跨仓指针（正文不在本仓）
 

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -352,6 +353,56 @@ func TestV2TwoActionsFailClosed(t *testing.T) {
 	}
 	if len(sessions.appended) != 0 {
 		t.Fatalf("failed action turn appended history")
+	}
+}
+
+// TestV2TwoActionsConcurrentInterleave: parallel tool rounds publishing at
+// the same time must still yield at-most-one draft event and an error
+// terminal (FR-012 under interleave; run under -race).
+func TestV2TwoActionsConcurrentInterleave(t *testing.T) {
+	var wg sync.WaitGroup
+	wg.Add(2)
+	publishing := scriptedAgent{
+		chunks: []*contract.Message{
+			assistantToolCalls(tc("a", "draft_cart", `{}`), tc("b", "draft_cart", `{}`)),
+			toolMsg("draft_cart", `{"draft_id":"d-1"}`),
+			toolMsg("draft_cart", `{"draft_id":"d-2"}`),
+			assistantText("并行草案"),
+		},
+		onStream: func(ctx context.Context) {
+			go func() {
+				defer wg.Done()
+				publishActionDraft(ctx, "draft_cart", "d-1", "cart_draft", map[string]any{"draft_id": "d-1"})
+			}()
+			go func() {
+				defer wg.Done()
+				publishActionDraft(ctx, "draft_cart", "d-2", "cart_draft", map[string]any{"draft_id": "d-2"})
+			}()
+			wg.Wait()
+		},
+	}
+	svc, sessions, stream := newV2Service(t, publishing)
+	views := runChat(t, svc, stream)
+	draftCount, sawError := 0, false
+	for _, v := range views {
+		if v.typ == "draft" {
+			draftCount++
+		}
+		if v.typ == "usage" || v.typ == "done" {
+			t.Fatalf("terminal violation: %v", typesOf(views))
+		}
+		if v.typ == "error" {
+			sawError = true
+			if !strings.Contains(v.errText, "more than one action") {
+				t.Fatalf("wrong terminal error: %q", v.errText)
+			}
+		}
+	}
+	if draftCount > 1 || !sawError {
+		t.Fatalf("draft events=%d error=%v types=%v", draftCount, sawError, typesOf(views))
+	}
+	if len(sessions.appended) != 0 {
+		t.Fatalf("failed interleave appended history")
 	}
 }
 

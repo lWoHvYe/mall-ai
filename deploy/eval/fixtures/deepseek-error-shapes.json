@@ -1,0 +1,38 @@
+{
+  "fixture": "deepseek-error-shapes",
+  "recorded_from": "internal/ai/runtime/fakeendpoint @ mall-ai SPEC-0041 Q2 (local fake endpoint; no live provider, no credentials)",
+  "recorded_at": "2027-01-01",
+  "endpoint": "/v1/chat/completions",
+  "request_meta": {
+    "messages_omitted": true,
+    "model": "deepseek-chat",
+    "prompt_version": "{{PROMPT_VERSION}}",
+    "stream_options_usage": true,
+    "temperature": 0.2,
+    "tool_payload": "demo seed only"
+  },
+  "responses": [
+    {
+      "stream": true,
+      "http_status": 429,
+      "body": "{\"error\":{\"code\":429,\"message\":\"rate limited (demo shape)\",\"type\":\"server_error\"}}"
+    },
+    {
+      "stream": true,
+      "data_lines": [
+        "{\"choices\":[{\"delta\":{\"content\":\"部分\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1735689601,\"id\":\"chatcmpl-fake-001-000\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}"
+      ],
+      "http_status": 200,
+      "broken_stream": true
+    },
+    {
+      "stream": true,
+      "data_lines": [
+        "{\"choices\":[{\"delta\":{\"content\":\"错误前\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1735689602,\"id\":\"chatcmpl-fake-002-000\",\"model\":\"deepseek-chat\",\"object\":\"chat.completion.chunk\"}",
+        "{\"error\":{\"message\":\"upstream exploded (demo shape)\",\"type\":\"server_error\"}}",
+        "[DONE]"
+      ],
+      "http_status": 200
+    }
+  ]
+}

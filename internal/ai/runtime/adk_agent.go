@@ -123,8 +123,13 @@ func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallin
 		Model:       cm,
 		ToolsConfig: adk.ToolsConfig{
 			ToolsNodeConfig: compose.ToolsNodeConfig{
-				Tools:               einoTools,
-				ExecuteSequentially: true,
+				Tools: einoTools,
+				// SPEC-0041 T017: C4 prerequisites all green (live merge
+				// by Index, sink-count FR-012 interleave conformance,
+				// turn-deadline concurrency convention, usage
+				// attribution ordering, per-endpoint-shape C1 repair),
+				// so parallel tool_calls execute concurrently.
+				ExecuteSequentially: false,
 				UnknownToolsHandler: func(context.Context, string, string) (string, error) {
 					return "", fmt.Errorf("unknown tool")
 				},

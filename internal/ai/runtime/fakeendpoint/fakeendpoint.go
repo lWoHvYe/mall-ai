@@ -79,6 +79,13 @@ type Response struct {
 	// BreakNoChunks, when true, closes the connection before writing anything
 	// after the SSE headers.
 	BreakNoChunks bool
+	// RawData, when set, replays the given SSE data payloads verbatim (one
+	// `data: <payload>` frame each, flushed; append "[DONE]" explicitly as
+	// recorded). Lets fixture recordings replay byte-exact shapes.
+	RawData []string
+	// RawBreak, with RawData, destroys the connection after the last recorded
+	// frame (replays a broken-stream fixture shape).
+	RawBreak bool
 	// Non-streaming payload fields (Streaming == false).
 	Content   string
 	ToolCalls []ToolCallDelta
@@ -227,6 +234,19 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		return nil
 	}
 
+	if len(resp.RawData) > 0 {
+		for _, line := range resp.RawData {
+			if err := write(line); err != nil {
+				s.recordBreak(0)
+				return
+			}
+		}
+		if resp.RawBreak {
+			s.recordBreak(len(resp.RawData))
+			s.destroy(w)
+		}
+		return
+	}
 	breakAt := -1
 	if resp.BreakAfter > 0 && resp.BreakAfter < len(resp.Chunks) {
 		breakAt = resp.BreakAfter

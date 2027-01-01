@@ -21,7 +21,7 @@
 
 | 键 | 类型/TTL | 迁移 |
 |---|---|---|
-| `ai:sess:v2:{uid}:<ScopeID>` | list，条≤20，TTL 30min，Append/Load 续期 | **新**（替代 `ai:sess:<uid>:<sha12>`；旧键不读不迁不删） |
+| `ai:sess:v2:{uid}:<ScopeID>` | list，条≤20，TTL 30min，Append 续期（Load 仅 touch idx，不续窗） | **新**（替代 `ai:sess:<uid>:<sha12>`；旧键不读不迁不删） |
 | `ai:sess:v2:{uid}:idx` | zset（score=末次使用秒），TTL 31min | **新**；成员恒等=该用户现存窗口集 |
 | `ai:prefs:applied:<uid>:<ScopeID>` | string，1h | **键迁移**（原 `<uid>:<sid>`；值含 session_id+scope 字段） |
 | feedback 条目 | 现键不变 | **值扩展**：+`surface` +`scope_id`（或 `scope_candidates`+`scope_ambiguous` / `scope_unresolved`；与请求字段冲突记 `scope_conflict`），保留 `session_id`；判定序=R-10 |

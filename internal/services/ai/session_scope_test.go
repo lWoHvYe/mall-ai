@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -595,7 +596,9 @@ func mustKeys(client *redis.Client, pattern string) []string {
 // ai:sess:<uid> and preferences.go still keys applied records by sid.
 func TestOldKeysNeverRead_StaticGuard(t *testing.T) {
 	root := repoRoot(t)
-	oldSession := regexp.MustCompile(`"ai:sess:%d:%s"`)
+	// MN-5: any production "ai:sess:" literal must be the v2 namespace —
+	// re-spellings of the retired form are also banned (no lookahead in Go
+	// regexp, do it by counting).
 	// legacy prefs form keyed the value by the raw client session variable;
 	// the scope form passes scope.ScopeID() instead (Q1=a).
 	oldPrefApplied := regexp.MustCompile(`ai:prefs:applied:%d:%s", userID, sessionID`)
@@ -605,8 +608,11 @@ func TestOldKeysNeverRead_StaticGuard(t *testing.T) {
 			if strings.HasSuffix(path, "_test.go") {
 				return
 			}
-			if oldSession.MatchString(text) {
-				hits = append(hits, path+" (legacy ai:sess:%d key)")
+			// quoted string literals only (comments may describe the old form)
+			all := strings.Count(text, `"ai:sess:`)
+			v2 := strings.Count(text, `"ai:sess:v2:`)
+			if all != v2 {
+				hits = append(hits, fmt.Sprintf("%s (non-v2 ai:sess: literals: %d vs %d)", path, all, v2))
 			}
 			if oldPrefApplied.MatchString(text) {
 				hits = append(hits, path+" (legacy prefs-applied keyed by sessionID)")
@@ -828,4 +834,197 @@ func percentiles(ds []time.Duration) [2]float64 {
 		return vals[idx]
 	}
 	return [2]float64{at(0.50), at(0.95)}
+}
+
+// --- CODE-REVIEW MJ-1: FR-011 decision-order branch tests ---
+
+func feedbackEntryFor(t *testing.T, client *redis.Client, uid int64, marker string) map[string]any {
+	t.Helper()
+	ctx := context.Background()
+	key := "ai:feedback:" + time.Now().UTC().Format("20060102")
+	vals, err := client.LRange(ctx, key, 0, -1).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	needle := fmt.Sprintf(`"user_id":%d`, uid)
+	for _, v := range vals {
+		if strings.Contains(v, needle) && strings.Contains(v, marker) {
+			t.Cleanup(func() { _ = client.LRem(context.Background(), key, 0, v).Err() })
+			var m map[string]any
+			if err := json.Unmarshal([]byte(v), &m); err != nil {
+				t.Fatal(err)
+			}
+			return m
+		}
+	}
+	t.Fatalf("feedback entry for uid=%d marker=%q not found", uid, marker)
+	return nil
+}
+
+func TestFeedbackScopeExplicitAdmin(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+	ctx := context.Background()
+
+	sid := "fb-explicit"
+	chatOnce(t, svc, uid, sid, "店面回合", false, "", "")
+	adminScope, err := deriveSessionScope(uid, true, nil, "", sid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
+		UserId: uid, SessionId: sid, Rating: 1, Admin: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := feedbackEntryFor(t, client, uid, `"fb-explicit"`)
+	fs, _ := m["feedback_scope"].(map[string]any)
+	if fs == nil {
+		t.Fatalf("no feedback_scope: %v", m)
+	}
+	if fs["source"] != "request" || fs["surface"] != "admin" || fs["scope_id"] != adminScope.ScopeID() {
+		t.Fatalf("explicit path wrong: %v (want admin scope %s)", fs, adminScope.ScopeID())
+	}
+	// live storefront sidecar differs from the explicit admin claim -> conflict recorded, never silent
+	if fs["scope_conflict"] != true {
+		t.Fatalf("scope_conflict not recorded against divergent live sidecar: %v", fs)
+	}
+}
+
+func TestFeedbackScopeAmbiguous(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+	ctx := context.Background()
+
+	sid := "fb-amb"
+	chatOnce(t, svc, uid, sid, "甲上下文", false, "order", "ORD-1")
+	chatOnce(t, svc, uid, sid, "乙上下文", false, "order", "ORD-2")
+	if _, err := svc.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
+		UserId: uid, SessionId: sid, Rating: -1, Comment: "amb-marker-77",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := feedbackEntryFor(t, client, uid, "amb-marker-77")
+	fs, _ := m["feedback_scope"].(map[string]any)
+	if fs == nil || fs["source"] != "sidecar" || fs["scope_ambiguous"] != true {
+		t.Fatalf("ambiguous not recorded: %v", fs)
+	}
+	cands, _ := fs["scope_candidates"].([]any)
+	if len(cands) != 2 || fs["scope_id"] != nil && fs["scope_id"] != "" {
+		t.Fatalf("candidates wrong: %v", fs)
+	}
+}
+
+func TestFeedbackScopeAllDeadUnresolved(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+	ctx := context.Background()
+
+	sid := "fb-dead"
+	chatOnce(t, svc, uid, sid, "将死窗口", false, "", "")
+	for _, k := range v2ScopeKeys(t, client, uid) {
+		_ = client.Del(ctx, k).Err() // simulate window TTL death leaving sidecar behind
+	}
+	if _, err := svc.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
+		UserId: uid, SessionId: sid, Rating: 1, Comment: "dead-marker-77",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := feedbackEntryFor(t, client, uid, "dead-marker-77")
+	fs, _ := m["feedback_scope"].(map[string]any)
+	if fs == nil || fs["scope_unresolved"] != true {
+		t.Fatalf("dead-only sidecar must resolve to unresolved, got %v", fs)
+	}
+}
+
+func TestFeedbackScopeExplicitInvalidFallsBack(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+	ctx := context.Background()
+
+	sid := "fb-fb"
+	chatOnce(t, svc, uid, sid, "唯一活窗", false, "", "")
+	if _, err := svc.SubmitFeedback(ctx, &aiv1.AIFeedbackRequest{
+		UserId: uid, SessionId: sid, Rating: 1, Comment: "invalid-derive-marker-77",
+		Context: &aiv1.AIChatContext{Kind: "bogus", Ref: "X"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := feedbackEntryFor(t, client, uid, "invalid-derive-marker-77")
+	fs, _ := m["feedback_scope"].(map[string]any)
+	// pinned semantics (MJ-1): an un-derivable explicit claim is NOT an error
+	// surface at feedback time — attribution falls back to the live sidecar.
+	if fs == nil || fs["source"] != "sidecar" || fs["scope_unresolved"] == true {
+		t.Fatalf("invalid explicit claim should fall back to live sidecar: %v", fs)
+	}
+}
+
+// --- CODE-REVIEW MJ-2: index ghost counterexample ---
+
+func TestLoadGhostCannotPoisonResidency(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+	ctx := context.Background()
+	store := &redisSessionStore{client: client}
+
+	// 16 live windows via Chat (scores identical-ish)
+	for i := 0; i < 16; i++ {
+		chatOnce(t, svc, uid, fmt.Sprintf("gh-%d", i), fmt.Sprintf("存活 %d", i), false, "", "")
+	}
+	// 40 Loads on ABSENT scopes must not create index ghosts...
+	for j := 0; j < 40; j++ {
+		ghost, err := deriveSessionScope(uid, false, nil, "", fmt.Sprintf("ghost-%d", j))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.Load(ctx, ghost); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if card, _ := client.ZCard(ctx, SessionScope{UserID: uid}.idxKey()).Result(); card != 16 {
+		t.Fatalf("Load ghosts poisoned idx: card=%d want 16", card)
+	}
+	// ...and the 17th real write evicts exactly the OLDEST live window, no ghost rescue.
+	chatOnce(t, svc, uid, "gh-16", "第 16 条", false, "", "")
+	keys := v2ScopeKeys(t, client, uid)
+	if len(keys) != 16 {
+		t.Fatalf("windows=%d want 16", len(keys))
+	}
+	for _, k := range keys {
+		if vals, _ := client.LRange(ctx, k, 0, -1).Result(); len(vals) > 0 && strings.Contains(vals[0], "存活 0") {
+			t.Fatal("oldest live window survived because ghosts consumed residency budget")
+		}
+	}
+}
+
+// --- CODE-REVIEW MN-6: new sid starts empty history (explicit) ---
+
+func TestScopeNewSessionEmptyHistory(t *testing.T) {
+	svc, client, rec := newScopedServiceWithAgent(t, "回复甲")
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	chatOnce(t, svc, uid, "hist-A", "A线提问", false, "", "")
+	chatOnce(t, svc, uid, "hist-B", "B线提问", false, "", "")
+	if n := rec.roundCount(); n < 2 {
+		t.Fatalf("rounds=%d", n)
+	}
+	last := rec.roundInputs(rec.roundCount() - 1)
+	if strings.Contains(last, "A线提问") || strings.Contains(last, "回复甲") {
+		t.Fatalf("new sid inherited prior sid history: %q", last)
+	}
+	if !strings.Contains(last, "B线提问") {
+		t.Fatalf("current question missing: %q", last)
+	}
 }

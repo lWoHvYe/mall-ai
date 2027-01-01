@@ -201,7 +201,7 @@ message AIFeedbackRequest {
   string comment = 3;
   // Set by the BFF from the access token; never by the model.
   int64 user_id = 4;
-  // SPEC-0041 Q6=B (contracts/ai v1.2.0 draft): optional surface hint set by
+  // SPEC-0043 Q6=B (contracts/ai v1.2.0 draft): optional surface hint set by
   // the BFF that served the chat turn. Like the AIChatRequest.admin flag it
   // is BFF-injected, never model- or browser-controlled. Absent (false) keeps
   // the legacy shape for old callers; the AI service then resolves the entry's

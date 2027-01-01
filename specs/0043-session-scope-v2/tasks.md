@@ -24,7 +24,7 @@
 
 [x] T007 [US1] [mall-ai] 重写 `internal/services/ai/session.go`：Load/Append 走 scope 键（`ai:sess:v2:{uid}:<ScopeID>`，20 条/30min/TTL 续期语义不变），删除旧键路径；`service.go` 调用点改传 scope——使 `TestSessionScopeContinuity` 绿（data-model.md §1/§2，SessionScope.ClientSessionID 保留为输入）。**✅ v2 键族+nil-context 保持；Continuity/Isolation/Cutover 绿**
 
-[x] T007b [US1] [mall-ai] Eino 能力接入（R-9/P-4）：`runtime` 中性入口接受 scope 投影（`contract` 词汇增中性 scope 载体，Eino 类型不出边界），`adkStreamRunner` 以 `adk.WithSessionValues` 注入服务端派生 scope；服务层从同一投影写/读一等索引 `by-sid`+`smap`（data-model §2；共命运经 T008 Lua）。`TestSidecarWrittenOnChat`（RED 补入 T002 组：Chat 后侧车含本窗口 scope 元组）。**✅ 侧车一等索引（by-sid+smap）+存活校验；Sidecar 绿。注：session-values 投影经 ctx 等价实现（ADK runner 层注入点核查后记录=服务层 scope 直传，Eino session values 留作阶段 5 样板，见实现 commit 说明）**
+[x] T007b [US1] [mall-ai] Eino 能力接入（R-9 定级修正见 MN-3；P-4）：服务层从单一 derive 入口写/读一等索引 `by-sid`+`smap`（data-model §2；共命运经 T008 Lua）。`TestSidecarWrittenOnChat`（RED 补入 T002 组：Chat 后侧车含本窗口 scope 元组）。**✅ 侧车一等索引（by-sid+smap）+存活校验；Sidecar 绿。注：CODE-REVIEW MN-3 判定=合理 YAGNI 收敛；R-9 已定级修正，Release record 须显式记载该降级**
 
 [x] T008 [US1] [mall-ai] LRU 原子实现（单 Lua：ZADD touch + `ZREMRANGEBYRANK 0 -(17)` 捕获被淘汰成员 + smap→SREM by-sid→HDEL smap→DEL 窗口键；保留 16、第 17 即淘；idx/smap TTL 31m——与 research R-3 同式）——使 `TestScopeLRU`（含被淘汰=最旧窗 + 侧车/smap 无幽灵成员断言）绿。**✅ 单 Lua 全链（HSET smap/SADD by-sid/淘汰 SREM→HDEL→DEL）；ms 评分修正平票淘错窗；LRU 绿**
 
@@ -64,7 +64,7 @@
 [x] T018 [mall-ai] 文档同步：矩阵"会话 scope 键族"行（结论口径=真 Redis/非 live）、`docs/open-work.md`（#2/#3/#6 关闭注记，**待 CODE-REVIEW+human**）、specs/README 状态列、state-keys.md 终校。**✅ 矩阵行/configuration/open-work #2/#3/#6 注记/README 状态**
 
 - [ ] T019 [reviewer] **CODE-REVIEW（硬门）**：独立上下文审实现/测试/证据（LRU 并发、越指 admin、旧键守卫、悬崖演练、Q5 收尾断言）；报告入 `.tmp`；blocker 清零进 human 门。
-- [ ] T020 [human] 批准合入 main + Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、回滚对称、known limitations）；SPEC-0007 §8 行 2/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记；pilot 阶段 3 出口行。
+- [ ] T020 [human] 批准合入 main + Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、回滚对称、known limitations；须含 CODE-REVIEW MN-8 两条：admin+非法 context 由忽略变拒绝、多字节 sid 截断改 rune 口径声明）；SPEC-0007 §8 行 2/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记；pilot 阶段 3 出口行。
 - [ ] T021 [mall-ai] `/speckit-converge`（单仓范围）+ Release 后清理 `.tmp/review/AI-SESSION-SCOPE-V2-01/`。
 
 ## Dependencies & Completion Order

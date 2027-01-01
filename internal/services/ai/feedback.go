@@ -3,7 +3,6 @@ package ai
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"time"
 
@@ -142,13 +141,13 @@ func (s *Service) resolveFeedbackScope(ctx context.Context, uid int64, req *aiv1
 		}
 	}
 	// sidecar facts (server-recorded windows for this uid+sid)
-	members, err := s.cache.SMembers(ctx, fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidSHA12(sid))).Result()
+	members, err := s.cache.SMembers(ctx, bySidKeyFor(uid, sidSHA12(sid))).Result()
 	if err == nil {
 		var alive []sidecarTuple
 		for _, m := range members {
 			var t sidecarTuple
 			if json.Unmarshal([]byte(m), &t) == nil && t.ScopeID != "" {
-				if n, _ := s.cache.Exists(ctx, fmt.Sprintf("ai:sess:v2:{%d}:%s", uid, t.ScopeID)).Result(); n == 1 {
+				if n, _ := s.cache.Exists(ctx, windowKeyForScopeID(uid, t.ScopeID)).Result(); n == 1 {
 					alive = append(alive, t)
 				}
 			}

@@ -157,9 +157,11 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	if sessionID == "" {
 		sessionID = "default"
 	}
-	if len(sessionID) > 64 {
-		sessionID = sessionID[:64]
-	}
+	// CODE-REVIEW MN-2: ONE sid normalization for BOTH key domains (turn
+	// lease and scope; rune-based ≤64 per data-model §1 — replaces the v1
+	// byte-truncation twin that could diverge on multibyte ids; declared
+	// semantic, goes to Release known limitations).
+	sessionID = normalizeClientSessionID(sessionID)
 
 	// SPEC-0043: conversation history keys on the SERVER-DERIVED scope.
 	// Derived before any state write (fail-closed: invalid scope inputs

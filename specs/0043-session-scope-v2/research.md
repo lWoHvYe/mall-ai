@@ -45,7 +45,7 @@
 ## R-9 Eino v0.9.24 能力核查（Q6=B + human「充分利用 Eino 能力」指示）
 
 - **Decision**: 采纳两处框架原生能力，其余不强行迁移：
-  1. `adk.WithSessionValues` / `GetSessionValues` / `AddSessionValue`（chatmodel.go:174/299、call_option.go:52）：Chat 运行链以框架会话值携带服务端派生 scope（runtime 边界内由中性输入投影为 session values；Eino 类型不出边界，D1 保持）。工具/记录路径取 scope 不再依赖临时 ctx-value 新增。
+  1. `adk.WithSessionValues` / `GetSessionValues` / `AddSessionValue`（chatmodel.go:174/299、call_option.go:52）：**定级修正（CODE-REVIEW MN-3）**——阶段 3 实际形态为服务层直接持 SessionScope（无工具读者，注入即死代码，YAGNI）；session-values 投影**降级为阶段 5 D5 的登记样板**（子 agent 边界透传出现真实读者时启用），不再是本包承诺。全仓 grep 确认零引用非遗漏。
   2. 既有 `compose.WithCheckPointStore`/`WithCheckPointID`（chatmodel.go:1047+）维持阶段 1 用法；本包不改 checkpoint 键（Q5=a）。
 - **明确不采**: 不引入 ADK runSession 作为历史权威（历史权威=本仓 Redis 窗口键，AI-CSB 目标条款要求服务端可控 + 20/30min/LRU 语义是自有存储纪律；框架 session 不承担持久历史）；`withSharedParentSession`（agent_tool.go/call_option.go:69）属阶段 5 子 agent 边界透出面，本包仅在矩阵登记为候选机制，不接入。
 - **Rationale**: 框架 session values 恰好解决"跨工具/记录路径传递服务端派生 scope"的自定义管道问题，同时给阶段 5 D5（自定义 ctx sink 跨边界契约）提前立样板。

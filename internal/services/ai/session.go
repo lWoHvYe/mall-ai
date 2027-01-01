@@ -61,6 +61,15 @@ redis.call('PEXPIRE', KEYS[2], tonumber(ARGV[base + 2]))
 redis.call('PEXPIRE', KEYS[3], tonumber(ARGV[base + 2]))
 redis.call('PEXPIRE', KEYS[4], tonumber(ARGV[base + 2]))
 local keep = tonumber(ARGV[base + 4])
+-- self-healing residency purge (CODE-REVIEW MJ-2): drop ghost index members
+-- (windows vanished via TTL/explicit DEL) FIRST so the count bounds only live
+-- windows; a historical ghost can no longer push a live window out early.
+local ghosts = redis.call('ZRANGE', KEYS[2], 0, -1)
+for _, w in ipairs(ghosts) do
+  if redis.call('EXISTS', w) == 0 then
+    redis.call('ZREM', KEYS[2], w)
+  end
+end
 local over = redis.call('ZCARD', KEYS[2]) - keep
 if over > 0 then
   local victims = redis.call('ZRANGE', KEYS[2], 0, over - 1)
@@ -95,9 +104,14 @@ func (s *redisSessionStore) Load(ctx context.Context, scope SessionScope) ([]*co
 	if err != nil {
 		return nil, err
 	}
-	// LRU touch on read (R-3); failures degrade to recency drift, never the
-	// user-visible answer path (AI-1).
-	_ = s.client.ZAdd(ctx, scope.idxKey(), redis.Z{Score: float64(time.Now().UnixMilli()), Member: scope.windowKey()}).Err()
+	// LRU touch on read (R-3) ONLY for existing windows (CODE-REVIEW MJ-2):
+	// ghost members (Load on absent window) would poison residency counting
+	// and refresh stale ranks. EXISTS+ZADD is non-atomic by design — a window
+	// evicted between the two calls merely loses its touch (recency drift),
+	// never a wrong eviction. Failures never affect the answer path (AI-1).
+	if ok, err := s.client.Exists(ctx, scope.windowKey()).Result(); err == nil && ok == 1 {
+		_ = s.client.ZAdd(ctx, scope.idxKey(), redis.Z{Score: float64(time.Now().UnixMilli()), Member: scope.windowKey()}).Err()
+	}
 	msgs := make([]*contract.Message, 0, len(raw))
 	for _, item := range raw {
 		role, content, ok := cutScopeEntry(item)

@@ -5,7 +5,7 @@
 | 键模式 | 所有者 | TTL | 阶段 3 处置 | 备注 |
 |---|---|---|---|---|
 | `ai:sess:<uid>:<sha12(sid)>` | mall-ai services/ai | 30m | **退役**（不读不迁不删，TTL 自然蒸发） | 旧 `(user, client session)` 键 |
-| `ai:sess:v2:{uid}:<ScopeID>` | mall-ai services/ai | 30m（读写续期） | **新增** 权威历史窗口 | hash tag=cluster slot 原子 |
+| `ai:sess:v2:{uid}:<ScopeID>` | mall-ai services/ai | 30m（写续期；读仅 LRU touch 不续窗——v1 行为，CODE-REVIEW MN-1） | **新增** 权威历史窗口 | hash tag=cluster slot 原子 |
 | `ai:sess:v2:{uid}:idx` | mall-ai services/ai | 31m（续期） | **新增** per-user LRU 索引 | zset，成员=窗口键 |
 | `ai:prefs:applied:<uid>:<sid>` | mall-ai services/ai | 1h | **退役**（同悬崖） | 原偏好使用记录 |
 | `ai:prefs:applied:<uid>:<ScopeID>` | mall-ai services/ai | 1h | **新增**（Q1=a） | 值保留 session_id 字段 |

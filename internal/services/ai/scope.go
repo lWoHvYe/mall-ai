@@ -165,6 +165,17 @@ func (s SessionScope) bySidKey() string {
 	return fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", s.UserID, s.SidSHA12())
 }
 
+// windowKeyForScopeID / bySidKeyFor rebuild the two feedback-path keys from
+// uid + resolved pieces without inventing a second scope (MN-7: key formats
+// defined exactly once in this file).
+func windowKeyForScopeID(uid int64, scopeID string) string {
+	return fmt.Sprintf("ai:sess:v2:{%d}:%s", uid, scopeID)
+}
+
+func bySidKeyFor(uid int64, sidSHA12 string) string {
+	return fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidSHA12)
+}
+
 // sidecarPrefix lets the eviction Lua rebuild other windows' by-sid keys
 // inside the SAME {uid} slot (every derived key shares the tag).
 func (s SessionScope) sidecarPrefix() string {

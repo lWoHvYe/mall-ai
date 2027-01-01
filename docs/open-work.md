@@ -43,5 +43,5 @@
 - RAG 管线迁移按 §12-5 决定“做”，排期阶段 6，不在阶段 1。
 - **T040 human waiver**：human 2027-01-01 明确豁免缺失的实施前独立设计审查，接受 retrospective design review 作为缓解；未声称实施前预审已执行。
 - **T046**：human 2027-01-01 确认关闭六个继承 gaps；canonical §9 已同步。
-- **T037**：合并后清理 `.tmp/review/AI-RUNTIME-V2-01/` 与最终状态标记（Release record 已保存关键证据；证据目录不提交）。
+- **T037**：已完成——`.tmp/review/AI-RUNTIME-V2-01/` 已按 AGENTS 清理（Release record 保存关键证据；证据目录不提交），最终任务状态已更新。
 - **T034 演练 N/A 已记录**于 runbook §4：无可用非生产集群；仅本地测试/runbook 核对，未伪造 cluster drill。

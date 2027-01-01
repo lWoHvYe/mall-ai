@@ -128,7 +128,7 @@ description: "Task list for SPEC-0040 / AI-RUNTIME-V2-01 implementation"
 - [x] T034 Run rollback/drain validation per clarify A: document rollout sequence (drain → atomic switch) and whole-version rollback; test incompatible HITL checkpoint/session handling fail-closed; if cluster drill cannot be executed, record N/A + concrete reason and limitation in Release/Review (never fake).
 - [x] T035 Conduct independent review (separate context; read-only; reviewer does not edit code/text): pre-implementation design review of SPEC/ADR/plan/tasks/analyze and post-implementation code/test review for migration scope; record verdict/evidence in `.tmp/review/AI-RUNTIME-V2-01/`; no self-review/self-approval. (Human may waive recorded gates only explicitly.) — post-implementation review and retrospective design review recorded; pre-implementation portion explicitly waived by human 2027-01-01 (see SPEC-0040 Release record / T040).
 - [x] T036 Obtain human approvals/merge per repo: mall-ai SPEC/ADR/code merge and Release record; gin §7a docs change human approval/merge; update pilot plan/mall-governance record with actual evidence, limitations (fixture C, live A, RAG stage6) and remaining known gaps; stop as author handoff (no self-Release).
-- [ ] T037 Update `specs/0040-ai-runtime-v2/` spec-guides/quickstart/checklists final status and clean `.tmp/review/AI-RUNTIME-V2-01/` per AGENTS after merge/abandon; verify `git status` clean and no evidence committed.
+- [x] T037 Update `specs/0040-ai-runtime-v2/` spec-guides/quickstart/checklists final status and clean `.tmp/review/AI-RUNTIME-V2-01/` per AGENTS after merge/abandon; verify `git status` clean and no evidence committed.
 
 ## Dependencies & Story Completion Order
 

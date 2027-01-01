@@ -1,21 +1,21 @@
-# P0 步骤 1：C-A（AIService）类型归属清单
+# P0 步骤 1：C-A（AIService）类型归属清单与 Q1–Q3 裁决
 
-> **用途**：AI-2A 试点方案 §4 P0 步骤 1 / §8“统一 mall.v1 切分”风险的第一个工作产物。
-> **事实来源**：gin-kratos-gorm `api/proto/mall/v1/mall.proto` @ `96c0133`（P-1 仅改 3 个 proto 的 `go_package` 行，AI 段未变）。
-> **方法**：按 `service AIService` 的 16 个 RPC 入参/出参做传递闭包（消息字段引用），并与其余 11 个业务 service 的闭包求交；另做反向扫描（业务消息是否引用 AI 类型）。
-> **状态**：草稿盘点，随 C-A 草稿同分支；共享类型处置**待 Contract DRI（human）裁决**（见 §4）。
+> **用途**：AI-2A 试点方案 §4 P0 步骤 1 / §8“统一 mall.v1 切分”风险的工作产物与 DRI 裁决记录。
+> **事实来源**：gin-kratos-gorm `api/proto/mall/v1/mall.proto` @ `96c0133`（P-1 仅改 `go_package`，AI 段未变）。
+> **方法**：按 `service AIService` 的 16 个 RPC 入参/出参做传递闭包，与其余 11 个业务 service 闭包求交，并做反向扫描；裁决后按 Q1-B1 重新定稿。
+> **状态**：Q1–Q3 已由 Contract DRI（human）2027-01-01 裁决；草稿按 B1 更新，待正式契约 PR 合入 main 后发 v1.0.0。
 
 ## 1. 边界事实
 
-- `AIService`：**16 个 RPC**（方案盘点写“~14”，实测 16：Chat/SubmitFeedback/FeedbackSummary/SearchKnowledge/GetCartDraft/CompleteCartDraft/GetPreferences/SetPreferences/ClearPreferences/OpsBrief/LatestOpsBrief/OpsFeedback/StartCampaignDraft/CheckCampaignDraft/ResumeCampaignDraft/AbortCampaignDraft）。
-- AI 段源码位置：`mall.proto:1529-1686`（service 1530-1552，消息 1554-1686；注释随块）。
-- `mall.proto` 全文**无 enum、无 import、无嵌套 message**（AI 消息亦如此）→ 无枚举/嵌套类型归属问题，无需引入 well-known types。
-- AI 闭包合计 **28 个 message 类型**：25 个 AI 专属 + 3 个共享（`Empty`、`Campaign`、`PromotionRule`）。
-- **反向引用 = 0**：除 AI 段自身外，没有任何业务消息引用 AI 类型。
+- `AIService`：**16 个 RPC**（方案盘点写“~14”，实测 16：Chat / SubmitFeedback / FeedbackSummary / SearchKnowledge / GetCartDraft / CompleteCartDraft / GetPreferences / SetPreferences / ClearPreferences / OpsBrief / LatestOpsBrief / OpsFeedback / StartCampaignDraft / CheckCampaignDraft / ResumeCampaignDraft / AbortCampaignDraft）。
+- AI 段源码位置：`mall.proto:1529-1686`（service 1530-1552，消息 1554-1686）。
+- 源 `mall.proto` 全文**无 enum、无 import、无嵌套 message** → 无枚举/嵌套类型归属问题。
+- 反向引用 = 0：除 AI 段自身外，没有任何业务消息引用 AI 类型。
+- 源 AI 闭包 = 28 个 message：25 个 AI 专属 + 3 个共享（`Empty`、`Campaign`、`PromotionRule`）。
 
-## 2. AI 专属类型（25 个，归属 mall-ai `contracts/ai`）
+## 2. AI 专属消息（25 个，归属 mall-ai `contracts/ai`）
 
-按 RPC 组归类（名字均为源文件原名）：
+按 RPC 组归类（均为源文件原名）：
 
 | 组 | RPC | 消息 |
 |---|---|---|
@@ -27,33 +27,35 @@
 | 运营简报（admin） | OpsBrief / LatestOpsBrief / OpsFeedback | `OpsBriefRequest`, `OpsBriefReply`, `OpsFeedbackRequest` |
 | 活动草案（admin） | StartCampaignDraft / CheckCampaignDraft / ResumeCampaignDraft / AbortCampaignDraft | `StartCampaignDraftRequest`, `CampaignDraftReply`, `AbortCampaignDraftRequest`, `ResumeCampaignDraftRequest` |
 
-事实校正：`CartDraftReply` **不**复用 cart 业务消息类型（仅 `draft_json` 字符串 + `confirmed` 布尔）；方案 §8 举的“CartDraftReply 复用 cart 语义”不是 proto 类型共享，不构成切分障碍。`CampaignDraftReply` 同理（`checkpoint_id` + `draft_json` 字符串）。
+事实校正：`CartDraftReply` **不**复用 cart 业务消息类型（仅 `draft_json` 字符串 + `confirmed` 布尔）；方案 §8 举的“CartDraftReply 复用 cart 语义”不成立。`CampaignDraftReply` 同理（`checkpoint_id` + `draft_json` 字符串）。
 
-## 3. 共享类型（3 个）与处置
+## 3. 源共享类型（3 个）与 DRI 裁决后的处置
 
-| 类型 | 现状 | 业务侧引用方 | 处置（草稿采用） | 理由 / 风险 |
-|---|---|---|---|---|
-| `Empty` | `mall.proto:7`，AI 11 个 RPC 用作返回/入参 | 其余 11 个 service 均用 | **在 `mall.ai.v1` 本地重声明 `message Empty {}`** | 空消息 wire 等价；避免 AI 契约对业务包的无谓依赖；Go 类型由 `mallv1.Empty` 变 `aiv1.Empty`，消费方随契约版本重生成 |
-| `Campaign` | `mall.proto:993-1007`（14 字段） | PromotionService 等 | **保留在 gin api（C-C 权威），C-A 草稿 import `mall/v1/mall.proto` 并引用 `.mall.v1.Campaign`** | 不复制业务定义（避免第二权威/漂移）；字段号 5 语义与 wire 不变；代价是 C-A 契约编译/Go 模块依赖 gin api 锁定版本（C-C 消费） |
-| `PromotionRule` | `mall.proto:1010-1031`（21 字段） | PromotionService 等 | 同上，引用 `.mall.v1.PromotionRule` | 同上 |
+| 源类型 | 业务侧引用方 | 裁决 | 定稿处置 |
+|---|---|---|---|
+| `Empty` | 其余 11 个 service 均用 | **Q3 确认：本地重声明** | `mall.ai.v1` 定义 `message Empty {}`（wire 等价；避免对业务包依赖）；无共享 message |
+| `Campaign` | PromotionService 等 | **Q1 选 B1：AI 域 typed 载荷** | 不在 C-A 引用/复制业务类型。C-A 定义 AI 域 `AICampaignDraft`（10 字段），与 AI 现有草稿输出/哈希字段一一对应；业务 `mall.v1.Campaign` 权威仍在 gin `api/`（C-C） |
+| `PromotionRule` | PromotionService 等 | 同上 | C-A 定义 `AIPromotionRuleDraft`（16 字段）；业务 `mall.v1.PromotionRule` 权威仍在 gin `api/`（C-C） |
 
-唯一触发点：`ResumeCampaignDraftRequest`（`mall.proto:1635-1642`）字段 5 `campaign`、6 `rule`；被 Check/Resume 两个 admin RPC 作为入参。
+**Q1-B1 新增 AI 域消息字段**（与 AI 服务内部 `campaignDraft`/`promotionRuleDraft` 及 `draft_json` 字段一致）：
 
-## 4. 待合同 DRI 裁决的问题（上游问题，不做实现补丁）
+- `AICampaignDraft`: `code=1, name=2, type=3, status=4, start_at_unix=5, end_at_unix=6, priority=7, budget_cent=8, per_user_limit=9, stack_mode=10`
+- `AIPromotionRuleDraft`: `code=1, name=2, type=3, status=4, priority=5, exclusive=6, stack_group=7, scope_json=8, condition_expr=9, effect_json=10, max_discount_cent=11, budget_cent=12, per_user_limit=13, allow_with_coupon=14, start_at_unix=15, end_at_unix=16`
+- `ResumeCampaignDraftRequest` 字段 1–4 不变；字段 5/6 由 `.mall.v1.Campaign`/`.mall.v1.PromotionRule` 改为 `AICampaignDraft`/`AIPromotionRuleDraft`（**Q1 语义变更**：类型与 schema 变化，校验字段集合/哈希语义由 BFF 映射保持）。
+- 业务保存（admin `saveDraft` → PromotionService）继续使用 C-C 业务类型，不受 AI 域载荷影响。
 
-**Q1（类型归属，阻断语义定稿）**：`ResumeCampaignDraftRequest` 内嵌业务域 `Campaign`/`PromotionRule`——这是 AI 域契约直接依赖业务域消息的设计耦合。选项：
+**Q2 确认**：proto package 由 `mall.v1` 拆为 `mall.ai.v1`；service 全名变为 `mall.ai.v1.AIService`，gRPC 路径 `/mall.ai.v1.AIService/*`；RPC 名、消息名、字段号、字段语义不变（Q1 两字段除外）；提供方与消费方 P0 同时切换。
+**Q3 确认**：`Empty` 本地重声明。
 
-- **A（草稿采用）**：C-A 契约 import 业务契约（gin api 模块）并锁定其正式版本；行为/字段/wire 完全不变。需批准“C-A 契约依赖 C-C 契约模块”的版本耦合；C-A v1.0.0 需声明其 gin api 依赖版本。
-- **B**：重设计 resume/check 请求为 AI 域自有载荷（如只传 `draft_json`/业务编号/快照），彻底解耦。**属语义/契约变更**，需走 AI v2 的 Spec/AC 变更，不属于 P0 行为等价范围。
-- **C（拒绝）**：在 C-A 内复制 `Campaign`/`PromotionRule`——形成第二份业务 schema 权威，与 L1.5 冲突。
-- **D（拒绝）**：把这组 admin RPC 留在 gin——AIService 服务不完整，违背整服务迁移。
+定稿后 AI 闭包 = 25 源 AI 消息 + `Empty` + `AICampaignDraft` + `AIPromotionRuleDraft` = **28 个 message**；**对 gin 业务 proto 的 import/依赖 = 0**（契约模块 `go.mod` 不再 require gin api）。
 
-**Q2（契约包名）**：草稿将 proto package 从 `mall.v1` 改为 `mall.ai.v1`，gRPC 方法路径相应变为 `/mall.ai.v1.AIService/*`（RPC 名、消息名、字段号不变；提供方与消费方在 P0 同时切换）。备选是保留 `package mall.v1` 以维持旧路径，但会与 gin `mall.v1` 共享包名并在过渡期存在同名 `AIService` 注册冲突，不推荐。请 DRI 确认命名空间切分。
+## 4. 裁决记录与草稿快照影响
 
-**Q3（Empty）**：确认本地重声明（草稿采用）或改为 import 业务 `Empty` / `google.protobuf.Empty`。
+- 2027-01-01 human（Contract DRI）在会话 ask-question 中裁决：Q1=B（→ 后续确认具体为 B1）；Q2=确认 `mall.ai.v1`；Q3=确认本地 `Empty`。
+- 该 Q1 变更属于**草稿语义变更**：旧草稿快照 `2c6fcf0f`（引用业务 `Campaign`/`PromotionRule` 版本）自本裁决起**作废（INVALIDATED）**，不再作为联调/合入依据；gin 联调分支须重绑到按 B1 更新的草稿 SHA。
+- 裁决前证据（原清单/旧草稿行为等价性）保留在 git 历史（mall-ai `2c6fcf0f`），仅作历史参考。
 
 ## 5. 绑定与后续
 
-- 本盘点与草稿提交于 mall-ai feature 分支 `p0-ca-aiservice-draft`；Draft Snapshot SHA 由该分支首个 commit 绑定，登记在试点方案 §10（后续步骤）。
-- Q1–Q3 需 human/Contract DRI 裁决后才进入“正式契约 PR 合入随发 v1.0.0”；裁决前不将草稿当作正式版本，不启动自认语义的实现适配。
-- 草稿 Go 代码生成依赖 gin api 的 P-1 产物（`github.com/lWoHvYe/gin-kratos-gorm/api`，待人类合入并打 `api/v1.0.0`）；草稿本地用工作树 include 路径生成，正式发布前必须切正式依赖版本。
+- 本清单与按 Q1-B1 更新的 C-A 草稿提交于 mall-ai feature 分支 `p0-ca-aiservice-draft`；新 Draft Snapshot SHA 由该分支提交绑定，记录在 mall-governance 试点方案 §10.2（旧 `2c6fcf0f` 标记 INVALIDATED）。
+- 正式契约 PR 合入 `main` 并打 `contracts/ai/v1.0.0` 需 human 批准；裁决前不将草稿当作正式版本。

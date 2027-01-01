@@ -1,20 +1,19 @@
 // C-A contract draft: AIService (owned by mall-ai contracts/ai).
 //
-// Extracted (behavior-equivalent) from gin-kratos-gorm api/proto/mall/v1/mall.proto
-// @ commit 96c0133 (P0 step 1, human-approved 2A pilot D-7a/b, 2027-01-01).
+// Extracted from gin-kratos-gorm api/proto/mall/v1/mall.proto @96c0133
+// (P0 step 1, human-approved 2A pilot D-7a/b, 2027-01-01). Q1-Q3 DRI decisions
+// (human 2027-01-01):
+//  - Q2: proto package split to mall.ai.v1; full service name changes from
+//    mall.v1.AIService to mall.ai.v1.AIService; RPC names/messages/field numbers
+//    unchanged; provider + consumer switch together in P0.
+//  - Q3: Empty re-declared locally in mall.ai.v1 (wire-equivalent empty message).
+//  - Q1-B1: ResumeCampaignDraftRequest fields 5/6 use AI-domain typed draft
+//    payloads AICampaignDraft/AIPromotionRuleDraft (the reviewed draft snapshot
+//    emitted by StartCampaignDraft) instead of business proto types. C-A no
+//    longer imports gin business protos and has no C-C proto dependency.
 //
-// Decisions in this draft (see contracts/ai/TYPE-INVENTORY.md, pending Contract DRI confirm):
-//  - proto package is split to mall.ai.v1 (service full name changes from
-//    mall.v1.AIService to mall.ai.v1.AIService; gRPC path changes accordingly,
-//    provider + consumer switch together in P0).
-//  - Empty is re-declared locally in mall.ai.v1 (wire-equivalent empty message).
-//  - ResumeCampaignDraftRequest.campaign/.rule keep referencing the business
-//    contract types mall.v1.Campaign / mall.v1.PromotionRule, which remain
-//    owned by gin-kratos-gorm api module (C-C). OPEN: DRI decision on this
-//    cross-domain reference vs. redesign of the resume payload.
-//
-// Field numbers, names, types, comments and RPC signatures are unchanged from
-// the source block except the two campaign fields' qualified type names.
+// Field numbers/names/types/RPC signatures of the source AI messages are
+// unchanged; only the two campaign fields' message types were redesigned per Q1.
 
 syntax = "proto3";
 
@@ -22,8 +21,7 @@ package mall.ai.v1;
 
 option go_package = "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1;aiv1";
 
-import "mall/v1/mall.proto";
-
+// AIService is the assistant gateway. It owns no business data: tools call the
 // domain services. user_id is injected by the BFF from the JWT and must not be
 // trusted from the browser.
 service AIService {
@@ -137,8 +135,47 @@ message ResumeCampaignDraftRequest {
   string checkpoint_id = 2;
   string campaign_code = 3;
   string rule_code = 4;
-  .mall.v1.Campaign campaign = 5;
-  .mall.v1.PromotionRule rule = 6;
+  // Q1-B1: AI-domain draft snapshot reviewed at start; no business proto types.
+  AICampaignDraft campaign = 5;
+  AIPromotionRuleDraft rule = 6;
+}
+
+// AICampaignDraft is the AI-owned reviewed draft snapshot. Its fields match the
+// campaign object emitted in CampaignDraftReply.draft_json and the fields
+// hashed for the reviewed-draft binding at confirm time. It is an AI draft
+// payload, not the business Campaign canonical (C-C remains in gin api).
+message AICampaignDraft {
+  string code = 1;
+  string name = 2;
+  string type = 3;
+  string status = 4;
+  int64 start_at_unix = 5;
+  int64 end_at_unix = 6;
+  int32 priority = 7;
+  int64 budget_cent = 8;
+  int32 per_user_limit = 9;
+  string stack_mode = 10;
+}
+
+// AIPromotionRuleDraft is the AI-owned reviewed rule snapshot (same source as
+// the rule object in CampaignDraftReply.draft_json; not business PromotionRule).
+message AIPromotionRuleDraft {
+  string code = 1;
+  string name = 2;
+  string type = 3;
+  string status = 4;
+  int32 priority = 5;
+  bool exclusive = 6;
+  string stack_group = 7;
+  string scope_json = 8;
+  string condition_expr = 9;
+  string effect_json = 10;
+  int64 max_discount_cent = 11;
+  int64 budget_cent = 12;
+  int32 per_user_limit = 13;
+  bool allow_with_coupon = 14;
+  int64 start_at_unix = 15;
+  int64 end_at_unix = 16;
 }
 message FeedbackDaySummary {
   string day = 1;

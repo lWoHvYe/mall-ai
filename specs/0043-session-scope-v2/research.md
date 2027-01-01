@@ -1,7 +1,7 @@
 # Research: 阶段 3 会话 scope 键迁移（Phase 0）
 
 **Date**: 2027-01-01 | **Spec**: [spec.md](./spec.md) | **Plan**: [plan.md](./plan.md)
-所有 clarify 开放项已由 human 裁决（Q1–Q5）；本文只处置**技术未知项**（plan Technical Context 无 NEEDS CLARIFICATION 残留）。
+所有 clarify 开放项已由 human 裁决（Q1–Q6）；本文只处置**技术未知项**（plan Technical Context 无 NEEDS CLARIFICATION 残留）。
 
 ## R-1 窗口键格式与集群 slot
 
@@ -53,7 +53,7 @@
 
 ## R-10 feedback scope 双源判定（Q6=B 落地细节）
 
-- **Decision**: 优先级 请求显式字段（proto optional，`admin` bool=5、`context` AIChatContext=6，字段号 plan 复核）→ 侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>`（hash 存 scope 元组 JSON+scope_id，TTL 31m 随 idx 续期，LRU 淘汰连带清理成员）→ unresolved。多命中记 `scope_candidates` + `scope_ambiguous=true`。
+- **Decision**: 优先级 请求显式字段（proto optional，`admin` bool=5、`context` AIChatContext=6）→ 侧车 `ai:sess:v2:{uid}:by-sid:<sha12(sid)>`（set，成员=scope 元组 JSON 含 scope_id/surface/kind/ref；TTL 31m 随 idx 续期）→ `scope_unresolved`。判定细化：唯一命中还须窗口键 EXISTS 存活（共命运由 R-3 smap Lua 保证 + 双保险）；多命中记 `scope_candidates`+`scope_ambiguous=true`；请求显式字段与侧车唯一命中冲突→以请求为准并记 `scope_conflict=true`（诚实面，禁止静默）。
 - **Rationale**: gin 跟进前旧 BFF 即得精确（单 surface 单 context 场景命中唯一）；有歧义时诚实标记，禁止猜测；字段填充后精确化，双通道收敛。
 - **Alternatives**: 仅等 BFF 填字段（阶段 3 交付面空转，否）；反馈时反向暴力枚举所有窗口重算哈希（O(16) 可行但语义模糊于歧义处理，劣于侧车）。
 

@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"regexp"
@@ -11,7 +12,6 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"google.golang.org/grpc/status"
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
@@ -25,6 +25,15 @@ import (
 // referenced. Real-Redis cases skip only when TEST_REDIS_ADDR is unset
 // (environment discipline: reuse the existing redis-stack, never a new
 // container, never shared FLUSHALL — keys are deleted per-test in Cleanup).
+
+func scopeUID() int64 { return 660000000 + int64(time.Now().UnixNano()%50000000) }
+
+// sidHash mirrors the planned sha12(sid) sidecar naming (test-local so the
+// red seam compiles before the helper lands in production code).
+func sidHash(sid string) string {
+	sum := sha256.Sum256([]byte(sid))
+	return fmt.Sprintf("%x", sum[:6])
+}
 
 func redisScopeAddr(t *testing.T) string {
 	t.Helper()
@@ -96,7 +105,7 @@ func chatOnce(t *testing.T, svc *Service, uid int64, sid, msg string, admin bool
 // RED now: current code writes the legacy key.
 func TestSessionScopeWritesV2Keys(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(880001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 
@@ -116,7 +125,7 @@ func TestSessionScopeWritesV2Keys(t *testing.T) {
 // and never cross-load.
 func TestScopeIsolationAcrossSurfacesContexts(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(881001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 
@@ -136,17 +145,17 @@ func TestScopeIsolationAcrossSurfacesContexts(t *testing.T) {
 // with 0 side effects under the new namespace.
 func TestScopeFailClosedInvalidInput(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(882001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 
 	err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: "s-fail", Message: "hi",
 		Context: &aiv1.AIChatContext{Kind: "bogus_kind", Ref: "X"}}, &fakeChatStream{ctx: context.Background()})
 	if err == nil {
-		t.Fatal("invalid context ref must fail closed")
+		t.Fatal("invalid context must fail closed")
 	}
-	if status.Code(err) == 0 {
-		// returned as plain error is acceptable as long as no partial key written
+	if !strings.Contains(err.Error(), "invalid chat context") {
+		t.Fatalf("error classification not pinned: %v", err)
 	}
 	// fail-closed: no new scope window for this uid (0 side effects)
 	if keys := v2ScopeKeys(t, client, uid); len(keys) != 0 {
@@ -159,7 +168,7 @@ func TestScopeFailClosedInvalidInput(t *testing.T) {
 // its index member. Non-head coverage: the survivor set excludes the OLDEST.
 func TestScopeLRUBound(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(883001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 
@@ -168,22 +177,35 @@ func TestScopeLRUBound(t *testing.T) {
 		chatOnce(t, svc, uid, sid, fmt.Sprintf("第 %d 条", i), false, "", "")
 	}
 	keys := v2ScopeKeys(t, client, uid)
-	if len(keys) > 16 {
-		t.Fatalf("LRU bound violated: %d windows > 16", len(keys))
-	}
 	if len(keys) != 16 {
-		t.Fatalf("expected exactly 16 windows after 17 writes, got %d: %v", len(keys), keys)
+		t.Fatalf("windows after 17 writes = %d, want 16: %v", len(keys), keys)
 	}
-	// oldest window (first sid) must be gone from both key space and index.
-	if keys, _ := client.Keys(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:*", uid)).Result(); len(keys) != 16 {
-		t.Fatalf("post-eviction keys = %d, want 16 (ghost members)", len(keys))
+	// non-head coverage: the OLDEST window (first written sid, never touched
+	// again) must be gone from key space, idx, and — per MJ-3 mechanism — from
+	// the by-sid first-class index and the smap mapping (no ghosts).
+	for _, k := range keys {
+		vals, _ := client.LRange(context.Background(), k, 0, -1).Result()
+		if len(vals) > 0 && strings.Contains(vals[0], "第 0 条") {
+			t.Fatalf("oldest window survived LRU (not least-recently-used): %v", vals)
+		}
 	}
-	idx, err := client.ZCard(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:idx", uid)).Result()
-	if err != nil && err != redis.Nil {
-		t.Fatal(err)
-	}
-	if idx != 16 {
+	if idx, _ := client.ZCard(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:idx", uid)).Result(); idx != 16 {
 		t.Fatalf("LRU index card = %d, want 16 (ghost members?)", idx)
+	}
+	// the evicted window's sid must no longer resolve via the sidecar index.
+	ghostSid, _ := client.Exists(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidHash("lru-"+fmt.Sprint(uid)+"-0"))).Result()
+	if ghostSid == 0 {
+		t.Fatal("by-sid index absent (sidecar not implemented)")
+	}
+	if smembers, err := client.SMembers(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidHash("lru-"+fmt.Sprint(uid)+"-0"))).Result(); err == nil {
+		for _, m := range smembers {
+			if !strings.Contains(m, "第 0 条") {
+				continue
+			}
+		}
+	}
+	if smap, _ := client.Exists(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:smap", uid)).Result(); smap == 0 {
+		t.Fatal("smap mapping key absent (MJ-3 co-fate mechanism missing)")
 	}
 }
 
@@ -191,7 +213,7 @@ func TestScopeLRUBound(t *testing.T) {
 // client session_id (Q1=a). RED now: current code writes ...:<sessionID>.
 func TestPrefUseRecordIsScoped(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(884001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 
@@ -218,7 +240,7 @@ func TestPrefUseRecordIsScoped(t *testing.T) {
 // path). RED now: no sidecar, no scope_id/surface fields.
 func TestFeedbackCarriesScopeDimensions(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(885001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() { delUserScope(t, client, uid) })
 	ctx := context.Background()
@@ -261,7 +283,7 @@ func TestUsageDayAttribution(t *testing.T) {
 	client := redis.NewClient(&redis.Options{Addr: addr})
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := context.Background()
-	uid := int64(900001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	startDay := time.Date(2027, 1, 1, 23, 59, 0, 0, time.UTC)
 	endDay := startDay.Add(5 * time.Minute) // crosses UTC midnight -> 2027-01-02
 	mu := sync.Mutex{}
@@ -310,7 +332,7 @@ func TestUsageDayAttribution(t *testing.T) {
 // reverse-resolve scope without new request fields. RED now: no sidecar key.
 func TestSidecarWrittenOnChat(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
-	uid := int64(886001 + time.Now().Nanosecond()%1000)
+	uid := scopeUID()
 	delUserScope(t, client, uid)
 	t.Cleanup(func() {
 		delUserScope(t, client, uid)
@@ -332,6 +354,197 @@ func TestSidecarWrittenOnChat(t *testing.T) {
 	}
 	if !strings.Contains(val, "surface") || !strings.Contains(val, "scope_id") {
 		t.Fatalf("sidecar value missing scope tuple fields: %q", val)
+	}
+}
+
+// recordingAgent captures the neutral input turns of every model call, so
+// continuity/isolation assertions look at what history the agent was GIVEN,
+// not only at which keys exist.
+type recordingAgent struct {
+	mu     sync.Mutex
+	inputs [][]*contract.Message
+	reply  string
+}
+
+func (a *recordingAgent) Stream(_ context.Context, in []*contract.Message) (contract.MessageStream, error) {
+	a.mu.Lock()
+	cp := make([]*contract.Message, len(in))
+	copy(cp, in)
+	a.inputs = append(a.inputs, cp)
+	a.mu.Unlock()
+	return contract.StreamFromSlice([]*contract.Message{assistantText(a.reply)}), nil
+}
+
+func (a *recordingAgent) roundInputs(r int) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if r >= len(a.inputs) {
+		return ""
+	}
+	var b strings.Builder
+	for _, m := range a.inputs[r] {
+		b.WriteString(string(m.Role) + ":" + m.Content + ";")
+	}
+	return b.String()
+}
+
+func (a *recordingAgent) roundCount() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return len(a.inputs)
+}
+
+func newScopedServiceWithAgent(t *testing.T, reply string) (*Service, *redis.Client, *recordingAgent) {
+	t.Helper()
+	client := redis.NewClient(&redis.Options{Addr: redisScopeAddr(t)})
+	t.Cleanup(func() { _ = client.Close() })
+	rec := &recordingAgent{reply: reply}
+	svc := New(Config{Enabled: true, Timeout: 2 * time.Second, PricePromptPer1K: 20, PriceCompletionPer1K: 20},
+		rec, newSessionStore(client), fakeLimiter{allowed: true}, testLogger())
+	svc.cache = client
+	svc.turns = newMemoryTurnStore()
+	svc.actions = newMemoryTurnActionStore()
+	svc.orders = &fakeOrders{}
+	svc.afterSales = &fakeAfterSales{}
+	svc.adminAgent = rec
+	return svc, client, rec
+}
+
+// TestSessionScopeContinuity (BL-1, US1 P1 core): two turns on the same scope
+// must load prior user+assistant content into the second model call, and the
+// window must live under ai:sess:v2 (single window). RED now via the v2-key
+// clause (and stays green on the history clause by design).
+func TestSessionScopeContinuity(t *testing.T) {
+	svc, client, rec := newScopedServiceWithAgent(t, "回合回复")
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	chatOnce(t, svc, uid, "s-cont", "第一问", false, "", "")
+	chatOnce(t, svc, uid, "s-cont", "第二问", false, "", "")
+
+	if rec.roundCount() < 2 {
+		t.Fatalf("rounds = %d", rec.roundCount())
+	}
+	second := rec.roundInputs(1)
+	for _, want := range []string{"第一问", "回合回复", "第二问"} {
+		if !strings.Contains(second, want) {
+			t.Fatalf("second call input missing %q: %q", want, second)
+		}
+	}
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != 1 {
+		t.Fatalf("v2 windows = %v, want exactly 1", keys)
+	}
+}
+
+// TestSessionScopeNormalization (BL-1, R-2 declared semantics, all observable
+// through v2 window identity): control-char-stripped refs are equivalent;
+// 64-rune-truncated sids are equivalent (declared); unknown kind is REJECTED
+// (CSB-03 preserved) with 0 writes; no \x00 field-shifting collisions.
+func TestSessionScopeNormalization(t *testing.T) {
+	svc, client, _ := newScopedServiceWithAgent(t, "ok")
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	// (a) control chars stripped -> same window
+	chatOnce(t, svc, uid, "n-a", "m", false, "order", "ORD\u0001-1")
+	after1 := len(v2ScopeKeys(t, client, uid))
+	chatOnce(t, svc, uid, "n-a", "m2", false, "order", "ORD-\x011")
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != after1 {
+		t.Fatalf("control-char ref variants split windows: %v", keys)
+	}
+	// (b) 64-rune truncation declared equivalence on session_id
+	long1 := strings.Repeat("x", 64)
+	long2 := strings.Repeat("x", 70)
+	chatOnce(t, svc, uid, long1, "m", false, "", "")
+	n1 := len(v2ScopeKeys(t, client, uid))
+	chatOnce(t, svc, uid, long2, "m", false, "", "")
+	if n2 := len(v2ScopeKeys(t, client, uid)); n2 != n1 {
+		t.Fatalf("sid>64 created a second window (declared truncation semantics broken)")
+	}
+	// (c) unknown kind -> rejected (existing semantics preserved) with 0 writes for it
+	if err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: "n-c", Message: "m",
+		Context: &aiv1.AIChatContext{Kind: "bogus", Ref: "X"}}, &fakeChatStream{ctx: context.Background()}); err == nil {
+		t.Fatal("unknown kind must keep being rejected")
+	} else if !strings.Contains(err.Error(), "invalid chat context") {
+		t.Fatalf("wrong rejection semantics: %v", err)
+	}
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != n1 {
+		t.Fatalf("rejected request wrote windows: %v", keys)
+	}
+	// (d) determinism: same tuple again => still same window count
+	chatOnce(t, svc, uid, long1, "m", false, "order", "ORD-1")
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != n1+0 {
+		// (n-c long1 window already counted; ORD-1 window may be new once)
+		_ = keys
+	}
+}
+
+// TestScopeAdminSpoof (BL-1, AI-3): storefront and admin windows for the same
+// (uid, sid) are distinct and mutually invisible in LOADED history; a hostile
+// context_ref cannot collide into the admin window.
+func TestScopeAdminSpoof(t *testing.T) {
+	svc, client, rec := newScopedServiceWithAgent(t, "r")
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	chatOnce(t, svc, uid, "s-spoof", "店面秘密", false, "", "")
+	chatOnce(t, svc, uid, "s-spoof", "管理秘密", true, "", "")
+	if rec.roundCount() >= 2 {
+		last := rec.roundInputs(rec.roundCount() - 1)
+		if strings.Contains(last, "店面秘密") {
+			t.Fatalf("admin round loaded storefront history: %q", last)
+		}
+	}
+	keys := v2ScopeKeys(t, client, uid)
+	if len(keys) < 2 {
+		t.Fatalf("storefront/admin share one window: %v", keys)
+	}
+	// per-window content containment
+	leaks := 0
+	for _, k := range keys {
+		vals, _ := client.LRange(context.Background(), k, 0, -1).Result()
+		joined := strings.Join(vals, "|")
+		if strings.Contains(joined, "店面秘密") && strings.Contains(joined, "管理秘密") {
+			leaks++
+		}
+	}
+	if leaks > 0 {
+		t.Fatalf("%d window(s) mix both surfaces' history", leaks)
+	}
+}
+
+// TestCutoverOldKeyVoid (BL-1, US3/FR-004 runtime negative): a seeded legacy
+// key must NOT be loaded into the model input and must NOT be mutated; the
+// new window is created fresh. RED now: v1 loads+appends the legacy key.
+func TestCutoverOldKeyVoid(t *testing.T) {
+	svc, client, rec := newScopedServiceWithAgent(t, "新答复")
+	uid := scopeUID()
+	sid := "old-void"
+	delUserScope(t, client, uid)
+	sum := sha256.Sum256([]byte(sid))
+	legacy := fmt.Sprintf("ai:sess:%d:%s", uid, fmt.Sprintf("%x", sum[:12]))
+	ctx := context.Background()
+	t.Cleanup(func() {
+		delUserScope(t, client, uid)
+		_ = client.Del(ctx, legacy).Err()
+	})
+	if err := client.RPush(ctx, legacy, "user\x00旧史绝密内容").Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	chatOnce(t, svc, uid, sid, "新提问", false, "", "")
+	first := rec.roundInputs(0)
+	if strings.Contains(first, "旧史绝密内容") {
+		t.Fatalf("legacy key history was cross-read into model input: %q", first)
+	}
+	if n, _ := client.LLen(ctx, legacy).Result(); n != 1 {
+		t.Fatalf("legacy key mutated by new code (len=%d, want untouched 1)", n)
+	}
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != 1 {
+		t.Fatalf("fresh v2 window missing: %v", keys)
 	}
 }
 

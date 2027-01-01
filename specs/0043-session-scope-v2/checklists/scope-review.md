@@ -5,7 +5,7 @@
 ## Spec / 决策完备性
 
 - [ ] D3 键决策表七行全部落到定稿值，无开放行（§10.24 硬要求）。
-- [ ] Q1–Q5 均经 human 逐项 ask-question 裁决（非捆绑），裁决文本回写 spec 且与 data-model/contracts 一致。
+- [ ] Q1–Q6 均经 human 逐项 ask-question 裁决（非捆绑；Q6=B+充分利用 Eino 能力），裁决文本回写 spec 且与 data-model/contracts 一致。
 - [ ] 两 [NEEDS CLARIFICATION]（D3 行4/7）已清零；requirements checklist 同步。
 - [ ] gap #2（fail-open）、gap #3（UTC 日切+软限额）、gap #6（scope 重键）关闭条件写清且各带测试锚点。
 - [ ] AI-SS-01..06 ↔ AI-CSB-01..06 承接映射逐项可追溯 ADR-0002（不得以 spec 存在当行为批准，Release 为准）。
@@ -42,7 +42,7 @@
 ## 权威与纪律
 
 - [ ] 单仓路由核实：无 C-A/C-B 变更、无跨仓 brief、无 root 控制面拉入（§10.24）。
-- [ ] scope 不进对外契约（proto 不变），proto:payload_json 语义不受影响。
+- [ ] scope 本体不进契约面；proto 唯一新增=Q6=B optional `admin`/`context`（既有字段与 payload_json 语义零触）。
 - [ ] 证据仅 `.tmp/review/AI-SESSION-SCOPE-V2-01/` 不提交；分支 `0043-session-scope-v2` 起点声明一致。
 - [ ] SPEC-0007 §9 关闭与 §4.1/§8 合并留 Release 期（root/human 位），实现期不提前改 canonical 行为文本。
 

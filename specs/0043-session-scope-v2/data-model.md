@@ -22,8 +22,9 @@
 | `ai:sess:v2:{uid}:<ScopeID>` | list，条≤20，TTL 30min，Append/Load 续期 | **新**（替代 `ai:sess:<uid>:<sha12>`；旧键不读不迁不删） |
 | `ai:sess:v2:{uid}:idx` | zset（score=末次使用秒），TTL 31min | **新**；成员恒等=该用户现存窗口集 |
 | `ai:prefs:applied:<uid>:<ScopeID>` | string，1h | **键迁移**（原 `<uid>:<sid>`；值含 session_id+scope 字段） |
-| feedback 条目 | 现键不变 | **值扩展**：+`surface` +`scope_id`（或 `scope_candidates`+`scope_ambiguous` / `scope_unresolved`），保留 `session_id`；判定序=R-10 |
-| `ai:sess:v2:{uid}:by-sid:<sha12(sid)>` | **新增侧车**（Q6=B） | hash：(uid,sid)→已用 scope 元组集合；TTL 31m 随 idx 续期；LRU 淘汰连带 SREM 成员 |
+| feedback 条目 | 现键不变 | **值扩展**：+`surface` +`scope_id`（或 `scope_candidates`+`scope_ambiguous` / `scope_unresolved`；与请求字段冲突记 `scope_conflict`），保留 `session_id`；判定序=R-10 |
+| `ai:sess:v2:{uid}:by-sid:<sha12(sid)>` | **新增一等索引**（Q6=B/P-3） | set：(uid,sid)→已用 scope 元组；TTL 31m 随 idx 续期；LRU 淘汰经 smap 连带 SREM（R-3，同 Lua 原子） |
+| `ai:sess:v2:{uid}:smap` | **新增映射**（MJ-3 机理） | hash：窗口键→sha12(sid)；供淘汰定位 by-sid 成员；同 slot 同生命周期 |
 | turn/lease、`ai:action:*`、`ai:cart:*`、`ai:hitl:*`、`ai:usage:*`、`ai:rate:*` | 不变 | 零改动（D3 表；usage 语义仅正式化 Q4） |
 
 ## 3. 窗口生命周期（LRU，Q2=a）

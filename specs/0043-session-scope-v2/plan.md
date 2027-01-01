@@ -24,7 +24,7 @@
 
 **Testing**: 真 Redis seam 同 head ×2 + race + 跨用户/跨 surface/跨 context 隔离负例（0 副作用）+ LRU 原子性（淘汰后键与索引项同步消失）+ 旧键跨读守卫（新实现读到旧键即 fail）+ 回滚对称断言（旧代码不读新键）。
 
-**Project Structure / Scale**: ~8 文件触面：`internal/services/ai/session.go`（scope 派生/键/LRU Lua）、`preferences.go`（记录键）、`feedback.go`（scope 维度）、`context.go`/`chat_context.go`（surface/context 归一化复用）、service.go（recordPreferenceUse 传参）、配置 `AI_RUNTIME_NS`（platform/config）、对应测试。无 contracts/、无 cmd 变更（除 config 接线）。
+**Project Structure / Scale**: ~8 文件触面：`internal/services/ai/session.go`（scope 派生/键/LRU Lua）、`preferences.go`（记录键）、`feedback.go`（scope 维度）、`context.go`/`chat_context.go`（surface/context 归一化复用）、service.go（recordPreferenceUse 传参）、配置 `AI_RUNTIME_NS`（platform/config）、对应测试。contracts/ 变更 = T004b（Q6=B C-A additive：proto+regen+BINDING 行）；cmd 仅 config 接线。
 
 **Constraints**:
 - AI-5：Redis 键所有权清单更新随本包（`specs/0043-session-scope-v2/contracts/state-keys.md`）。
@@ -50,10 +50,18 @@
 1. **AI-CSB 承接兑现清单**（ADR-0002）：01/02/03/04/06 → 本包 AI-SS 族条款与测试逐项映射，Release 合并时写入 SPEC-0007 §4.1/§8 并在 ADR-0002 承接表打完成注记；不得以"阶段 3 spec 存在"当行为批准（Release 为准）。
 2. **悬崖 fail-closed 语义边界**：`draft→confirm` 链跨切保持（Q5=a）——confirm 走 turn/action 键，不涉旧历史键；但"以旧上下文生成的草案在新 scope 会话中确认"属披露项（草案载荷自洽，hash 绑定不变）。
 
+## 重构原则（human 2027-01-01：彻底重构，非历史受限的补丁式）
+
+1. **P-1 scope 一等值对象**：`sessionStore.Load/Append(ctx, uid, sid)`、`recordPreferenceUse(ctx, uid, sid, …)`、`sessionKey(uid, sid)` 等旧签名**删除重写**为面向 `SessionScope`（单一派生入口 `deriveSessionScope(req, cfg)`），不留 deprecated 包裹；turn 域（lease=`(user, sid)`，D3 承诺）与 session 历史域在类型/函数上显式分离，把"意外共用字符串键"变成"设计上两种域"。
+2. **P-2 零历史包裹**：无双读、无 fallback、无 flag；旧键格式串物理删除 + 静态守卫（R-4）。
+3. **P-3 侧车=一等索引非创可贴**：by-sid 反查索引与 smap 映射、:idx 同为窗口命名空间的长期组成（feedback 判定第二源 + 运营按 (uid,sid) 聚合），不因 BFF 字段齐备而计划移除；请求字段与侧车冲突记 `scope_conflict` 不静默。
+4. **P-4 Eino 能力用到底不越界**：`adk.WithSessionValues` 投影 scope（R-9）；历史权威仍在本仓 Redis，不迁框架 runSession。
+5. **P-5 测试驱动接口形状**：红 seam 按目标接口行为断言；实现不得为迁就旧签名弱化断言。
+
 ## Project Structure / Phases
 
 **A. 设计/门（本包）**
-- A1 spec+clarify ✅（v0.2.0，Q1–Q5 折叠）→ A2 plan（本文）+ research + data-model + state-keys 清单 + quickstart → checklist（requirements 自评 + reviewer-owned `scope-review.md` 原样送审不代勾）→ tasks → analyze → **A3 PRE-REVIEW（独立上下文，硬门，无豁免）** → A4 human 批准 SPEC/ADR 面。
+- A1 spec+clarify ✅（v0.3.0，Q1–Q6 折叠）→ A2 plan（本文）+ research + data-model + state-keys 清单 + quickstart → checklist（requirements 自评 + reviewer-owned `scope-review.md` 原样送审不代勾）→ tasks → analyze → **A3 PRE-REVIEW（独立上下文，硬门，无豁免）** → A4 human 批准 SPEC/ADR 面。
 - 交付物不建跨仓 brief（Q6=B 字段 optional、BFF 填充属可选后续；契约动作以 BINDING/草稿 SHA 登记承接）；SPEC-0007 canonical 回写、ADR-0002 注记、pilot §10.24 出口记录 = Release 期 root/human 位。
 
 **B. 实现切片（批准后，本仓工作区连续驻留）**
@@ -64,7 +72,7 @@
 - 文档：矩阵行、state-keys 清单、configuration、open-work（#2/#3/#6 关闭注记，待 CODE-REVIEW/human）。
 
 **C. 出口（human/root）**
-- CODE-REVIEW（独立上下文硬门）→ 批准合入 main → Release record（悬崖披露、Q1–Q5 结果、known limitations、回滚对称声明）→ SPEC-0007 §8/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记 + pilot 阶段 3 出口行。
+- CODE-REVIEW（独立上下文硬门）→ 批准合入 main → Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、known limitations、回滚对称声明）→ SPEC-0007 §8/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记 + pilot 阶段 3 出口行。
 
 ## Tasks 前置清单（供 /speckit-tasks 展开）
 

@@ -69,3 +69,18 @@
 ## 完成定义
 
 两仓 Release record + `contracts/ai v1.1.0` tag + §4.1 映射合并 + Q1 实测达标（或 human 书面调标）+ 两次独立审查关闭 + 机制门全部存在且被调用过 + 出口观察行入 pilot。任一缺失即为未完成，不得以"主体已交付"表述。
+
+---
+
+## Handoff 工作单：A2.5 → mall-ai 工作区（live 规则 §2.2/§4 首次实操）
+
+**给谁**：mall-ai 工作区新会话（打开 `ai-2a/mall-ai`，以该仓 AGENTS 为准）。
+**做什么**：仅 T003–T005。分支 `0041-ai-stream-v2`（先 `git fetch`，HEAD 以远端为准；写前查 `git status`，发现非己方改动停手）。
+**不是什么**：不是实现门——T005 数值写死后停手回报 root，等待 T008 PRE-REVIEW 与 T009/T011 冻结 SHA；期间不得开始 Phase 4/5 任何任务。
+**允许路径**：`internal/ai/runtime/`（testutil，可放 `internal/ai/runtime/fakeendpoint/` 或测试文件内）、`specs/0041-ai-stream-v2/spec.md`（占位表回填）、证据目录 `.tmp/review/AI-STREAM-V2-01/`。
+**验收**（= T005 完成定义）：
+1. fake endpoint testutil 覆盖：delta 分片、tool_calls 分片（并行≥2）、finish_reason、usage chunk、SSE 错误码/断流形态；测试证明自身确定性（同输入两遍一致）；
+2. 基线数字（TTFB p50 / 端到端 p95 / 断流→error）在**现有实现**上测得，同环境两遍 + 方差记录，数据源=场景 mock + fake endpoint（不用真实凭据，§12-4 A）；
+3. 目标数值按 Q1 写死进 spec 占位表（相对改善≥30% + 绝对上限；不可两全→停，回报 human，不私降）；
+4. `make verify` + 新增测试绿；回报格式按 live §4（repo/branch/SHA/改动/命令结果/blocker）。
+**回报去向**：root 会话 → 由 human 决定进入 A3（PRE-REVIEW 独立上下文）。

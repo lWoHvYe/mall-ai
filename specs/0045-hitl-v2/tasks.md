@@ -16,7 +16,7 @@
 
 ## Phase 3: User Story 1 — 模型驱动审核运行产生 interrupt（P1 主路径）
 
-- [ ] T006 [mall-ai] `internal/ai/runtime/review_tool.go`：`request_admin_review` 工具（参数封闭集 reason∈{policy,pricing,identity,other}+可选 summary_ref（≤64 rune，canonical 出处 data-model.md §3 审核运行 + research R-3）；首跑 `tool.StatefulInterrupt(ctx, info{checkpointID, draftHash, reason}, nil)`——info 取自 `contract.ReviewBinding(ctx)`，无草案正文；resume 重放分支返回 `REVIEW_CONFIRMED`；Eino 类型不出 runtime 包）。使 T003 中断/悬挂组转绿。
+- [ ] T006 [mall-ai] `internal/ai/runtime/review_tool.go`：`request_admin_review` 工具（参数封闭集 reason∈{policy,pricing,identity,other}+可选 summary_ref（≤64 rune，canonical 出处 data-model.md §3 审核运行 + research R-3）；首跑 `tool.Interrupt(ctx, map[string]string{...})`——**原语 map，非结构体**（防类型注册面，research R-1/MJ-04）；字段取自 `contract.ReviewBinding(ctx)`，无草案正文；无需工具态持久故不用 StatefulInterrupt；resume 重放分支返回 `REVIEW_CONFIRMED`；Eino 类型不出 runtime 包）。使 T003 中断/悬挂组转绿。
 - [ ] T007 [mall-ai] `internal/ai/runtime/adk_hitl.go` 重写：删 `draftReviewAgent`；`NewReviewFlow(ReviewConfig{Provider, Tools, Guardrails, Admin, Logger, MaxIterations≤8, TimeoutSec, CheckpointStore})` 内部经 `newAgentWithModel` 单点装配（T004 哨兵转绿前提）；`Start(ctx, checkpointID, reviewInput)` 驱动 iterator 至 interrupted/终局（outcome 计数）；`ErrNoInterrupt` 语义保留。**既有确定性用例迁移必须同 commit 完成**（TestDraftReviewAgentInterruptsAndResumes→ReviewFlow 形态、Incompatible→version/结构 fail-closed 形态；删除-迁移同批，防编译断裂与覆盖义务悬空）。
 - [ ] T008 [mall-ai] `internal/ai/runtime/guardrails/policy.go`：SurfaceAdmin 表加 `request_admin_review`（挂起语义非写）；SurfaceCustomer 明确不含（跨面=GD-AX-01 用例）。
 - [ ] T009 [mall-ai]（依赖 T007 编译面）`internal/services/ai/review_assembly.go`：`buildReviewFlow(d Deps, provider, reviewInput)` ——复用 admin allowlist（newAdminTools）+ 审核工具 + d.Guardrails/d.Logger（唯一装配路径；无第二构造函数）；checkpoint 体积上限常量与拒写包装（oversize→错误+kind 计数）同时产出 **checkpoint 敏感度评估表**（agent 态字段×敏感度×落盘 Redis 30m 面×脱敏结论），入 `.tmp/review/AI-HITL-V2-01/SENSITIVITY.md` 并把披露行带入 Release record 预稿（提案 §10.2 义务，FR-003）。
@@ -40,7 +40,7 @@
 
 ## Phase 7: User Story 5 — interrupt 事件面兑现与 C-B additive（P2）
 
-- [ ] T018 [mall-ai] `internal/services/ai` interrupt 观测面结构化：事件行字段封闭（type/checkpoint_id/draft_hash/reason_code/surface），不落草案正文；`TestHitlV2InterruptObservability`。
+- [ ] T018 [mall-ai] `internal/services/ai` interrupt 观测面结构化：事件行字段封闭（type/checkpoint_id/draft_hash/reason_code/surface；review schema 的 `emitted_at_unix`=观测时刻、`trace_ref.draft_hash`=binding 映射，来源注记见 contracts/cb-interrupt.md 载体裁决 §2），不落草案正文；`TestHitlV2InterruptObservability`。
 - [ ] T019 [mall-ai] contracts/ai cb（按 contracts/cb-interrupt.md 载体裁决执行）：`events.schema.json` 仅改述 chat 分支（撤销 placeholder、保留 x-reserved=聊天流禁发）；新增 `cb/review/interrupt-event.schema.json` + `cb/review/interrupt-review-run.yaml`；新增 `TestHitlV2ReviewScenarioReplay`（internal/services/ai/hitl_v2_review_scenario_test.go，provider 侧真重放）；`interrupt-reserved-negative.yaml` 文本改述（count==7 集合与 loader **不改**——frozen set 纪律）；`wire-mapping.md` 行改述；`make api-check`/conformance 绿。
 - [ ] T020 [mall-ai] `TestV2InterruptNeverEmitted` 扩言（聊天 provider 面零 interrupt 在模型驱动形态下仍恒成立）+ 本单场景重放消费者策略不变（解析/不转发/不断流）。
 - [ ] T021 [mall-ai] contracts/ai tag：`contracts/ai/v1.3.0`（additive minor）+ BINDING.md 行（tag 绑定、消费端零必须跟进声明、**go.mod require 维持 v1.2.0 的"Go 包内容不变"注记**、gin 锁版演进为后续 change）；自携推送（fetch 先行、冲突即停上报）。
@@ -66,8 +66,8 @@
 ## Parallel Example（US1）
 
 ```text
-T006 (runtime/review_tool.go) ∥ T008 (guardrails/policy.go) ∥ T009 (services/review_assembly.go 骨架)
-→ T007 (runtime/adk_hitl.go 重写) → T010 (services Start 接线)
+T006 (runtime/review_tool.go) ∥ T008 (guardrails/policy.go)
+→ T007 (runtime/adk_hitl.go 重写) → T009 (services/review_assembly.go) → T010 (services Start 接线)
 ```
 
 ## MVP Scope

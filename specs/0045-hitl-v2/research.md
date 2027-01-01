@@ -39,7 +39,7 @@
 
 ## R-6 interrupt 事件面（阶段 2 Q4 兑现形态）
 
-- **Decision**: "真实产生"= 审核运行 iterator 的 `Action.Interrupted` 事件被 services 结构化记录（slog 事件行 type=interrupt + counter `mall_ai_hitl_interrupt_events_total`），C-B 场景文件 `interrupt-review-run.json` 以该映射形状入库（schema 定义见 contracts/cb-interrupt.md：`{type:"interrupt", payload:{checkpoint_id, draft_hash, reason_code, surface:"campaign_review"}}`）。聊天 SSE 事件流**永不**出现 interrupt（R5/US5#3 负例 + 既有 `TestV2InterruptNeverEmitted` 保留并扩言）。
+- **Decision**: "真实产生"= 审核运行 iterator 的 `Action.Interrupted` 事件被 services 结构化记录（slog 事件行 type=interrupt + counter `mall_ai_hitl_interrupt_events_total`），C-B 场景工件按 **contracts/cb-interrupt.md 载体裁决**入库：`cb/review/interrupt-event.schema.json` + `cb/review/interrupt-review-run.yaml`（**独立封闭对象，无 turn_id，不入聊天 envelope**），由 provider 侧 `TestHitlV2ReviewScenarioReplay` 执行重放；聊天 envelope 与 frozen set（count==7）零触碰。聊天 SSE 事件流**永不**出现 interrupt（R5/US5#3 负例 + 既有 `TestV2InterruptNeverEmitted` 保留并扩言）。
 - **Rationale**: 兑现"词汇→产生"而不把审核面事件混入聊天协议；消费者（gin 现策略=已知类型不转发/warn/不断流）零必须跟进，BFF 不动成立。
 - **Alternatives**: 把 interrupt 塞进聊天 turn 事件——违反 R1/R5，直接改变 done/error 终态语义面，否。
 

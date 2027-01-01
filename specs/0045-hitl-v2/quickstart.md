@@ -15,7 +15,7 @@ go test -count=1 ./internal/ai/runtime/ -run 'TestReviewFlow'
 go test -count=1 ./internal/services/ai/ -run 'TestHitlV2'
 ```
 
-期望：全 PASS。覆盖面 = data-model 对抗矩阵 V1–V10、抑制面四断言、fail-closed 边界表。
+期望：全 PASS。覆盖面 = data-model 对抗矩阵 V1–V12、抑制面四断言、fail-closed 边界表。
 
 ## 2. 装配哨兵（§10.27 规则，FR-008）
 
@@ -54,6 +54,8 @@ go test -count=1 -race ./internal/ai/runtime/... ./internal/services/ai/
 git diff origin/main -- contracts/ai/api contracts/ai/proto   # 必须为空（C-A 零改动）
 make api-check && make runtime-conformance
 git tag -l 'contracts/ai/v1.3.0'                              # v1.3.0 tag 落地后（本仓打 tag 推送；消费端 guard=gin 仓 scripts/check-contracts-ai.sh，非本仓路径）
+ls contracts/ai/cb/review/                                      # 载体工件存在性（schema+yaml）
+go test -count=1 ./internal/services/ai/ -run 'TestHitlV2ReviewScenarioReplay'   # 场景重放门
 ```
 
 ## 7. 手工冒烟（本地，非 live provider）

@@ -8,7 +8,7 @@
 1. `x-reserved-emitters.interrupt`:
    - old: `"stage-4 (vocabulary-now, emitter-later; stage 2 MUST NOT emit)"`
    - new: `"stage-4+: emitted on the admin HITL review-run surface ONLY (SPEC-0045 AI-HV); the chat-turn SSE stream MUST NOT carry interrupt (R5). Consumers MAY ignore/log it; forwarding policy unchanged."`
-2. interrupt 的 `allOf` 分支：移除 `x-reserved: true` 与 placeholder 描述，payload 定义为**封闭对象**：
+2. interrupt 的 `allOf` 分支按下方"载体裁决"处理（**保留 `x-reserved: true`，撤销 placeholder payload 定义**）。以下 JSON 块仅为 review 工件（`cb/review/interrupt-event.schema.json`）的**字段形状来源**，不落 events.schema.json：
 
 ```json
 {
@@ -24,6 +24,7 @@
   "description": "structured interrupt notice from the model-driven review run (SPEC-0045 R1/R6, AI-HV); references only, no draft body"
 }
 ```
+（落点=载体裁决 §2 的独立工件；含 `emitted_at_unix`/`trace_ref{draft_hash}` 两字段，映射来源=载体裁决 §2。）
 
 - 无新事件类型、无字段删除、无既有类型语义变化 → minor。
 ## 载体裁决（PRE-REVIEW BLK-02，定死不留实现期私裁）

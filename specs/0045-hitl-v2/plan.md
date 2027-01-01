@@ -67,9 +67,10 @@ internal/services/ai/
 └── event_payload.go             # 不改（summary 信任面已闭）
 
 contracts/ai/cb/
-├── events.schema.json           # interrupt 定义从 placeholder→实 schema（additive）；保留注记改述
+├── events.schema.json           # 仅改述 chat 分支（撤销 placeholder、保留 x-reserved=聊天流禁发；结构不动）
 ├── wire-mapping.md              # "阶段 2 不产生"→"审核运行产生；聊天流不产生"
-├── scenarios/interrupt-review-run.json (新增；interrupt-reserved-negative.yaml 改述版本)
+├── review/                      # 新增独立工件目录：interrupt-event.schema.json + interrupt-review-run.yaml（载体裁决）；scenarios/ 顶层与 loader 不动
+├── BINDING.md
 └── BINDING.md                   # minor tag 行 + 消费端影响声明（gin 零必须跟进）
 
 internal/platform/metrics/       # 新增 2 族：review-runs outcome / validation-rejections kind
@@ -82,7 +83,7 @@ docs/ + specs/ + open-work        # 状态行、§10.27 观察项处置（R FR-0
 ## Decisions（要点，全文 research.md）
 
 1. **D-1 审核运行构造**：services `buildReviewFlow` → runtime `NewReviewFlow(cfg ReviewConfig)` → 内部 `newAgentWithModel`（Guardrails.Enabled 单点挂载链，Admin surface）。工具面 = admin allowlist + `request_admin_review`。
-2. **D-2 interrupt 机制**：`request_admin_review.InvokableRun` 首次调用返回 `tool.Interrupt(ctx, info)`（info 仅含 checkpointID/draftHash 引用，无草案正文）；resume 重放经 `tool.GetInterruptState` 识别"曾被中断"→ 返回确定性"审核已确认，结束"文本。无状态分支、无新栈、info 用原语 map 不新增注册类型（research R-1/MJ-04）；`GetInterruptState` 分支的本仓首个实证位=T003。
+2. **D-2 interrupt 机制**：`request_admin_review.InvokableRun` 首次调用返回 `tool.Interrupt(ctx, info)`（info=**原语 map[string]string**，仅 checkpointID/draftHash 引用，无草案正文，无注册类型）；resume 重放经 `tool.GetInterruptState` 识别"曾被中断"→ 返回确定性"审核已确认，结束"文本。无状态分支、无新栈、info 用原语 map 不新增注册类型（research R-1/MJ-04）；`GetInterruptState` 分支的本仓首个实证位=T003。
 3. **D-3 resume 抑制**：ResumeReview 驱动仅消费迭代器至终态；输出文本不转发任何 sink、不建 action/draft 事件、不写聊天历史（结构上无通道 + 断言钉死）。
 4. **D-4 双权威校验**：现状 `validateDraftCheckpoint`（hash/owner/绑定字段）保留并**追加**：resume 前对 checkpoint 体积上限、结构完好（adk 解码成功）与 meta.state 机位联合校验；拒绝=独立 metric kind + 不执行不写态。
 5. **D-5 体积上限**：`ai.hitl.checkpoint.max_bytes` 代码常量（默认 **65536**，依据：admin 消息态典型 <12KB×5 安全余量，research R-5 实测脚本入证据），超限拒写/拒恢复均 fail-closed。

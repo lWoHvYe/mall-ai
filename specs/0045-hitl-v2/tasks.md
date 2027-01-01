@@ -82,8 +82,10 @@
 
 [x] T028 [mall-ai] canonical 回写（自携）：SPEC-0006 v1.4.0 §4.3 `AI-HV-01..0n` + AC-AIH-06/07 §7a 措辞 supersession（old/new 对照入注）；delta 表 pending→merged；specs/README/README 状态行；docs/open-work（F1 注记无涉，本单新增：FR-012 重放计数实测结论回写、观察期继承行更新）；**docs/configuration.md** `ai:hitl:*` 键面/值形态换代披露行（AI-5 义务，MJ-01）。**✅ canonical 自携回写（本 commit 补齐 open-work/configuration/tasks 三项，前批 `018323d` 已含 SPEC-0006 v1.4.0/§4.3 AI-HV-01..06/AC-AIH-06/07 supersession/Release record/README 行；该批 message 曾超前宣称本三项，特此更正——见本 commit message）**
 
-- [ ] T029 [mall-ai] mall-governance pilot §10.28 出口记录（本会话自携提交：fetch 先行、status 核对、live-§4 格式）+ 指针行同步（README/collab/ownership-matrix）。
-- [ ] T030 [mall-ai] 收口：最终 Release HEAD 复跑 T023 四件套并复验 digest 锚点；`/speckit-converge`（零发现则 tasks.md 不加段）；`.tmp/review/AI-HITL-V2-01/` 按 AGENTS §7 清理（关键结论折叠 Release record）；final report（push 状态+逐项回写状态+blockers）。
+[x] T029 [mall-ai] mall-governance pilot §10.28 出口记录（本会话自携提交：fetch 先行、status 核对、live-§4 格式）+ 指针行同步（README/collab/ownership-matrix）。**✅ mall-governance `4a829e4`：§10.28 出口记录（含 §10.27 观察项关闭、装配哨兵正面样本、CORRECTION 纪律登记）+ 三处指针同步，已推送**
+
+[x] T030 [mall-ai] 收口：最终 Release HEAD 复跑 T023 四件套并复验 digest 锚点；`/speckit-converge`（零发现则 tasks.md 不加段）；`.tmp/review/AI-HITL-V2-01/` 按 AGENTS §7 清理（关键结论折叠 Release record）；final report（push 状态+逐项回写状态+blockers）。**✅ 终榜 @main d7a9fe8 后批：baselines/ 落库（双 digest 复验 3b993247/b1023e30 一致）；verify rc=0、seam ×2 exit=0、race 0（CLOSEOUT.txt）；/speckit-converge 零未决发现 → Converged（tasks 除勾记外零改动）；.tmp 证据目录已按 AGENTS §7 清理（关键结论折叠 Release record/CODE-REVIEW/PRE-REVIEW 关闭记录，最终 SHA 随本条）**
+
 
 ## Dependencies（执行序）
 

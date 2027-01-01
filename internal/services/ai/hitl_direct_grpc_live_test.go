@@ -18,8 +18,10 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
+
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 )
@@ -87,12 +89,25 @@ func TestDirectGRPCHITL(t *testing.T) {
 	// check + resume via direct client with same draft payload
 	campaign := &aiv1.AICampaignDraft{}
 	rule := &aiv1.AIPromotionRuleDraft{}
-	_ = json.Unmarshal(out.Campaign, campaign)
-	_ = json.Unmarshal(out.Rule, rule)
-	if _, err := c.CheckCampaignDraft(ctx, &aiv1.ResumeCampaignDraftRequest{UserId: uid, CheckpointId: cp, Campaign: campaign, Rule: rule}); err != nil {
+	if err := protojson.Unmarshal(out.Campaign, campaign); err != nil {
+		t.Fatalf("decode campaign: %v", err)
+	}
+	if err := protojson.Unmarshal(out.Rule, rule); err != nil {
+		t.Fatalf("decode rule: %v", err)
+	}
+	// diagnostic diff (gate-2): request-side rehash vs reviewed draft
+	reqHash := requestDraftHash(campaign, rule)
+	t.Logf("recomputed=%s meta=%s", reqHash, meta["draft_hash"])
+	if reqHash != meta["draft_hash"] {
+		prettyReq, _ := protojson.MarshalOptions{Multiline: false}.Marshal(campaign)
+		t.Logf("campaign-side=%s\nraw-draft=%s", prettyReq, string(out.Campaign))
+		prettyR, _ := protojson.Marshal(rule)
+		t.Logf("rule-side=%s\nraw-rule=%s", prettyR, string(out.Rule))
+	}
+	if _, err := c.CheckCampaignDraft(ctx, &aiv1.ResumeCampaignDraftRequest{UserId: uid, CheckpointId: cp, CampaignCode: campaign.GetCode(), RuleCode: rule.GetCode(), Campaign: campaign, Rule: rule}); err != nil {
 		t.Fatalf("live check: %v", err)
 	}
-	if _, err := c.ResumeCampaignDraft(ctx, &aiv1.ResumeCampaignDraftRequest{UserId: uid, CheckpointId: cp, Campaign: campaign, Rule: rule}); err != nil {
+	if _, err := c.ResumeCampaignDraft(ctx, &aiv1.ResumeCampaignDraftRequest{UserId: uid, CheckpointId: cp, CampaignCode: campaign.GetCode(), RuleCode: rule.GetCode(), Campaign: campaign, Rule: rule}); err != nil {
 		t.Fatalf("live resume: %v", err)
 	}
 	raw2, _ := client.Get(ctx, "ai:hitl:meta:"+cp).Bytes()

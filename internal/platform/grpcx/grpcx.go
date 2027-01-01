@@ -19,11 +19,25 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+func requestTimeout(cfg *config.Config) time.Duration {
+	if cfg != nil && cfg.GRPCRequestTimeout > 0 {
+		return cfg.GRPCRequestTimeout
+	}
+	return 120 * time.Second
+}
+
 func NewServer(cfg *config.Config, logger *slog.Logger, extra ...kratosmiddleware.Middleware) *kratosgrpc.Server {
 	middlewares := []kratosmiddleware.Middleware{recovery.Recovery(), accessLog(logger), errorMapper()}
 	middlewares = append(middlewares, extra...)
 	opts := []kratosgrpc.ServerOption{
 		kratosgrpc.Middleware(middlewares...),
+		// Unary requests previously inherited kratos' 1s SERVER timeout —
+		// invisible while every handler was sub-second (deterministic HITL
+		// checkpoint), fatal once StartCampaignDraft runs a model loop
+		// (stage-5 gate real-stack caught it at exactly 1001ms). Explicit
+		// server timeout; streaming RPCs never inherited it and stay on
+		// their own budgets.
+		kratosgrpc.Timeout(requestTimeout(cfg)),
 		kratosgrpc.Options(grpc.StatsHandler(otelgrpc.NewServerHandler())),
 	}
 	if cfg != nil {

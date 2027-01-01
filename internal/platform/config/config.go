@@ -150,6 +150,9 @@ type Config struct {
 	AIModel         string
 	AIMaxTokens     int
 	AITimeout       time.Duration
+	// GRPCRequestTimeout bounds unary RPCs at the server edge (kratos default
+	// is 1s — far too tight for model-driven handlers; default here is 120s).
+	GRPCRequestTimeout time.Duration
 	// AIRateLimit requests per user per AIRateWindow.
 	AIRateLimit  int
 	AIRateWindow time.Duration
@@ -324,6 +327,9 @@ func (c *Config) validateAI() error {
 	}
 	if provider == "deepseek" && strings.TrimSpace(c.DeepSeekAPIKey) == "" && c.AIEnabled {
 		return fmt.Errorf("DEEPSEEK_API_KEY is required when AI_PROVIDER=deepseek")
+	}
+	if c.GRPCRequestTimeout <= 0 {
+		c.GRPCRequestTimeout = 120 * time.Second
 	}
 	if c.AITimeout <= 0 {
 		c.AITimeout = 30 * time.Second

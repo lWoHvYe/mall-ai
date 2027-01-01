@@ -60,6 +60,12 @@
 - [ ] T033 [root] specs/README、两仓映射节合并一致性终检（SPEC-0007 §4.1/§8 加一次性改名授权注记；SPEC-0040 harness-only 条款退役注记；SPEC-0009 §4.1 替代行；0021/0022 映射位随 0042）；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。
 - [ ] T034 [root] 清理各仓 `.tmp/review/AI-STREAM-V2-01/`（Release 后，AGENTS 要求）；T0xx 全查、`git status` 干净；阶段 3 仅在 human 明示后另立会话启动。
 
+## 会话起点（T011 冻结后有效；live §4 起点声明）
+
+- **Phase 4 [mall-ai]**：分支 `0041-ai-stream-v2`，起点 `f7d0efa`（冻结契约 `e52bc1c` 在同分支祖先，BINDING FROZEN）；自 T012 起，全程驻留本分支，不建 worktree（单线）。
+- **Phase 5 [gin]**：分支 `0042-ai-bff-event-v2`，起点 `5b63abf5`（packet 索引+delta+链接修复均在内）；自 T023 起驻留该分支；绑定 mall-ai `e52bc1c` 草稿，合 main 前锁 v1.1.0 正式 tag。
+- 两会话均先 `git fetch` 核对远端 ≥ 声明起点；发现分叉或非己方改动，停手回 root/human。
+
 ## Dependencies & Completion Order
 
 - T001–T007 → T008（PRE-REVIEW，需 Q1 数值=T005）→ T009 → T010 → T011（冻结 SHA + brief 定稿）→ **Phase 4 ∥ Phase 5** → T029 → T030 → T031（契约先行）→ T032 → T033/T034。

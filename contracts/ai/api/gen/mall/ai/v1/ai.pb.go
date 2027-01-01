@@ -1845,7 +1845,17 @@ type AIFeedbackRequest struct {
 	Rating  int32  `protobuf:"varint,2,opt,name=rating,proto3" json:"rating,omitempty"`
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	// Set by the BFF from the access token; never by the model.
-	UserId        int64 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	UserId int64 `protobuf:"varint,4,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// SPEC-0041 Q6=B (contracts/ai v1.2.0 draft): optional surface hint set by
+	// the BFF that served the chat turn. Like the AIChatRequest.admin flag it
+	// is BFF-injected, never model- or browser-controlled. Absent (false) keeps
+	// the legacy shape for old callers; the AI service then resolves the entry's
+	// scope via its server-side session index (SPEC-0043 FR-011).
+	Admin bool `protobuf:"varint,5,opt,name=admin,proto3" json:"admin,omitempty"`
+	// Optional page-record context hint of the feedback's chat turn. Same
+	// semantics as AIChatRequest.context: a hint, never identity or
+	// authorization (ADR-0001). Used only to attribute the record's scope.
+	Context       *AIChatContext `protobuf:"bytes,6,opt,name=context,proto3" json:"context,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1906,6 +1916,20 @@ func (x *AIFeedbackRequest) GetUserId() int64 {
 		return x.UserId
 	}
 	return 0
+}
+
+func (x *AIFeedbackRequest) GetAdmin() bool {
+	if x != nil {
+		return x.Admin
+	}
+	return false
+}
+
+func (x *AIFeedbackRequest) GetContext() *AIChatContext {
+	if x != nil {
+		return x.Context
+	}
+	return nil
 }
 
 type AIChatEvent struct {
@@ -2196,13 +2220,15 @@ const file_mall_ai_v1_ai_proto_rawDesc = "" +
 	"\vnot_helpful\x18\x03 \x01(\x03R\n" +
 	"notHelpful\x122\n" +
 	"\x04days\x18\x04 \x03(\v2\x1e.mall.ai.v1.FeedbackDaySummaryR\x04days\x12M\n" +
-	"\x14not_helpful_comments\x18\x05 \x03(\v2\x1b.mall.ai.v1.FeedbackCommentR\x12notHelpfulComments\"}\n" +
+	"\x14not_helpful_comments\x18\x05 \x03(\v2\x1b.mall.ai.v1.FeedbackCommentR\x12notHelpfulComments\"\xc8\x01\n" +
 	"\x11AIFeedbackRequest\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
 	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\xa5\x02\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\x12\x14\n" +
+	"\x05admin\x18\x05 \x01(\bR\x05admin\x123\n" +
+	"\acontext\x18\x06 \x01(\v2\x19.mall.ai.v1.AIChatContextR\acontext\"\xa5\x02\n" +
 	"\vAIChatEvent\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\tR\x05delta\x12\x12\n" +
@@ -2286,43 +2312,44 @@ var file_mall_ai_v1_ai_proto_depIdxs = []int32{
 	22, // 4: mall.ai.v1.ResumeCampaignDraftRequest.rule:type_name -> mall.ai.v1.AIPromotionRuleDraft
 	23, // 5: mall.ai.v1.FeedbackSummaryReply.days:type_name -> mall.ai.v1.FeedbackDaySummary
 	24, // 6: mall.ai.v1.FeedbackSummaryReply.not_helpful_comments:type_name -> mall.ai.v1.FeedbackComment
-	2,  // 7: mall.ai.v1.AIService.Chat:input_type -> mall.ai.v1.AIChatRequest
-	26, // 8: mall.ai.v1.AIService.SubmitFeedback:input_type -> mall.ai.v1.AIFeedbackRequest
-	3,  // 9: mall.ai.v1.AIService.FeedbackSummary:input_type -> mall.ai.v1.FeedbackSummaryRequest
-	4,  // 10: mall.ai.v1.AIService.SearchKnowledge:input_type -> mall.ai.v1.KnowledgeSearchRequest
-	7,  // 11: mall.ai.v1.AIService.GetCartDraft:input_type -> mall.ai.v1.GetCartDraftRequest
-	9,  // 12: mall.ai.v1.AIService.CompleteCartDraft:input_type -> mall.ai.v1.CompleteCartDraftRequest
-	11, // 13: mall.ai.v1.AIService.GetPreferences:input_type -> mall.ai.v1.GetAIPreferencesRequest
-	12, // 14: mall.ai.v1.AIService.SetPreferences:input_type -> mall.ai.v1.SetAIPreferencesRequest
-	13, // 15: mall.ai.v1.AIService.ClearPreferences:input_type -> mall.ai.v1.ClearAIPreferencesRequest
-	14, // 16: mall.ai.v1.AIService.OpsBrief:input_type -> mall.ai.v1.OpsBriefRequest
-	0,  // 17: mall.ai.v1.AIService.LatestOpsBrief:input_type -> mall.ai.v1.Empty
-	15, // 18: mall.ai.v1.AIService.OpsFeedback:input_type -> mall.ai.v1.OpsFeedbackRequest
-	17, // 19: mall.ai.v1.AIService.StartCampaignDraft:input_type -> mall.ai.v1.StartCampaignDraftRequest
-	20, // 20: mall.ai.v1.AIService.CheckCampaignDraft:input_type -> mall.ai.v1.ResumeCampaignDraftRequest
-	20, // 21: mall.ai.v1.AIService.ResumeCampaignDraft:input_type -> mall.ai.v1.ResumeCampaignDraftRequest
-	19, // 22: mall.ai.v1.AIService.AbortCampaignDraft:input_type -> mall.ai.v1.AbortCampaignDraftRequest
-	27, // 23: mall.ai.v1.AIService.Chat:output_type -> mall.ai.v1.AIChatEvent
-	0,  // 24: mall.ai.v1.AIService.SubmitFeedback:output_type -> mall.ai.v1.Empty
-	25, // 25: mall.ai.v1.AIService.FeedbackSummary:output_type -> mall.ai.v1.FeedbackSummaryReply
-	6,  // 26: mall.ai.v1.AIService.SearchKnowledge:output_type -> mall.ai.v1.KnowledgeSearchReply
-	8,  // 27: mall.ai.v1.AIService.GetCartDraft:output_type -> mall.ai.v1.CartDraftReply
-	0,  // 28: mall.ai.v1.AIService.CompleteCartDraft:output_type -> mall.ai.v1.Empty
-	10, // 29: mall.ai.v1.AIService.GetPreferences:output_type -> mall.ai.v1.AIPreferences
-	10, // 30: mall.ai.v1.AIService.SetPreferences:output_type -> mall.ai.v1.AIPreferences
-	0,  // 31: mall.ai.v1.AIService.ClearPreferences:output_type -> mall.ai.v1.Empty
-	16, // 32: mall.ai.v1.AIService.OpsBrief:output_type -> mall.ai.v1.OpsBriefReply
-	16, // 33: mall.ai.v1.AIService.LatestOpsBrief:output_type -> mall.ai.v1.OpsBriefReply
-	0,  // 34: mall.ai.v1.AIService.OpsFeedback:output_type -> mall.ai.v1.Empty
-	18, // 35: mall.ai.v1.AIService.StartCampaignDraft:output_type -> mall.ai.v1.CampaignDraftReply
-	0,  // 36: mall.ai.v1.AIService.CheckCampaignDraft:output_type -> mall.ai.v1.Empty
-	0,  // 37: mall.ai.v1.AIService.ResumeCampaignDraft:output_type -> mall.ai.v1.Empty
-	0,  // 38: mall.ai.v1.AIService.AbortCampaignDraft:output_type -> mall.ai.v1.Empty
-	23, // [23:39] is the sub-list for method output_type
-	7,  // [7:23] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	1,  // 7: mall.ai.v1.AIFeedbackRequest.context:type_name -> mall.ai.v1.AIChatContext
+	2,  // 8: mall.ai.v1.AIService.Chat:input_type -> mall.ai.v1.AIChatRequest
+	26, // 9: mall.ai.v1.AIService.SubmitFeedback:input_type -> mall.ai.v1.AIFeedbackRequest
+	3,  // 10: mall.ai.v1.AIService.FeedbackSummary:input_type -> mall.ai.v1.FeedbackSummaryRequest
+	4,  // 11: mall.ai.v1.AIService.SearchKnowledge:input_type -> mall.ai.v1.KnowledgeSearchRequest
+	7,  // 12: mall.ai.v1.AIService.GetCartDraft:input_type -> mall.ai.v1.GetCartDraftRequest
+	9,  // 13: mall.ai.v1.AIService.CompleteCartDraft:input_type -> mall.ai.v1.CompleteCartDraftRequest
+	11, // 14: mall.ai.v1.AIService.GetPreferences:input_type -> mall.ai.v1.GetAIPreferencesRequest
+	12, // 15: mall.ai.v1.AIService.SetPreferences:input_type -> mall.ai.v1.SetAIPreferencesRequest
+	13, // 16: mall.ai.v1.AIService.ClearPreferences:input_type -> mall.ai.v1.ClearAIPreferencesRequest
+	14, // 17: mall.ai.v1.AIService.OpsBrief:input_type -> mall.ai.v1.OpsBriefRequest
+	0,  // 18: mall.ai.v1.AIService.LatestOpsBrief:input_type -> mall.ai.v1.Empty
+	15, // 19: mall.ai.v1.AIService.OpsFeedback:input_type -> mall.ai.v1.OpsFeedbackRequest
+	17, // 20: mall.ai.v1.AIService.StartCampaignDraft:input_type -> mall.ai.v1.StartCampaignDraftRequest
+	20, // 21: mall.ai.v1.AIService.CheckCampaignDraft:input_type -> mall.ai.v1.ResumeCampaignDraftRequest
+	20, // 22: mall.ai.v1.AIService.ResumeCampaignDraft:input_type -> mall.ai.v1.ResumeCampaignDraftRequest
+	19, // 23: mall.ai.v1.AIService.AbortCampaignDraft:input_type -> mall.ai.v1.AbortCampaignDraftRequest
+	27, // 24: mall.ai.v1.AIService.Chat:output_type -> mall.ai.v1.AIChatEvent
+	0,  // 25: mall.ai.v1.AIService.SubmitFeedback:output_type -> mall.ai.v1.Empty
+	25, // 26: mall.ai.v1.AIService.FeedbackSummary:output_type -> mall.ai.v1.FeedbackSummaryReply
+	6,  // 27: mall.ai.v1.AIService.SearchKnowledge:output_type -> mall.ai.v1.KnowledgeSearchReply
+	8,  // 28: mall.ai.v1.AIService.GetCartDraft:output_type -> mall.ai.v1.CartDraftReply
+	0,  // 29: mall.ai.v1.AIService.CompleteCartDraft:output_type -> mall.ai.v1.Empty
+	10, // 30: mall.ai.v1.AIService.GetPreferences:output_type -> mall.ai.v1.AIPreferences
+	10, // 31: mall.ai.v1.AIService.SetPreferences:output_type -> mall.ai.v1.AIPreferences
+	0,  // 32: mall.ai.v1.AIService.ClearPreferences:output_type -> mall.ai.v1.Empty
+	16, // 33: mall.ai.v1.AIService.OpsBrief:output_type -> mall.ai.v1.OpsBriefReply
+	16, // 34: mall.ai.v1.AIService.LatestOpsBrief:output_type -> mall.ai.v1.OpsBriefReply
+	0,  // 35: mall.ai.v1.AIService.OpsFeedback:output_type -> mall.ai.v1.Empty
+	18, // 36: mall.ai.v1.AIService.StartCampaignDraft:output_type -> mall.ai.v1.CampaignDraftReply
+	0,  // 37: mall.ai.v1.AIService.CheckCampaignDraft:output_type -> mall.ai.v1.Empty
+	0,  // 38: mall.ai.v1.AIService.ResumeCampaignDraft:output_type -> mall.ai.v1.Empty
+	0,  // 39: mall.ai.v1.AIService.AbortCampaignDraft:output_type -> mall.ai.v1.Empty
+	24, // [24:40] is the sub-list for method output_type
+	8,  // [8:24] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_mall_ai_v1_ai_proto_init() }

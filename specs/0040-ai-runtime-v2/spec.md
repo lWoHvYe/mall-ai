@@ -1,10 +1,12 @@
 ---
 id: SPEC-0040
 title: AI Runtime v2 阶段 1：Eino 运行时升级与运行时契约基线
-status: draft
-version: 0.1.0
+status: approved
+version: 1.0.0
 updated_at: 2027-01-01
 owner: lead
+approved_by: human
+approved_at: 2027-01-01
 change_id: AI-RUNTIME-V2-01
 domain: ai
 supersedes: []
@@ -16,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0040-ai-runtime-v2`
 **Created**: 2027-01-01
-**Status**: Draft（待 clarify/plan/tasks/approval）
+**Status**: Approved 1.0.0（human 2027-01-01 批准；实现/验证/Release 待完成）
 **Input**: 已批准的 AI Runtime v2 设计提案（rev 0.5）、AI-2A 试点方案 §4/§8/§9.4、以及 human 2027-01-01 对提案 §12 决定 1–6 的逐项裁决（记录于 mall-governance `pilots/ai-2a/ai-2a-pilot-plan.md` §10.12）。本 change 为 `AI-RUNTIME-V2-01` / SPEC-0040（阶段 1）；RAG 管线按 §12-5 裁决纳入 v2 但排期为独立阶段 6，不在本阶段实现。
 
 ## Change delta

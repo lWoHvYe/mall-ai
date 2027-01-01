@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | Proposed（2027-01-01；待 human 批准，提案 §12-1 已批准） |
+| Status | Accepted（human 2027-01-01 批准；实现/落地按 SPEC-0040 tasks） |
 | Change ID | `AI-RUNTIME-V2-01`（SPEC-0040） |
 | Date | 2027-01-01 |
 | Deciders | human（最终批准）；lead（作者/Orchestrator） |

@@ -31,8 +31,8 @@ adr: []
 | ADDED | SPEC-0006（新条款族 `AI-GD-01..0n`，Release 合并） | 三类护栏 AC：输入侧回灌文本注入检测与中和、输出侧 PII/价格承诺/完成承诺拦截、动作前置确定性策略 gate；全部为**服务端确定性规则**（不引入模型自审循环） | **merged（2027-01-01，`AI-GD-01..06` 入 SPEC-0006 §4.2）** |
 | MODIFIED | SPEC-0040 能力矩阵 | 新增"middleware/Handlers 扩展"行（v0.8→v0.9 破坏面 #1 的正向使用）+ WrapModel 工具列表 checkpoint 继承面（破坏面 #2）**复验定稿**；结论口径按 ADR-0003 | **merged（矩阵两行落位 SPEC-0040 v1.x，含真 checkpoint/resume 用例锚定）** |
 | MODIFIED | runtime 实现面（非 canonical） | `toolAwareModel` 自研 `model.ToolCallingChatModel` 包装层迁入框架 `WrapModel` handler（行为等价，conformance/golden 为回归网）；边界纪律不变：Eino 类型不出 `internal/ai/runtime`，策略配置经中性词汇入 | **merged（生产装配哨兵+parity+双 digest 复验）** |
-| CLOSED | docs/open-work.md F1 | `tool_result.summary` 工具面信任边界补规则/断言（并入输出侧拦截与动作前置框架），义务前移完成 | pending |
-| UNCHANGED | C-A/C-B 契约、事件词表（`AI-ST-*`）、scope 键族（`AI-SS-*`）、turn/action 语义、写边界 draft→confirm→RPC、Redis 键 | 输出内容过滤发生在事件产生前（同源），不改事件形状与终态语义；新增字段/事件类型为零 | pending |
+| CLOSED | docs/open-work.md F1 | `tool_result.summary` 工具面信任边界补规则/断言（并入输出侧拦截与动作前置框架），义务前移完成 | merged 2027-01-01 in Release `AI-GUARDRAILS-01-R1`（见文末 Release record） |
+| UNCHANGED | C-A/C-B 契约、事件词表（`AI-ST-*`）、scope 键族（`AI-SS-*`）、turn/action 语义、写边界 draft→confirm→RPC、Redis 键 | 输出内容过滤发生在事件产生前（同源），不改事件形状与终态语义；新增字段/事件类型为零 | merged 2027-01-01 in Release `AI-GUARDRAILS-01-R1`（见文末 Release record） |
 
 ## Clarify decisions（2027-01-01，human ask-question 逐项裁决，不捆绑）
 

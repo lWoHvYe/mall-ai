@@ -6,8 +6,8 @@
 
 ## Phase 1: Setup & Gates & Red Seams
 
-- [ ] T001 [mall-ai] 起点核对与环境：`git fetch` 校验 HEAD ⊇ 声明起点 `origin/main@e5a9dc4`；redis 探测 16379→6380 记 START.md；`go list -m golang.org/x/text` 确认 v0.44.0 在图（R-3 论据快照存证）。
-- [ ] T002 [mall-ai] RED seam 集（只经现有可编译 seam，红而非编译失败；`internal/ai/runtime/guardrails_test.go` + `internal/services/ai/guardrails_flow_test.go`）：
+- [x] T001 [mall-ai] 起点核对与环境：`git fetch` 校验 HEAD ⊇ 声明起点 `origin/main@e5a9dc4`；redis 探测 16379→6380 记 START.md；`go list -m golang.org/x/text` 确认 v0.44.0 在图（R-3 论据快照存证）。
+- [x] T002 [mall-ai] RED seam 集（只经现有可编译 seam，红而非编译失败；`internal/ai/runtime/guardrails_test.go` + `internal/services/ai/guardrails_flow_test.go`）：
   - 规则行为表驱动：`TestGuardrailRulesOutcomes`（GD-IN 注入族×全角/零宽/大小写变体、GD-OUT-PII 四形态经运行链接出、GD-OUT-PRICE 数据一致性、GD-OUT-COMMIT、GD-AX、GD-SM 经行为 seam 穷举——**纯函数级全分支单测随 T006 实现补齐**（PRE-REVIEW MJ-1 措辞定稿）；
   - `TestInputGuardIdempotent`：二次扫不叠框、用户本人消息不框、工具/上下文源均覆盖（单点断言：WrapToolCall 路径零检测码）；
   - `TestOutputGuardTailWindow`：48-rune 边界、EOF 冲刷、**error 路径先冲刷再传播**（终态语义不变）、检测器 panic/err→fail-open+告警断言；
@@ -17,7 +17,7 @@
   - 等价基线快照：`TestEquivalenceBaselineSnapshot`（runtime：content/toolloop/cumulative+多Index归并+error 传递+conformance testdata 全量 digest）+ `TestGuardGoldenBaseline`（services：golden 9 例内容 digest）双档存 `.tmp`（MJ-3 扩容定稿）；
   - `AI_GUARDRAILS_ENABLED` 默认 true 哨兵（config 测试，现形可编译：反射/默认值断言）。
 ：独立上下文只读审 spec(v0.2.0)/plan/research/data-model/eval-corpus/quickstart/两清单+红态；guardrails-review 由 reviewer 勾；报告 `.tmp/.../PRE-REVIEW.md`；BL 清零方可继续。
-- [ ] T004 [human] 批准 SPEC-0044（v≥0.2.0→approved 1.0.0）；specs/README 行 draft→approved。
+- [x] T004 [human] 批准 SPEC-0044（v≥0.2.0→approved 1.0.0）；specs/README 行 draft→approved。
 
 - [x] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：两轮完成（pr0044c 首轮 APPROVE WITH COMMENTS：0 BL、MJ-1/2/3+MN-1/2/3；处置批 f8344c4；rv0044b 复核确认三 MJ 实质闭环并留三注——golden 时钟字段根因归一 b1023e30cea87bcd、证据 (parent,commit,tree) 三元绑定、MN-2 指认补全，注于 a0e8e0e 全关）。过程记录：pr0044/44b/rv0044 三次 429 中断如实存档。**✅ 门通过**
 - [x] T004 [human] 批准 SPEC-0044 → **approved 1.0.0**（2027-01-01 ask-question；README 行已登记）。**Phase 2+ 解锁**

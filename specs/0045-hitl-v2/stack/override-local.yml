@@ -39,6 +39,9 @@ services:
   # 评测窗口内限流放开（默认 20/10m 会把 30 turn 的 eval 尾段打成 429 假象；
   # 仅本机评测栈口径，非产品默认变更）
   ai:
+    ports: !override
+      - "9011:9011"
+      - "9111:9111"
     environment:
       AI_RATE_LIMIT: "500"
       AI_RATE_WINDOW: 10m

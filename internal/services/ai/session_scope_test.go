@@ -305,6 +305,36 @@ func TestUsageDayAttribution(t *testing.T) {
 	}
 }
 
+// TestSidecarWrittenOnChat (Q6=B, T007b): a Chat turn must write the by-sid
+// sidecar mapping (uid, sid) -> the window's scope tuple, so feedback can
+// reverse-resolve scope without new request fields. RED now: no sidecar key.
+func TestSidecarWrittenOnChat(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := int64(886001 + time.Now().Nanosecond()%1000)
+	delUserScope(t, client, uid)
+	t.Cleanup(func() {
+		delUserScope(t, client, uid)
+		for _, k := range mustKeys(client, fmt.Sprintf("ai:sess:v2:{%d}:by-sid:*", uid)) {
+			_ = client.Del(context.Background(), k).Err()
+		}
+	})
+
+	sid := fmt.Sprintf("sidecar-%d", uid)
+	chatOnce(t, svc, uid, sid, "侧车测试", false, "", "")
+
+	sidecar := mustKeys(client, fmt.Sprintf("ai:sess:v2:{%d}:by-sid:*", uid))
+	if len(sidecar) == 0 {
+		t.Fatalf("no by-sid sidecar key written for (uid=%d, sid=%s)", uid, sid)
+	}
+	val, err := client.Get(context.Background(), sidecar[0]).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(val, "surface") || !strings.Contains(val, "scope_id") {
+		t.Fatalf("sidecar value missing scope tuple fields: %q", val)
+	}
+}
+
 func mustKeys(client *redis.Client, pattern string) []string {
 	keys, _ := client.Keys(context.Background(), pattern).Result()
 	return keys

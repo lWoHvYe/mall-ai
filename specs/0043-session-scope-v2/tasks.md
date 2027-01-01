@@ -1,7 +1,7 @@
 # Tasks: AI Runtime v2 阶段 3（SPEC-0043 / `AI-SESSION-SCOPE-V2-01`）
 
 **Input**: Design documents from `specs/0043-session-scope-v2/`. **Status**: draft（human 批准 SPEC/ADR-0002 承接注记 + PRE-REVIEW 通过前，`Phase 2+ 实现任务`不得开始；红测试可在批准前编写并保持红态）。
-**Executors**: `[mall-ai]` 本仓工作区会话（单仓路由，无 root 控制面）；`[human]` 裁决/批准/Release；`[reviewer]` 独立双审。
+**Executors**: `[mall-ai]` 本仓工作区会话（mall-ai 主导；Q6=B 含一次 C-A additive 契约动作，gin 无必须跟进；无 root 控制面）；`[human]` 裁决/批准/Release；`[reviewer]` 独立双审。
 **Evidence**: `.tmp/review/AI-SESSION-SCOPE-V2-01/`（不提交；Release 后清理）。验证命令退码不得被管道吞（live §7）。
 
 ## Phase 1: Setup & Gates & Red Seams

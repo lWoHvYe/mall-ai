@@ -2,7 +2,7 @@
 
 **Branch**: `0043-session-scope-v2`（起点 `origin/main@514ae19`） | **Date**: 2027-01-01 | **Spec**: [spec.md](./spec.md)
 
-**Note**: 原生 `/speckit-plan` 产物。设计输入=提案 §4-D3/C7/§6 切换表、clarify Q1–Q5（human 2027-01-01 逐项裁决）、ADR-0002 AI-CSB 承接表、SPEC-0007 §9 #2/#3/#6、constitution v0.1.0（AI-1/2/3/5/7/8）、pilot §10.24。高风险：**首个真破坏性状态悬崖**；PRE-REVIEW 无豁免。单仓路由：无 C-A/C-B 契约变更，不建跨仓 brief。
+**Note**: 原生 `/speckit-plan` 产物。设计输入=提案 §4-D3/C7/§6 切换表、clarify Q1–Q6（human 2027-01-01 逐项裁决；Q6=B+充分利用 Eino 能力）、ADR-0002 AI-CSB 承接表、SPEC-0007 §9 #2/#3/#6、constitution v0.1.0（AI-1/2/3/5/7/8）、pilot §10.24。高风险：**首个真破坏性状态悬崖**；PRE-REVIEW 无豁免。路由（Q6=B 后）：mall-ai 主导 + 一次 C-A additive minor（`AIFeedbackRequest` optional `admin`/`context` → `contracts/ai v1.2.0` 契约工作流；旧调用方 wire 兼容，gin 无必须跟进）；C-B 零触；不建跨仓 brief。
 
 ## Summary
 
@@ -41,7 +41,7 @@
 | AI-2 写边界 | 纯 AI 自身状态键演进；无业务写、无新 RPC |
 | AI-3 身份/作用域 | surface 服务端派生；身份仍只来自 user_id 注入；跨 scope 隔离=本包核心目标 |
 | AI-5 状态与迁移 | 键所有权清单随迁移维护（state-keys.md）；不做长期并行、不伪报兼容；悬崖+回滚对称披露 |
-| AI-6 契约版本 | 不触 C-A/C-B（scope 为内部派生，proto 不变）；README 版本策略行不适用 |
+| AI-6 契约版本 | C-B 零触；C-A 仅 Q6=B 授权的 optional 新增（additive minor，草稿 SHA→human→tag，Q7 先例同构）；scope 本体仍是内部派生，不进对外契约 |
 | AI-7 技术栈 | 零新增依赖；`AI_RUNTIME_NS` 进既有配置面 |
 | AI-8 矩阵/eval | 矩阵补"会话 scope 键族"行（结论口径=本地/真 Redis，非 live）；eval 基线不回退门（SC-005） |
 | I.4 / spec-guide §6 | SPEC-0043 为 change packet；scope 条款合并回 SPEC-0007 canonical（§8 行 2 处置），feature spec 不作第二权威 |
@@ -54,7 +54,7 @@
 
 **A. 设计/门（本包）**
 - A1 spec+clarify ✅（v0.2.0，Q1–Q5 折叠）→ A2 plan（本文）+ research + data-model + state-keys 清单 + quickstart → checklist（requirements 自评 + reviewer-owned `scope-review.md` 原样送审不代勾）→ tasks → analyze → **A3 PRE-REVIEW（独立上下文，硬门，无豁免）** → A4 human 批准 SPEC/ADR 面。
-- 交付物无跨仓 brief（单仓路由）；SPEC-0007 canonical 回写、ADR-0002 注记、pilot §10.24 出口记录 = Release 期 root/human 位。
+- 交付物不建跨仓 brief（Q6=B 字段 optional、BFF 填充属可选后续；契约动作以 BINDING/草稿 SHA 登记承接）；SPEC-0007 canonical 回写、ADR-0002 注记、pilot §10.24 出口记录 = Release 期 root/human 位。
 
 **B. 实现切片（批准后，本仓工作区连续驻留）**
 - session.go：scope 结构体（surface 枚举校验、context 归一化、runtime_ns 注入）→ 窗口键/索引键 → Load/Append 走 scope → LRU Lua（ZADD/ZREMRANGEBYRANK+DEL 原子）→ 旧键零引用。

@@ -33,3 +33,15 @@ func TestNeutralSchemaConversionRoundTrip(t *testing.T) {
 		t.Fatalf("neutral usage = %+v", back.ResponseMeta)
 	}
 }
+
+func TestToolCallIDConversionRoundTrip(t *testing.T) {
+	in := []*contract.Message{contract.ToolMessage("legacy-result", "call-42", contract.WithToolName("list_my_orders"))}
+	schemaMsgs := toSchemaMessages(in)
+	if len(schemaMsgs) != 1 || schemaMsgs[0].ToolCallID != "call-42" || schemaMsgs[0].ToolName != "list_my_orders" {
+		t.Fatalf("schema tool message = %+v", schemaMsgs)
+	}
+	back := fromSchemaMessage(schemaMsgs[0])
+	if back == nil || back.ToolCallID != "call-42" || back.ToolName != "list_my_orders" || back.Content != "legacy-result" {
+		t.Fatalf("neutral tool message = %+v", back)
+	}
+}

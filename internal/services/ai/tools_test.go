@@ -69,7 +69,8 @@ func runTool(t *testing.T, base contract.Tool, ctx context.Context, args string)
 	if base == nil {
 		t.Fatalf("tool is nil")
 	}
-	return base.Invoke(ctx, args)
+	result, err := base.Invoke(ctx, args)
+	return result.Content, err
 }
 
 func TestOrderToolsUseContextUserOnly(t *testing.T) {

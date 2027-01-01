@@ -42,6 +42,7 @@ type Message struct {
 	Role         Role
 	Content      string
 	ToolCalls    []ToolCall
+	ToolCallID   string
 	ToolName     string
 	ResponseMeta *ResponseMeta
 }
@@ -65,7 +66,7 @@ func AssistantMessage(content string, toolCalls []ToolCall) *Message {
 }
 
 func ToolMessage(content, toolCallID string, opts ...MessageOption) *Message {
-	m := &Message{Role: RoleTool, Content: content}
+	m := &Message{Role: RoleTool, Content: content, ToolCallID: toolCallID}
 	for _, opt := range opts {
 		opt(m)
 	}

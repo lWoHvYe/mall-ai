@@ -20,7 +20,7 @@ func TestMessageConstructorsAndStream(t *testing.T) {
 		t.Fatalf("assistant message = %+v", a)
 	}
 	tm := ToolMessage("result", "id-1", WithToolName("draft_cart"))
-	if tm.Role != RoleTool || tm.Content != "result" || tm.ToolName != "draft_cart" {
+	if tm.Role != RoleTool || tm.Content != "result" || tm.ToolCallID != "id-1" || tm.ToolName != "draft_cart" {
 		t.Fatalf("tool message = %+v", tm)
 	}
 	stream := StreamFromSlice([]*Message{u, a})

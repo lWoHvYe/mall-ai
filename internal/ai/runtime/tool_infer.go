@@ -2,6 +2,9 @@ package runtime
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -18,8 +21,41 @@ type inferredTool struct {
 
 func (t *inferredTool) Name() string { return t.name }
 
-func (t *inferredTool) Invoke(ctx context.Context, argumentsJSON string) (string, error) {
-	return t.inner.InvokableRun(ctx, argumentsJSON)
+// Spec exposes the inferred tool descriptor through neutral types. The Eino
+// parameter schema is converted to a JSON schema only at this boundary.
+func (t *inferredTool) Spec(ctx context.Context) (contract.ToolSpec, error) {
+	info, err := t.inner.Info(ctx)
+	if err != nil {
+		return contract.ToolSpec{}, err
+	}
+	spec := contract.ToolSpec{Name: info.Name, Description: info.Desc, Metadata: info.Extra}
+	if info.ParamsOneOf != nil {
+		js, err := info.ParamsOneOf.ToJSONSchema()
+		if err != nil {
+			return contract.ToolSpec{}, fmt.Errorf("tool %q parameters schema: %w", t.name, err)
+		}
+		raw, err := json.Marshal(js)
+		if err != nil {
+			return contract.ToolSpec{}, fmt.Errorf("tool %q parameters schema JSON: %w", t.name, err)
+		}
+		spec.ParametersSchema = json.RawMessage(raw)
+	}
+	return spec, nil
+}
+
+func (t *inferredTool) Invoke(ctx context.Context, argumentsJSON string) (contract.ToolResult, error) {
+	raw, err := t.inner.InvokableRun(ctx, argumentsJSON)
+	if err != nil {
+		class := contract.ToolErrorInternal
+		switch {
+		case errors.Is(err, context.DeadlineExceeded):
+			class = contract.ToolErrorTimeout
+		case errors.Is(err, context.Canceled):
+			class = contract.ToolErrorCanceled
+		}
+		return contract.ToolResult{ErrorClass: class}, err
+	}
+	return contract.ToolResult{Content: raw}, nil
 }
 
 func (t *inferredTool) einoTool() tool.BaseTool { return t.inner }

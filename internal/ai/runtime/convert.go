@@ -16,7 +16,10 @@ func toSchemaMessages(in []*contract.Message) []*schema.Message {
 		if m == nil {
 			continue
 		}
-		sm := &schema.Message{Role: schema.RoleType(m.Role), Content: m.Content, ToolName: m.ToolName}
+		sm := &schema.Message{
+			Role: schema.RoleType(m.Role), Content: m.Content,
+			ToolCallID: m.ToolCallID, ToolName: m.ToolName,
+		}
 		if len(m.ToolCalls) > 0 {
 			sm.ToolCalls = make([]schema.ToolCall, 0, len(m.ToolCalls))
 			for _, tc := range m.ToolCalls {
@@ -45,7 +48,10 @@ func fromSchemaMessage(m *schema.Message) *contract.Message {
 	if m == nil {
 		return nil
 	}
-	out := &contract.Message{Role: contract.Role(m.Role), Content: m.Content, ToolName: m.ToolName}
+	out := &contract.Message{
+		Role: contract.Role(m.Role), Content: m.Content,
+		ToolCallID: m.ToolCallID, ToolName: m.ToolName,
+	}
 	if len(m.ToolCalls) > 0 {
 		out.ToolCalls = make([]contract.ToolCall, 0, len(m.ToolCalls))
 		for _, tc := range m.ToolCalls {

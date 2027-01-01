@@ -154,3 +154,9 @@ description: "Task list for SPEC-0040 / AI-RUNTIME-V2-01 implementation"
 3. Move Eino behind runtime boundary (US2), verify import guard and service signatures.
 4. Add scenario mock/conformance/matrix (US3) and complete governance deliverables (US4).
 5. Finish with full verification, rollback evidence, independent review, human merge/Release; record actual evidence level and limitations honestly (fixture C waived, live A known limitation, RAG stage 6).
+
+## Phase 8: Convergence
+
+- [x] T038 [US2] Implement the neutral tool vocabulary required by FR-003/T003: `ToolSpec` (`Name`, `Description`, `ParametersSchema`, metadata), `ToolResult` (`Content`, error classification, metadata), expose the Eino-inferred schema through the runtime tool adapter, preserve `ToolCallID` in `contract.Message` and the Eino round-trip, and add contract/runtime tests (partial).
+- [x] T039 [US2] Complete the remaining neutral vocabulary per FR-003/T003: `ModelPolicy` with streaming/pricing/usage fields, a `contract.SearchKnowledge` neutral function signature plus `KnowledgeSearcher`/result types and a service adapter that preserves `SearchKnowledge` behavior, with tests (partial).
+- [ ] T040 [US4] Resolve the high-risk pre-implementation review gate gap: obtain a recorded human waiver or commission an independent retrospective design review of SPEC/ADR/plan/tasks and record it explicitly as retrospective (never claim pre-implementation review); record the decision in `.tmp/review/AI-RUNTIME-V2-01/` and the human gate (partial).

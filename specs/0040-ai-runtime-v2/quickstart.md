@@ -57,7 +57,7 @@ go list -m github.com/cloudwego/eino github.com/cloudwego/eino-ext/components/mo
 # 期望：eino v0.9.24；eino-ext 版本按 plan/research 记录
 ```
 
-按能力矩阵 v0（`specs/0040-ai-runtime-v2/matrix.md` 或最终约定路径）核对：
+按能力矩阵 v0（`specs/0040-ai-runtime-v2/matrix.md`）核对：
 - `schema.Message` 与 `AgenticMessage` 两路径分行；
 - v0.8 callback→Middleware / `AgentMiddleware` deprecated；
 - v0.9 `WrapModel` 工具列表 checkpoint/resume 行为；

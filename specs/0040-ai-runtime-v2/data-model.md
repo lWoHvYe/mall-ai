@@ -25,6 +25,7 @@
 | `DraftJSON` | string | Unchanged; `action_id/action_type` existing semantics |
 | `AttributionJSON` | string | Unchanged owner-scoped attribution semantics |
 | `TurnID` | string | Unchanged turn identity; same value on all events of a turn |
+| `ActionID` / `ActionType` | string | Existing turn-scoped action fields on draft events; unchanged semantics |
 
 Stage 1 is not the SSE protocol v2 change; wire serialization and external event behavior must remain identical.
 

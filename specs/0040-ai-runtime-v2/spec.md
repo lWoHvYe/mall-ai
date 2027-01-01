@@ -93,7 +93,7 @@ adr: []
 
 ### User Story 3 - 升级可回归：场景 mock、conformance 与矩阵 (Priority: P1)
 
-按 2027-01-01 clarify 选择 C：阶段 1 不录制升级前 fixture；通过无网络 YAML 场景 mock、conformance CI、既有测试/Release AC 回归与能力矩阵 v0 提供可重复验证证据；真模型 fixture/live 证据列为 known limitation。
+按 2027-01-01 clarify 选择 C：阶段 1 不录制升级前 fixture；通过无网络 YAML 场景 mock、conformance CI、既有测试/Release AC 回归与能力矩阵 v0（`specs/0040-ai-runtime-v2/matrix.md`）提供可重复验证证据；真模型 fixture/live 证据列为 known limitation。
 
 **Why this priority**: 没有可重复的验证证据，升级只是换版本号；这些基建直接决定阶段 2–6 能否可信演进。
 

@@ -122,13 +122,13 @@ cmd/ai, cmd/ai-eval, cmd/ai-pref-eval, cmd/ai-rag-eval  # wiring only; no Eino i
    - Prepare ADR-0001 (redo authorization), ADR-0002 (SPEC-0039/ADR-0056 supersede per §7a), ADR-0003 (Phase 10 evidence gate) in mall-ai `docs/adr/`; update SPEC-0007 §4.1/§9, specs README/canonical inventory, gin SPEC-0039/ADR-0056/index/roadmap/open-work pointers as independent cross-repo changes; classify known gaps and write `docs/open-work.md` snapshot (inherited: SPEC-0009 #1/#2/#3, SPEC-0007 #4, SPEC-0006 #1/#3; others deferred per clarify A).
    - Record `ai-runtime` canonical v0 = SPEC-0040 (pending human spec approval), with mapping draft in research/data-model/contracts.
    - Human approval of SPEC/ADR; do not implement code before approval.
-2. **Runtime boundary & Eino upgrade**
+2. **Runtime boundary & Eino upgrade** (task execution order: contract/skeleton T003–T007 → Eino bump/fix T011–T013 → boundary extraction T018–T020 → complete regression T008–T010/T014–T015)
    - Create `internal/ai/runtime/contract` neutral vocabulary v0; create runtime adapters; move all Eino/ADK imports from `internal/services/ai` and commands into runtime; replace service/test signatures with neutral types; keep external behavior and wire formats unchanged.
    - Bump `eino` to v0.9.24 (and required compatible deps); fix known golden-turn `unknown tool` breakage and any v0.8/v0.9 API/behavior changes; adapt checkpoint/stream/tool semantics without changing external contract.
    - Add architecture/import guard test enforcing Eino imports confined to `internal/ai/runtime/**`.
 3. **Verification infrastructure**
    - Harness-only YAML scenario mock engine under `internal/ai/runtime/scenario` (or test-only package), not wired to default production `AI_PROVIDER=mock`; support listed model output shapes; add conformance tests (no network).
-   - Add capability matrix v0 (`specs/0040-ai-runtime-v2/matrix.md` or `docs/ai-runtime/matrix.md` per final layout; must be referenced by spec) with capability×message path rows, evidence status, last live date/owner/cadence, and v0.8/v0.9 breaking surface list.
+   - Add capability matrix v0 (`specs/0040-ai-runtime-v2/matrix.md`; must be referenced by spec) with capability×message path rows, evidence status, last live date/owner/cadence, and v0.8/v0.9 breaking surface list.
    - Add/retain real seam tests (Redis HITL/turn/preferences/RAG follower/usage, gRPC start/stream), test race and targeted failure injection; no fixture replay claims.
 4. **Switching, rollback, and closeout**
    - Implement/verify state handling from clarify A: drain-then-atomic deploy; HITL checkpoint incompatible format fail-closed; session history compatible or one-time invalidation disclosed; actions/drafts/usage/preferences/feedback/keys unchanged; RAG alias/pointer unchanged; rollback whole version + disclose unreadable new state; record Release/rollback plan.

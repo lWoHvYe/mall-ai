@@ -7,13 +7,13 @@
 
 | Capability | Canonical spec | Status / Version | Owner | 备注（迁入时） |
 |---|---|---|---|---|
-| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | approved v1.2.0 (updated 2026-12-31) | lead | 已合入 SPEC-0032 turn-scoped action/Start 绑定、SPEC-0038 `draft_cart` 5 秒预算与失败关闭（AI-DCT-01..04） |
-| ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | approved v1.2.1 (updated 2027-01-01) | lead | 已合入 SPEC-0032、SPEC-0035；2027-01-01 §7a governance delta（§4.1 pending 行移除/AC-AIC-18/20 恢复 current；session-reuse residual 入 §9）；live/UAT 仍 known limitation |
+| ai-tools-hitl | [SPEC-0006](0006-ai-tools-hitl/spec.md) | approved v1.2.1 (updated 2027-01-01) | lead | 已合入 SPEC-0032 turn-scoped action/Start 绑定、SPEC-0038 `draft_cart` 5 秒预算与失败关闭（AI-DCT-01..04）；2027-01-01 阶段 1 继承 gaps #1/#3 关闭（Release `AI-RUNTIME-V2-01-R1`） |
+| ai-chat | [SPEC-0007](0007-ai-chat/spec.md) | approved v1.2.2 (updated 2027-01-01) | lead | 已合入 SPEC-0032、SPEC-0035；2027-01-01 §7a governance delta；阶段 1 继承 gap #4 关闭（Release `AI-RUNTIME-V2-01-R1`）；live/UAT 仍 known limitation |
 | ai-rag | [SPEC-0008](0008-ai-rag/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
-| ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
+| ai-provider | [SPEC-0009](0009-ai-provider/spec.md) | approved v1.0.1 (updated 2027-01-01) | lead | 独立 capability；阶段 1 继承 gaps #1/#2/#3 关闭（Release `AI-RUNTIME-V2-01-R1`） |
 | ai-ops-brief | [SPEC-0010](0010-ai-ops-brief/spec.md) | approved v1.1.0 (updated 2026-12-29) | lead | 已合入 SPEC-0034（ai-ops-brief anomaly explanations，0034 正文按方案留 gin 仓为 change packet 历史） |
 | ai-knowledge | [SPEC-0011](0011-ai-knowledge/spec.md) | approved v1.0.0 (updated 2026-12-03) | lead | 独立 capability |
-| ai-runtime | [SPEC-0040](0040-ai-runtime-v2/spec.md) | canonical v0 / approved v1.0.0（阶段 1 实现中；Release 待 human） | lead | 新 capability：runtime 单一边界 + 中性契约词汇表 v0 + 验证基建；与 SPEC-0006/0007/0009 的条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts；由 human 2027-01-01 批准 `ai-runtime` canonical v0 与 SPEC-0040 |
+| ai-runtime | [SPEC-0040](0040-ai-runtime-v2/spec.md) | canonical v0 / released 1.0.0 (updated 2027-01-01; Release `AI-RUNTIME-V2-01-R1`) | lead | 新 capability：runtime 单一边界 + 中性契约词汇表 v0 + 验证基建；与 SPEC-0006/0007/0009 的条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts；由 human 2027-01-01 批准并 Release |
 
 ## Change packets（历史，不是 canonical）
 
@@ -27,7 +27,7 @@
 - **SPEC-0021/0022（gateway/admin BFF）、SPEC-0035（gateway 上下文契约）、SPEC-0037（payment）**：按试点方案 §5 留 `gin-kratos-gorm` 仓 `specs/`。其中 SPEC-0035 同时是 SPEC-0007 的部分 change packet；其正文仍在 gin，本仓 SPEC-0007 已合并相应条款。
 - **SPEC-0034（ai-ops-brief change packet）**：正文按方案留 gin；本仓仅留 SPEC-0010 canonical 与指针占位（`specs/0034-ai-ops-brief-anomaly-explanations/spec.md` 为指针）。
 - **ADR**：全部历史 ADR 留 gin `docs/adr/`；本仓 `docs/adr/README.md` 回链相关 ADR。
-- **`ai-runtime` canonical**：已建立为 [SPEC-0040](0040-ai-runtime-v2/spec.md)（canonical v0；阶段 1 实现/验证进行中，Release 待 human）；与 SPEC-0006/0007/0009 的双向条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts 与 ADR-0002；不替代尚未迁移的既有行为 AC。
+- **`ai-runtime` canonical**：已建立并 Release 为 [SPEC-0040](0040-ai-runtime-v2/spec.md)（canonical v0 / Release `AI-RUNTIME-V2-01-R1`）；与 SPEC-0006/0007/0009 的双向条款映射/后续 partial supersede 见 SPEC-0040 plan/contracts 与 ADR-0002；不替代尚未迁移的既有行为 AC。
 
 ## 维护约定
 

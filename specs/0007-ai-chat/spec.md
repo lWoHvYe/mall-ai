@@ -2,7 +2,7 @@
 id: SPEC-0007
 title: ai-chat
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.2.1
+version: 1.2.2
 updated_at: 2027-01-01
 owner: lead
 change_id: AI-BACKFILL-01
@@ -189,9 +189,10 @@ adr: [0001, 0020, 0050]
 | 1 | timeout/长度/session TTL/20 边界仍未覆盖；长度与 key 已有测试 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
 | 2 | 偏好加载失败静默忽略是否契约未定 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
 | 3 | usage 日切/全局并发口径未定义 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
-| 4 | 失败隔离无故障注入测试 | lead / 阶段 1 Release（AI-RUNTIME-V2-01；阶段 1 继承） |
 | 5 | 真实模型 live context eval、真实模型手工 UAT、第二客户 live 越权未运行（UAT `AI_PROVIDER=mock`；human 2026-12-30 按当前证据 Release，live 保留为 known limitation）；F3 live eval 断言由 human 接受为 follow-up | lead / follow-up（§12-4 A：live 为 known limitation） |
 | 6 | session-reuse residual：服务端尚未按 context 强制重键 session（SPEC-0039 已停止/由 ADR-0002 supersede；D3 阶段 3 将承接 scope 模型） | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
+
+> **2027-01-01 closure**：原阶段 1 继承 gap #4（失败隔离无故障注入测试）已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为服务层 limiter/usage/session/model/熔断故障注入与 gin BFF AI-unavailable 回归（本地/非 live）。live/UAT 限制仍为 known limitation，不据此宣称已 live 验证。
 
 ## 10. ADR
 

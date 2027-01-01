@@ -18,15 +18,15 @@ adr: []
 
 **Feature Branch**: `0040-ai-runtime-v2`
 **Created**: 2027-01-01
-**Status**: Approved 1.0.0（human 2027-01-01 批准；实现/验证/Release 待完成）
+**Status**: Released 1.0.0（human 2027-01-01 批准并指定 Release；Release `AI-RUNTIME-V2-01-R1`）
 **Input**: 已批准的 AI Runtime v2 设计提案（rev 0.5）、AI-2A 试点方案 §4/§8/§9.4、以及 human 2027-01-01 对提案 §12 决定 1–6 的逐项裁决（记录于 mall-governance `pilots/ai-2a/ai-2a-pilot-plan.md` §10.12）。本 change 为 `AI-RUNTIME-V2-01` / SPEC-0040（阶段 1）；RAG 管线按 §12-5 裁决纳入 v2 但排期为独立阶段 6，不在本阶段实现。
 
 ## Change delta
 
 | operation | canonical reference | 变化 | 结果 |
 |---|---|---|---|
-| ADDED | 新 canonical `ai-runtime`（本 change 起建，v0） | 登记运行时边界与中性契约词汇表：事件类型、消息/历史条目、工具 schema/结果包装、checkpoint 句柄、scope/state 键类型、SearchKnowledge 等对外函数签名；从 SPEC-0007/0009（及 SPEC-0006 相关段）迁出的条款映射须在 clarify/plan 定稿并保留原条款引用，避免第二份长期权威 | pending |
-| MODIFIED | 无既有 AC 行为变更 | 阶段 1 不改对外行为；既有 SPEC-0006..0011/0032/0038 AC 作为回归门保持当前有效；任何外部行为变化须回到阶段 2+ 的独立 change/AC 批准 | pending |
+| ADDED | 新 canonical `ai-runtime`（本 change 起建，v0） | 登记运行时边界与中性契约词汇表：事件类型、消息/历史条目、工具 schema/结果包装、checkpoint 句柄、scope/state 键类型、SearchKnowledge 等对外函数签名；从 SPEC-0007/0009（及 SPEC-0006 相关段）迁出的条款映射须在 clarify/plan 定稿并保留原条款引用，避免第二份长期权威 | merged 2027-01-01 in Release `AI-RUNTIME-V2-01-R1`; `ai-runtime` canonical v0 = SPEC-0040；实现词汇表在 `internal/ai/runtime/contract`（部分字段为后续阶段保留，见 contract 文档） |
+| MODIFIED | 无既有 AC 行为变更 | 阶段 1 不改对外行为；既有 SPEC-0006..0011/0032/0038 AC 作为回归门保持当前有效；任何外部行为变化须回到阶段 2+ 的独立 change/AC 批准 | verified 2027-01-01 in Release `AI-RUNTIME-V2-01-R1`: no external behavior change; existing ACs remain current；本地验证通过，fixture C / live A 限制如实披露 |
 
 > 本阶段不实施阶段 2（SSE v2/真流式）、3（会话 scope）、4（HITL 模型驱动）、5（子 agent 拆分）、6（RAG 管线迁移）；阶段 1 只完成 Eino v0.9.x 升级、runtime 边界与验证基建，为后续阶段建立可回归的基座。
 
@@ -193,3 +193,18 @@ adr: []
 - 真流式/SSE 事件协议 v2/默认 mock 剧本替换（阶段 2）；会话 scope 键切换（阶段 3）；模型驱动 HITL 实现（阶段 4）；入口分发+域子 agent（阶段 5）；RAG 管线迁移实现（按 §12-5 做，阶段 6）。
 - 新的 C-A/C-B 公开版本、生产放量、非 dev live 模型证据门（§12-4 选 A 为 known limitation）。
 - 旧实现兼容层、双路径并行、长期 flag 回退。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-RUNTIME-V2-01-R1` |
+| approved_by | human |
+| approved_at | 2027-01-01 |
+| source | SPEC-0040 / ADR-0001、ADR-0002、ADR-0003；human 2027-01-01 批准 SPEC/ADR 与 Release。Release 批准由 human 在本会话 ask-question 明确作出（批准两仓合入；授权作者记录其 Release 批准；豁免实施前预审并接受 retrospective 设计审查；关闭 6 个继承 known gaps），作者据此记录，不构成自批 |
+| scope | 阶段 1：Eino 升 v0.9.24；`internal/ai/runtime` 单一边界与中性契约词汇表 v0；harness-only YAML 场景 mock、无网络 conformance、能力矩阵 v0；§7a（SPEC-0039/ADR-0056 supersede/adr 册/known gaps 分类/open-work 快照）；不改 C-A/C-B、SSE、proto/schema、Redis 键/TTL、RAG 运行行为；RAG 管线留阶段 6 |
+| merged canonical | mall-ai main merge `d2dbf53`（branch `0040-ai-runtime-v2` @ `6cd9a1b`）；gin main merge `19c82d91`（branch `0040-spec0039-supersede-pointers` @ `2923f03d`）。`specs/README.md` 登记 `ai-runtime` canonical v0 = SPEC-0040；SPEC-0006 v1.2.1、SPEC-0007 v1.2.2、SPEC-0009 v1.0.1 关闭阶段 1 继承 known gaps |
+| verification | 验证代码 HEAD `6cd9a1b`：`make verify` PASS、`make runtime-conformance` PASS、`go test -race ./internal/services/ai ./internal/ai/runtime/...` PASS、真实 Redis Stack 套件 PASS、阶段 1 gap 定向 Redis 测试 PASS（limiter window/fail-closed、usage per-user/global、draft Get/Complete）；真实 gRPC bufconn Chat 流 + SearchKnowledge 测试 PASS；gin BFF `TestAIChatMapsAIStreamUnavailable` PASS。独立代码/测试审查（reviewer-0040，独立上下文）结论 implementation APPROVE WITH COMMENTS，后续 delta review 确认无技术 blocker；独立 retrospective design review（reviewer-0040-design，独立上下文）ACCEPT WITH COMMENTS，findings 已在 `44810c5` 前处理；reviewer-owned checklist 18/18 已补记（retrospective）。证据在 `.tmp/review/AI-RUNTIME-V2-01/`（不提交；Release 后清理） |
+| known_limitation | 升级前 fixture 录制/replay 由 human clarify C 明确豁免；真实 provider live 未运行（§12-4 A known limitation）；eino v0.9.24 + eino-ext/openai v0.1.13 经 Go MVS 组合，上游错配与真实 provider 行为未验证、无兼容层；`AgenticMessage`、`WrapModel`/checkpoint 工具列表继承未验证；真实集群排空/原子换版/整版本回滚演练 **N/A**（无可用非生产集群；仅本地测试/runbook 核对，见 runbook §4）；HITL 不兼容 checkpoint 仅以损坏字节测试 fail-closed，未回放真实旧格式；会话兼容为格式级验证；部分中性词汇表字段为后续阶段保留（见 contract 文档）。以上不阻断本阶段 Release，但不得宣称已验证 |
+| human_waiver | human 2027-01-01 明确豁免缺失的实施前独立设计审查，接受独立 retrospective design review（ACCEPT WITH COMMENTS）作为缓解；未声称实施前预审已执行（T040 记录） |
+| rollback | 按 clarify A 排空后整版本回退（旧镜像+旧代码），披露新版本已写但旧版本不可读的状态；不假设混合版本互读。HITL checkpoint 不兼容 fail-closed、需重新生成草案；会话格式/Redis 键/TTL 本阶段不变；回滚不涉及 DB migration；重新发布需重新走 human gate |

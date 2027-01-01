@@ -1,6 +1,6 @@
 # Quickstart / Validation Guide: SPEC-0040 AI-RUNTIME-V2-01
 
-> 本文件是阶段 1 的验证/运行指南，不包含实现代码。阶段 1 完成后的目标验证序列如下；在实现尚未完成时，本指南用于界定验证范围与证据标准。
+> 本文件是阶段 1 的验证/运行指南，不包含实现代码。阶段 1 已于 2027-01-01 Release（`AI-RUNTIME-V2-01-R1`，见 [spec.md](./spec.md) Release record）；本指南保留目标验证序列与命令，关键证据/限制以 Release record 为准。
 
 ## 1. 前置条件
 

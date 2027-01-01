@@ -2,8 +2,8 @@
 id: SPEC-0006
 title: ai-tools-hitl
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.2.0
-updated_at: 2026-12-31
+version: 1.2.1
+updated_at: 2027-01-01
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
@@ -135,11 +135,11 @@ turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](.
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | `draft_cart` validation/save 已有测试；Redis `Get/Complete` 仍无直接测试 | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
 | 2 | HITL `Check`/`Resume` 并发/SAVED 后 meta/owner 清理无直接测试 | lead / 阶段 4 Release（AI-HITL-V2-01） |
-| 3 | 工具超时/结果上限/失败隔离：`draft_cart` 的 5 秒预算与失败关闭已由 SPEC-0038 的 context-aware handler tests 覆盖；其他读取工具的超时/结果上限/失败隔离仍无直接测试；未做真实 Redis/SSE Chat E2E | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
 | 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 后续 BFF/权限 change（owner lead） |
 | 5 | admin 工具权限来源/暴露面需确认 | lead / 后续 BFF/权限 change（owner lead） |
+
+> **2027-01-01 closure**：原阶段 1 继承 gap #1（draft_cart Redis Get/Complete 直接测试）与 #3（其他读取工具超时/结果上限/失败隔离）已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为真实 Redis 的 draft Get/Complete 直测与阶段 1 read-tool deadline/cap/failure 测试（本地/非 live）。剩余 gap 维持 stage 4 / 后续 BFF change 归属。
 
 ## 10. ADR
 

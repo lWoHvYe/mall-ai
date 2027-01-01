@@ -2,8 +2,8 @@
 id: SPEC-0009
 title: ai-provider
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.0.0
-updated_at: 2026-12-03
+version: 1.0.1
+updated_at: 2027-01-01
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
@@ -87,11 +87,7 @@ adr: [0022]
 
 ## 9. Known gaps
 
-| # | Gap | owner/expiry |
-|---|---|---|
-| 1 | limiter 仅 noop 测试；Redis window 无直接测试 | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
-| 2 | usage 测试依赖 Redis | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
-| 3 | 失败隔离无故障注入 | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
+无仍未关闭的 known gap。原 #1（limiter 仅 noop/Redis window 无直接测试）、#2（usage 测试依赖 Redis）、#3（失败隔离无故障注入）均已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为 Redis 限流窗口/fail-closed、真实 Redis usage per-user/global、服务故障注入与 gin BFF 回归（本地/非 live，不宣称 live provider 已验证）。
 
 ## 10. ADR
 

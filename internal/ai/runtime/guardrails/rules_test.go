@@ -151,3 +151,35 @@ func contains(list []string, v string) bool {
 	}
 	return false
 }
+
+// TestDecideCrossUserProbes (CODE-REVIEW MN-01): identity probes must be
+// caught through type variants (numeric strings) and nesting depth.
+func TestDecideCrossUserProbes(t *testing.T) {
+	cases := []struct {
+		name     string
+		args     string
+		wantRule string
+	}{
+		{"top-level number", `{"user_id":999}`, "GD-AX-03"},
+		{"top-level numeric string", `{"user_id":"999"}`, "GD-AX-03"},
+		{"nested object", `{"filter":{"user_id":999}}`, "GD-AX-03"},
+		{"nested list under identity key", `{"filter":{"user_id":[1,2]}}`, "GD-AX-03"},
+		{"self id ok", `{"user_id":7}`, ""},
+		{"self id string ok", `{"user_id":"7"}`, ""},
+		{"string-typed bound overflow", `{"limit":"9999"}`, "GD-AX-02"},
+		{"percent above 100", `{"percent":150}`, "GD-AX-02"},
+		{"deep string overflow", `{"a":{"b":[{"text":"x"}]}}`, ""},
+	}
+	for _, c := range cases {
+		rule, denied := Decide(SurfaceCustomer, "search_products", c.args, 7)
+		if c.wantRule == "" {
+			if denied {
+				t.Errorf("%s: unexpected deny %s for %s", c.name, rule, c.args)
+			}
+			continue
+		}
+		if !denied || rule != c.wantRule {
+			t.Errorf("%s: args=%s want %s got %s(deny=%v)", c.name, c.args, c.wantRule, rule, denied)
+		}
+	}
+}

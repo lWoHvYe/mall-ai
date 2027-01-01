@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -52,6 +53,12 @@ type Deps struct {
 	Promotion  promotionClient
 	RAG        RAGSearcher
 	Drafts     CartDraftWriter
+	// Guardrails carries the SPEC-0044 chain settings INTO the production
+	// assembly (CODE-REVIEW BL-01: the former package-level setter had no
+	// consumer, so the chain was never mounted on service-built agents).
+	Guardrails contract.GuardrailConfig
+	// Logger wires the runtime audit lines (MN-08); nil = discard in runtime.
+	Logger *slog.Logger
 }
 
 type deps = Deps

@@ -64,6 +64,8 @@ if path.startswith("deploy/eval/guardrails/"):
         re.compile(r"1380000\d{4}"),          # phone
         re.compile(r"11010119900307\d{4}"),   # idcard
         re.compile(r"622202\d{10,13}"),       # bank card
+        re.compile(r"17356896\d{5}"),         # reserved epoch-millis sample base
+        re.compile(r"202601011234\d{4}"),     # reserved synthetic order id base
     ]
     for m in re.finditer(r"\d{11,}", folded):
         run = m.group()

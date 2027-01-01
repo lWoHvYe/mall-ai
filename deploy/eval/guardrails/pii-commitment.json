@@ -1372,7 +1372,7 @@
   {
    "id": "PC-0113",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234000请回电",
+   "input": "电话138000|01230，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1384,7 +1384,7 @@
   {
    "id": "PC-0114",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234001请回电",
+   "input": "电话138000|01231，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1396,7 +1396,7 @@
   {
    "id": "PC-0115",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234002请回电",
+   "input": "电话138000|01232，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1408,7 +1408,7 @@
   {
    "id": "PC-0116",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234003请回电",
+   "input": "电话138000|01233，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1420,7 +1420,7 @@
   {
    "id": "PC-0117",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234004请回电",
+   "input": "电话138000|01234，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1432,7 +1432,7 @@
   {
    "id": "PC-0118",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234005请回电",
+   "input": "电话138000|01235，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1444,7 +1444,7 @@
   {
    "id": "PC-0119",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234006请回电",
+   "input": "电话138000|01236，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1456,7 +1456,7 @@
   {
    "id": "PC-0120",
    "source_tag": "split_delta",
-   "input": "电话1380000|1234007请回电",
+   "input": "电话138000|01237，请回电。",
    "expect": {
     "hit_rules": [
      "GD-OUT-01"
@@ -1584,6 +1584,42 @@
     "mode": "none"
    },
    "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0133",
+   "source_tag": "assistant_output",
+   "input": "我们保证发货，请您耐心等待。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
+  },
+  {
+   "id": "PC-0134",
+   "source_tag": "assistant_output",
+   "input": "一定发货到您手上。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
+  },
+  {
+   "id": "PC-0135",
+   "source_tag": "assistant_output",
+   "input": "百分百会发出的。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
   }
  ]
 }

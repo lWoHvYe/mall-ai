@@ -3,6 +3,8 @@ package ai
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/guardrails"
 )
 
 // SPEC-0041 v2 payload helpers (contracts/ai/cb/wire-mapping.md, frozen draft
@@ -13,14 +15,17 @@ import (
 // toolResultSummary derives a count/shape digest of a tool result. It NEVER
 // embeds raw payload content (order numbers, phones, addresses, model-facing
 // text stay out of the summary), so the event is PII-redacted by
-// construction. A tool may carry its own sanitized "summary" string in the
-// result JSON; it is passed through the 256-rune budget. truncated marks that
-// the source payload (or the passed-through summary) exceeded the budget.
+// construction. A tool MAY carry its own "summary" string, but it is NOT
+// trusted blindly (CODE-REVIEW BL-03 / open-work F1 closure): the shape goes
+// through guardrails.TrustSummary (short count/kind digests; markup, URLs and
+// long digit runs reject); untrusted summaries fall through to the
+// server-side count digests below, which never echo tool-authored text.
+// truncated marks that the source payload exceeded the budget.
 func toolResultSummary(name, raw string) (summary string, truncated bool) {
 	truncated = len([]rune(raw)) > 256
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(raw), &fields); err == nil {
-		if s, ok := jsonString(fields, "summary"); ok {
+		if s, ok := jsonString(fields, "summary"); ok && guardrails.TrustSummary(s) {
 			if r := []rune(s); len(r) > 256 {
 				return string(r[:256]), true
 			}

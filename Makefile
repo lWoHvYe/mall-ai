@@ -22,7 +22,7 @@ override GOSUMDB := off
 export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
 endif
 
-.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check check-ai-mesh image runtime-conformance pre-main-guard fixture-check redis-scope-test
+.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check check-ai-mesh image runtime-conformance pre-main-guard fixture-check redis-scope-test eval-guardrails
 
 help:
 	@echo "mall-ai - AI Runtime v2 service and ai-domain contracts"
@@ -65,7 +65,7 @@ fmt-check:
 vet:
 	$(GO) vet ./...
 
-verify: fmt-check vet test api-check pre-main-guard fixture-check
+verify: fmt-check vet test api-check pre-main-guard fixture-check eval-guardrails
 	@echo "verify: OK"
 
 ai-pref-eval:
@@ -87,6 +87,11 @@ runtime-conformance:
 redis-scope-test:
 	@test -n "$$TEST_REDIS_ADDR" || (echo "set TEST_REDIS_ADDR, e.g. 127.0.0.1:6379" >&2; exit 2)
 	TEST_REDIS_ADDR="$$TEST_REDIS_ADDR" $(GO) test ./internal/services/ai -count=1 -run '^(TestSessionScope|TestScope|TestPref|TestFeedback|TestUsageDayAttribution|TestSidecarWrittenOnChat|TestCutoverOldKeyVoid|TestOldKeysNeverRead_StaticGuard|TestLoadGhostCannotPoisonResidency|TestPreferencesAreUserScoped|TestChatEmitsOwnerScopedPreferenceAttribution|TestRedisUsageStore)'
+
+# SPEC-0044 T016/MN-11: the Q6 guardrail thresholds are a CI gate, not a manual
+# note — the corpus eval runs in-process (no network, no credentials).
+eval-guardrails:
+	$(GO) run ./cmd/ai-guardrails-eval
 
 pre-main-guard:
 	./scripts/pre-main-guard.sh

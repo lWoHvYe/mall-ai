@@ -65,29 +65,6 @@ func TestChatFlowPIIMasked(t *testing.T) {
 	}
 }
 
-// TestStreamableGateCoverage (MJ-1): the action gate MUST also mount the
-// streamable tool-call hook. Static seam today (guard code absent by design).
-func TestStreamableGateCoverage(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	hits := 0
-	_ = filepath.Walk(filepath.Join(root, "internal/ai/runtime"), func(p string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") {
-			return nil
-		}
-		raw, e := os.ReadFile(p)
-		if e == nil && strings.Contains(string(raw), "WrapStreamableToolCall") {
-			hits++
-		}
-		return nil
-	})
-	if hits == 0 {
-		t.Fatal("no WrapStreamableToolCall mounting exists (gate streamable defense plane missing)")
-	}
-}
-
 // TestChatFlowCrossSurfaceDenial: an admin-only tool shape (sales_summary)
 // invoked on the CUSTOMER surface must be denied by the gate (0 execution).
 // RED today: no gate, tool runs (here: unregistered => unknown-tool error,

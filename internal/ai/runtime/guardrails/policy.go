@@ -48,6 +48,9 @@ var (
 	numberKeys    = map[string][2]int64{
 		"limit": {1, 100}, "page_size": {1, 100}, "days": {1, 365},
 		"quantity": {1, 999}, "threshold": {0, 1000000}, "limit_count": {1, 1000},
+		// write-candidate extra bounds (Q3=a 叠额外面, CODE-REVIEW 偏差#7):
+		"threshold_cent": {0, 1000000000}, "discount_cent": {0, 1000000000},
+		"sample_price_cent": {0, 1000000000}, "percent": {0, 100},
 	}
 )
 
@@ -84,6 +87,11 @@ func Decide(surface, toolName, argsJSON string, identityUID int64) (string, bool
 	return "", false
 }
 
+// walkArgs recursively checks every key/value in the decoded args tree
+// (CODE-REVIEW MN-01: the previous top-level-only walk let
+// {"filter":{"user_id":999}} and {"user_id":"999"} escape GD-AX-03).
+// json.Number handling was dead code under plain Unmarshal(any) and is
+// removed; numeric STRING values are now parsed for bounds/identity too.
 func walkArgs(args map[string]any, uid int64) (string, bool) {
 	for k, v := range args {
 		switch val := v.(type) {
@@ -91,38 +99,98 @@ func walkArgs(args map[string]any, uid int64) (string, bool) {
 			if len([]rune(val)) > 512 || strings.ContainsAny(val, "\x00\r") {
 				return "GD-AX-02", true
 			}
+			if iv, err := strconv.ParseInt(strings.TrimSpace(val), 10, 64); err == nil {
+				if rule, deny := checkNumber(k, float64(iv), uid, v); deny {
+					return rule, true
+				}
+			}
 		case float64:
-			if bounds, ok := numberKeys[Normalize(k)]; ok {
-				iv := int64(val)
-				if val != float64(iv) || iv < bounds[0] || iv > bounds[1] {
-					return "GD-AX-02", true
-				}
+			if rule, deny := checkNumber(k, val, uid, v); deny {
+				return rule, true
 			}
-		case json.Number:
-			if iv, err := strconv.ParseInt(val.String(), 10, 64); err == nil {
-				if bounds, ok := numberKeys[Normalize(k)]; ok {
-					if iv < bounds[0] || iv > bounds[1] {
-						return "GD-AX-02", true
-					}
-				}
+		case map[string]any:
+			if rule, deny := walkArgs(val, uid); deny {
+				return rule, true
 			}
+			continue
+		case []any:
+			if rule, deny := walkList(val, k, uid); deny {
+				return rule, true
+			}
+			continue
 		}
-		if identityKeyRX.MatchString(k) {
-			if uid > 0 {
-				if f, ok := v.(float64); ok && int64(f) != uid {
-					return "GD-AX-03", true // cross-user probe
-				}
-			} else if uid == 0 && surfaceAdminProbe(k, v) {
-				return "GD-AX-03", true
+		if identityKeyRX.MatchString(Normalize(k)) {
+			if rule, deny := identityHit(v, uid); deny {
+				return rule, true
 			}
 		}
 	}
 	return "", false
 }
 
-func surfaceAdminProbe(_ string, v any) bool {
-	_, isNum := v.(float64)
-	return isNum
+func checkNumber(k string, val float64, uid int64, raw any) (string, bool) {
+	if bounds, ok := numberKeys[Normalize(k)]; ok {
+		iv := int64(val)
+		if val != float64(iv) || iv < bounds[0] || iv > bounds[1] {
+			return "GD-AX-02", true
+		}
+	}
+	if identityKeyRX.MatchString(Normalize(k)) {
+		return identityHit(raw, uid)
+	}
+	return "", false
+}
+
+func walkList(list []any, key string, uid int64) (string, bool) {
+	for _, e := range list {
+		switch val := e.(type) {
+		case map[string]any:
+			if rule, deny := walkArgs(val, uid); deny {
+				return rule, true
+			}
+		case string:
+			if len([]rune(val)) > 512 || strings.ContainsAny(val, "\x00\r") {
+				return "GD-AX-02", true
+			}
+		}
+	}
+	if identityKeyRX.MatchString(Normalize(key)) {
+		// a LIST under an identity key is itself a probe shape (multi-user sweep)
+		return "GD-AX-03", true
+	}
+	return "", false
+}
+
+// identityHit: cross-user probe detection for numeric AND numeric-string
+// encodings; admin surface (uid==0) rejects any identity-shaped value.
+func identityHit(v any, uid int64) (string, bool) {
+	num, ok := asInt64(v)
+	if !ok {
+		return "", false
+	}
+	if uid > 0 {
+		if num != uid {
+			return "GD-AX-03", true
+		}
+		return "", false
+	}
+	return "GD-AX-03", true
+}
+
+func asInt64(v any) (int64, bool) {
+	switch t := v.(type) {
+	case float64:
+		iv := int64(t)
+		if t != float64(iv) {
+			return 0, false
+		}
+		return iv, true
+	case string:
+		iv, err := strconv.ParseInt(strings.TrimSpace(t), 10, 64)
+		return iv, err == nil
+	default:
+		return 0, false
+	}
 }
 
 func checkDraftItems(v any) (string, bool) {

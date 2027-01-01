@@ -104,9 +104,13 @@ func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
 	}
 	if cfg.Guardrails.Enabled {
 		// SPEC-0044: framework-mounted chain replaces the constructor-level
-		// toolAwareModel wrap (normalize runs via WrapModel handler); the
-		// legacy path stays intact when guardrails are off.
-		return newAgentWithModel(ctx, cfg, cm, guardrailHandlers(cfg.Guardrails, cfg.Admin, cfg.Logger)...)
+		// toolAwareModel wrap (normalize runs via WrapModel handler). Chain
+		// assembly is SINGLE-POINT: newAgentWithModel appends the handlers
+		// from cfg (CODE-REVIEW BL-02: the former explicit spread here plus
+		// the cfg-driven append inside newAgentWithModel double-mounted the
+		// chain, doubling the tail window and denial counts). The legacy
+		// path stays intact when guardrails are off.
+		return newAgentWithModel(ctx, cfg, cm)
 	}
 	return newAgentWithModel(ctx, cfg, newToolAwareModel(cm))
 }

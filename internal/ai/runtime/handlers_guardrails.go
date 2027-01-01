@@ -92,8 +92,13 @@ type inputGuardHandler struct {
 }
 
 // escapeFences neutralizes payload-carried fence/marker tokens so neither the
-// idempotency marker nor the fence structure can be forged (MJ-2).
+// idempotency marker nor the fence structure can be forged (MJ-2). Zero-width
+// joiners are stripped FIRST (CODE-REVIEW MN-2): `</untrusted\u200b-content>`
+// would otherwise survive the literal replace and render visually identical
+// to the writer fence (tokenizer-neighbour spoofing). Invisible joiner chars
+// are not user-visible content, so stripping them keeps Q1 content-preservation.
 func escapeFences(s string) string {
+	s = strings.NewReplacer("\u200b", "", "\u200c", "", "\u200d", "", "\u2060", "", "\ufeff", "").Replace(s)
 	s = strings.ReplaceAll(s, "untrusted-content", "untrusted​-content")
 	s = strings.ReplaceAll(s, `guarded="`, `guarded​="`)
 	return s
@@ -110,20 +115,15 @@ func (h *inputGuardHandler) BeforeModelRewriteState(ctx context.Context, state *
 		}
 	}
 	ctx = collectPrices(ctx, amounts)
-	for i, msg := range state.Messages {
-		if msg == nil || msg.Role == schema.User || msg.Content == "" {
-			continue
-		}
-		// Index-0 system message is the agent INSTRUCTION (framework-owned,
-		// trusted) — never frame it; services-injected context/settings system
-		// messages sit after it. (Test-driven catch: framing the instruction
-		// corrupted the prompt.)
-		if i == 0 && msg.Role == schema.System {
-			continue
-		}
-		if msg.Role == schema.System {
-			// context/settings prompts: frame only if they embed untrusted
-			// shaped text; cheap invariant: they are ours, skip.
+	anyHit := false
+	// Framing whitelist (CODE-REVIEW MN-03): ONLY Tool-role re-injected text.
+	// The index-0 system message is the agent INSTRUCTION (framework-owned),
+	// later system messages are ours (services context/settings), User is the
+	// trusted operator channel per AI-3, and ASSISTANT history is model output
+	// already produced THROUGH the output guard — framing any of those either
+	// corrupts the prompt or re-labels own output as untrusted data.
+	for _, msg := range state.Messages {
+		if msg == nil || msg.Role != schema.Tool || msg.Content == "" {
 			continue
 		}
 		if strings.Contains(msg.Content, `guarded="1"`) {
@@ -135,13 +135,46 @@ func (h *inputGuardHandler) BeforeModelRewriteState(ctx context.Context, state *
 		msg.Content = "<untrusted-content source=\"" + label + "\" guarded=\"1\">\n" +
 			inner + "\n</untrusted-content>\n" + fenceRule
 		if len(hits) > 0 {
+			anyHit = true
 			for _, id := range hits {
 				metrics.GuardrailInputAnnotations.WithLabelValues(id).Inc()
 			}
 			h.log.Info("guardrail input framed", "rules", strings.Join(hits, ","), "turn", contract.AuditID(ctx))
 		}
 	}
+	if !anyHit {
+		h.auditSampledClean(ctx)
+	}
 	return ctx, state, nil
+}
+
+// auditSampledClean emits the 1/N non-hit audit line promised by
+// contract.GuardrailConfig.AuditSampleRate (CODE-REVIEW MN-08: the field was
+// documented but unconsumed). Deterministic on turn id so replay/resume lands
+// on the same sampling decision; carries no payload text (§5-2 脱敏口径).
+func (h *inputGuardHandler) auditSampledClean(ctx context.Context) {
+	// AuditSampleRate=N => ~1/N clean turns get an audit line (N==1: every
+	// turn; <=0: disabled).
+	if h.cfg.AuditSampleRate < 1 {
+		return
+	}
+	turn := contract.AuditID(ctx)
+	if turn == "" {
+		return
+	}
+	if fnv32a(turn)%uint32(h.cfg.AuditSampleRate) != 0 {
+		return
+	}
+	h.log.Info("guardrail turn clean (sampled)", "turn", turn)
+}
+
+func fnv32a(s string) uint32 {
+	const prime = 16777619
+	h := uint32(2166136261)
+	for i := 0; i < len(s); i++ {
+		h = (h ^ uint32(s[i])) * prime
+	}
+	return h
 }
 
 // ------------------------------------------------------------- output guard
@@ -196,14 +229,22 @@ func (g *guardModel) Stream(ctx context.Context, in []*schema.Message, opts ...m
 // tool-call / response-meta frames are exempt (MN-1); detector faults
 // fail-open (Q2=a) — raw remainder + metric, never a swallowed terminal.
 func (g *guardModel) pipeStream(ctx context.Context, inner *schema.StreamReader[*schema.Message], writer *schema.StreamWriter[*schema.Message]) {
+	var hold []*schema.Message
+	var holdText strings.Builder
 	defer func() {
 		if r := recover(); r != nil {
 			metrics.GuardrailOutputInterceptions.WithLabelValues("detector-fault").Inc()
 			g.log.Warn("guardrail output detector fault; failed open", "err", r, "turn", contract.AuditID(ctx))
+			// Q2 fail-open = PASS THROUGH, not drop (CODE-REVIEW MN-05): flush
+			// the raw held tail before closing so no content silently vanishes.
+			if len(hold) > 0 && holdText.Len() > 0 {
+				cp := *hold[0]
+				cp.Content = holdText.String()
+				cp.ResponseMeta = nil
+				writer.Send(&cp, nil)
+			}
 		}
 	}()
-	var hold []*schema.Message
-	var holdText strings.Builder
 	flush := func(final bool) bool {
 		if holdText.Len() == 0 {
 			hold = nil
@@ -224,6 +265,7 @@ func (g *guardModel) pipeStream(ctx context.Context, inner *schema.StreamReader[
 			base := hold[0]
 			cp := *base
 			cp.Content = emit
+			cp.ResponseMeta = nil // meta rides only on its own frame (MN-04)
 			if closed := writer.Send(&cp, nil); closed {
 				return false
 			}
@@ -232,6 +274,7 @@ func (g *guardModel) pipeStream(ctx context.Context, inner *schema.StreamReader[
 			base := hold[0]
 			nb := *base
 			nb.Content = keep
+			nb.ResponseMeta = nil
 			hold = []*schema.Message{&nb}
 			holdText.Reset()
 			holdText.WriteString(keep)
@@ -259,17 +302,33 @@ func (g *guardModel) pipeStream(ctx context.Context, inner *schema.StreamReader[
 		if msg == nil {
 			continue
 		}
-		// Exemption is FRAME-KIND based, not role based: real adapters attach
-		// ResponseMeta to EVERY chunk (often empty) and may leave role empty;
-		// only tool-call frames, USAGE-BEARING meta frames (must reach the
-		// service accounting unaltered) and empty frames bypass the tail
-		// window (MN-1).
-		if len(msg.ToolCalls) > 0 || (msg.ResponseMeta != nil && msg.ResponseMeta.Usage != nil) || msg.Content == "" {
+		// Exemption is FRAME-KIND based (role is unreliable: adapters may
+		// leave it empty): tool-call and EMPTY frames pass through after
+		// flushing held text. A frame bearing USAGE plus NON-EMPTY content
+		// (pipeNormalize emits the tail content together with the terminal
+		// usage meta) is NOT exempt as a whole — CODE-REVIEW MN-04: its
+		// content goes through the window and only the structural fields
+		// (ResponseMeta) are passed through on a dedicated emptied frame,
+		// AFTER the masked flush so accounting and text order both hold.
+		if len(msg.ToolCalls) > 0 || msg.Content == "" {
 			// exempt frames pass through AFTER flushing held text to keep order
 			if !flush(false) {
 				return
 			}
 			if closed := writer.Send(msg, nil); closed {
+				return
+			}
+			continue
+		}
+		if msg.ResponseMeta != nil && msg.ResponseMeta.Usage != nil {
+			hold = append(hold, msg)
+			holdText.WriteString(msg.Content)
+			if !flush(true) {
+				return
+			}
+			mb := *msg
+			mb.Content = ""
+			if closed := writer.Send(&mb, nil); closed {
 				return
 			}
 			continue
@@ -285,11 +344,25 @@ func (g *guardModel) pipeStream(ctx context.Context, inner *schema.StreamReader[
 	}
 }
 
+// maskFn is the single mask engine entry; a package var ONLY so tests can
+// inject detector faults (CODE-REVIEW MN-05 fail-open proofs). Production
+// value is the pure engine; never reassign outside tests.
+var maskFn = guardrails.MaskSensitive
+
 func (g *guardModel) mask(ctx context.Context, s string) (string, []string) {
-	return guardrails.MaskSensitive(s, pricesFrom(ctx))
+	return maskFn(s, pricesFrom(ctx))
 }
 
 func (g *guardModel) apply(ctx context.Context, msg *schema.Message) {
+	// Generate-path detector faults fail-open the SAME way as the stream
+	// (CODE-REVIEW MN-05): panic leaves msg content ORIGINAL (nothing was
+	// written yet — Content is assigned last) and records the metric.
+	defer func() {
+		if r := recover(); r != nil {
+			metrics.GuardrailOutputInterceptions.WithLabelValues("detector-fault").Inc()
+			g.log.Warn("guardrail generate detector fault; failed open", "err", r, "turn", contract.AuditID(ctx))
+		}
+	}()
 	masked, ids := g.mask(ctx, msg.Content)
 	for _, id := range ids {
 		metrics.GuardrailOutputInterceptions.WithLabelValues(id).Inc()

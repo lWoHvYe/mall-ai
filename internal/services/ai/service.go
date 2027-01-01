@@ -83,7 +83,10 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	cfg.Provider = provider.Provider
 	cfg.Model = provider.Model
 	metrics.AIInfo.WithLabelValues(provider.Provider, provider.Model, promptVersion).Set(1)
-	setGuardrailSettings(contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64})
+	// SPEC-0044 BL-01 closure: settings flow THROUGH Deps into every agent
+	// this service builds (customer + admin surfaces share the switch).
+	d.Guardrails = contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64}
+	d.Logger = logger
 	var runner, adminRunner agentRunner
 	if cfg.Enabled {
 		built, err := buildADKAgent(ctx, provider, d, false)

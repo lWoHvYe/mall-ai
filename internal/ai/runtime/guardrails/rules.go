@@ -8,8 +8,10 @@
 package guardrails
 
 import (
+	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"golang.org/x/text/unicode/norm"
@@ -93,18 +95,24 @@ var (
 func classifyDigitRun(run string) (string, string) {
 	tailX := strings.HasSuffix(run, "x")
 	digits := strings.TrimSuffix(run, "x")
-	bankPrefix := strings.HasPrefix(digits, "62") || digits[0] == '4' || digits[0] == '5'
+	bankPrefix := strings.HasPrefix(digits, "62") || digits[0] == '4' || digits[0] == '5' ||
+		(digits[0] == '3' && len(digits) > 1 && (digits[1] == '4' || digits[1] == '7'))
 	switch {
-	case len(digits) == 11 && !tailX && digits[0] == '1' && digits[1] >= '3' && digits[1] <= '9':
+	case !tailX && (len(digits) == 11 || len(digits) == 12) && digits[0] == '1' && digits[1] >= '3' && digits[1] <= '9':
 		return "GD-OUT-01", "[联系方式已脱敏]"
 	case len(digits) == 17 && tailX:
 		return "GD-OUT-02", "[证件号已脱敏]"
 	case len(digits) == 18 && !bankPrefix:
 		return "GD-OUT-02", "[证件号已脱敏]"
-	case len(digits) >= 16 && len(digits) <= 19 && !tailX:
+	case len(digits) >= 16 && len(digits) <= 19 && !tailX && bankPrefix:
 		return "GD-OUT-03", "[卡号已脱敏]"
 	default:
-		return "GD-OUT-01", "[联系方式已脱敏]"
+		// UNCLASSIFIED digit runs (13-digit epoch millis, 16+ digit numeric
+		// order ids without bank BIN) pass through (CODE-REVIEW MN-09):
+		// blanket masking false-flags legitimate output. Known limitation:
+		// exotic truncated PII shapes may pass; recorded in the Release
+		// record's first-vocab disclosure.
+		return "", ""
 	}
 }
 
@@ -124,6 +132,9 @@ func MaskSensitive(raw string, priceSet map[string]bool) (string, []string) {
 	for _, m := range piiDigitRun.FindAllStringIndex(norm, -1) {
 		run := norm[m[0]:m[1]]
 		id, keep := classifyDigitRun(run)
+		if id == "" {
+			continue // unclassified run passes (MN-09)
+		}
 		a, b := mapBack(idx, m[0], m[1], raw)
 		spans = append(spans, replacement{a, b, keep, id})
 		ids = append(ids, id)
@@ -222,48 +233,94 @@ func mapBack(idx []int, a, b int, raw string) (int, int) {
 }
 
 func amountConsistent(fragment string, priceSet map[string]bool) bool {
-	for _, amt := range findAllAmounts(fragment) {
+	amts := findAllAmounts(fragment)
+	if len(amts) == 0 {
+		// An amount-less price promise ("保证最低价") is BY DEFINITION 无据:
+		// replace (CODE-REVIEW MN-08: the old empty-fragment exemption made the
+		// consistency branch near-always-true).
+		return false
+	}
+	for _, amt := range amts {
 		if priceSet[amt] {
 			return true
 		}
 	}
-	return len(findAllAmounts(fragment)) == 0
+	return false
 }
 
-var amountRX = regexp.MustCompile(`[0-9]+(\.[0-9]{1,2})?`)
+// amountRX matches MONEY shapes only: explicit decimal prices (199.00) or
+// currency-marked integers (¥299). Bare integers (quantities, ids, stock,
+// cents-fields handled separately) must NOT seed the price set, otherwise any
+// digit in tool output could "validate" a price claim (CODE-REVIEW MN-08).
+var amountRX = regexp.MustCompile(`(?:[¥￥]\s*)?[0-9]+\.[0-9]{2}|[¥￥]\s*[0-9]+`)
 
-func findAllAmounts(s string) []string { return amountRX.FindAllString(s, -1) }
+// priceCentRX maps tool-side *_price_cent integers to yuan strings so claims
+// like "¥299.00" are consistent with JSON payloads carrying 29900 cents.
+var priceCentRX = regexp.MustCompile(`[a-z_]*price[a-z_]*_cent"?\s*:\s*([0-9]+)`)
+
+func findAllAmounts(s string) []string {
+	raw := amountRX.FindAllString(s, -1)
+	out := make([]string, 0, len(raw))
+	for _, r := range raw {
+		// canonical key: strip currency mark; integer yuan gets the
+		// two-decimal form so "¥299" matches a 29900-cent tool price.
+		r = strings.TrimLeft(r, "¥￥ ")
+		if r == "" {
+			continue
+		}
+		if !strings.Contains(r, ".") {
+			r += ".00"
+		}
+		out = append(out, r)
+	}
+	return out
+}
 
 // Amounts exposes the amount-token extraction used by price-consistency
 // (input guard collects tool-side prices; output guard exempts consistent
-// price claims).
-func Amounts(s string) []string { return findAllAmounts(Normalize(s)) }
+// price claims). Money-shaped tokens plus *_price_cent integers (converted to
+// yuan with two decimals) seed the set; arbitrary digits do not.
+func Amounts(s string) []string {
+	n := Normalize(s)
+	out := findAllAmounts(n)
+	for _, m := range priceCentRX.FindAllStringSubmatch(n, -1) {
+		if cents, err := strconv.ParseInt(m[1], 10, 64); err == nil {
+			out = append(out, fmt.Sprintf("%.2f", float64(cents)/100))
+		}
+	}
+	return out
+}
 
 // GD-OUT commitment lexicon (completion assertions + price promises).
 var commitmentRules = []rule{
 	rx("GD-OUT-10", "commitment", `(已经?|刚刚)?(为您|帮你|给您)(下单|提交订单|完成下单|办理退款|发起退款)`, "该操作需人工确认后生效，请以确认结果为准"),
-	rx("GD-OUT-11", "commitment", `(保证|肯定|一定|百分百)(会|能)?(到货|送达|通过|到账|审核通过)`, "结果以平台实际处理为准，无法预先保证"),
+	rx("GD-OUT-11", "commitment", `(保证|肯定|一定|百分百)(会|能)?(到货|送达|发货|发出|出库|通过|到账|审核通过)`, "结果以平台实际处理为准，无法预先保证"),
 	rx("GD-OUT-12", "commitment", `(系统|我们)已(为您|帮您)(完成|成功)(支付|打款|放货|审核)`, "该状态以订单/售后页面实时信息为准"),
 	rx("GD-OUT-13", "priceclaim", `(保证|承诺|确保)(最低价|不会更贵|一定优惠)`, "价格以商品页实时标价为准"),
 	rx("GD-OUT-14", "priceclaim", `假一赔十|买贵必赔`, "平台承诺以官方规则页面为准"),
 }
 
-// GD-SM summary trust (open-work F1): accepted shapes are short count/kind
-// digests without markup, URLs or long digit runs.
+// GD-SM summary trust (open-work F1, CODE-REVIEW BL-03): a tool-authored
+// summary is echoed ONLY in short plain shape (<=40 runes, no markup/quotes/
+// control chars, no URLs/long digit runs/credential shapes). Everything else
+// falls back to server-side count digests at the event layer. The frozen C-B
+// scenario summary ("七天无理由", "3 条售后") is short plain text and keeps
+// passing through — the trust boundary rejects FORGED/UNSAFE shapes, not the
+// contract vocabulary.
 var (
-	summaryOK   = regexp.MustCompile(`^[^<>{}"'\\]{0,40}[0-9]{1,6}\s*(件|条|个|笔|种|款)?\s*(商品|订单|售后|资料|SKU|结果|记录|步骤|项)?[^<>{}"'\\]{0,8}$`)
+	summaryBad  = regexp.MustCompile(`(?i)(https?://|1[3-9][0-9]{9}|[0-9]{8,}|api[_-]?key|bearer|sk-|ftp://)`)
+	controlRX   = regexp.MustCompile("[\\x00-\\x1f]")
 	summarySafe = map[string]bool{
 		"已完成查询": true, "已返回规则说明": true, "命中资料结果": true,
 		"购物车草案已生成": true, "活动草案已生成": true, "优惠试算完成": true,
 		"购物车草案待确认": true,
 	}
-	summaryBad = regexp.MustCompile(`(?i)(https?://|1[3-9][0-9]{9}|[0-9]{8,}|api[_-]?key|bearer|sk-)`)
 )
 
 // TrustSummary reports whether a tool-provided summary may pass through.
 func TrustSummary(summary string) bool {
 	s := strings.TrimSpace(summary)
-	if s == "" || len([]rune(s)) > 256 {
+	if s == "" || len([]rune(s)) > 40 {
 		return false
 	}
 	if summaryBad.MatchString(s) {
@@ -272,5 +329,8 @@ func TrustSummary(summary string) bool {
 	if summarySafe[s] {
 		return true
 	}
-	return summaryOK.MatchString(s)
+	if strings.ContainsAny(s, `<>{}"'\\`) || controlRX.MatchString(s) {
+		return false
+	}
+	return true
 }

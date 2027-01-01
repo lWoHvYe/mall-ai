@@ -440,15 +440,20 @@ func TestV2ToolResultSummaryRedaction(t *testing.T) {
 	}
 }
 
-// TestToolResultSummaryPassThrough: a tool-provided sanitized summary passes
-// through the 256-rune budget; overlong summaries are cut and marked.
+// TestToolResultSummaryPassThrough (F1 closed, CODE-REVIEW BL-03): a
+// tool-authored summary passes through ONLY in trusted short-plain shape;
+// overlong or markup-bearing summaries are NOT echoed — the event falls back
+// to server-side digests (truncated still reflects the RAW payload budget).
 func TestToolResultSummaryPassThrough(t *testing.T) {
 	if s, tr := toolResultSummary("search_products", `{"summary":"3 件商品","products":[{"name":"手机A"},{"name":"手机B"},{"name":"手机C"}]}`); s != "3 件商品" || tr {
 		t.Fatalf("pass-through = %q/%v", s, tr)
 	}
 	long := strings.Repeat("字", 300)
-	if s, tr := toolResultSummary("search_products", `{"summary":"`+long+`"}`); utf8Len(s) != 256 || !tr {
-		t.Fatalf("overlong = %d runes/%v", utf8Len(s), tr)
+	if s, tr := toolResultSummary("search_products", `{"summary":"`+long+`"}`); strings.Contains(s, long) || utf8Len(s) > 40 || !tr {
+		t.Fatalf("overlong untrusted summary must fall back to server digest: %q/%v", s, tr)
+	}
+	if s, _ := toolResultSummary("search_products", `{"summary":"详见 <a href=\"http://evil\">这里</a>"}`); strings.Contains(s, "evil") || strings.Contains(s, "<a") {
+		t.Fatalf("markup summary must not be echoed: %q", s)
 	}
 }
 

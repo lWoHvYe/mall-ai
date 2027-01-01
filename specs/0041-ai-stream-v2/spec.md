@@ -85,7 +85,7 @@ SSE 转发、metrics、usage 记账、history append、draft/action 发布同源
 ### US4 - 默认 mock 剧本替换（P2，UAT 执行形态）
 按 Q5 裁决替换默认 mock；AC-AIP-02 显式 supersede；golden-turn 类回归以新剧本重定基线，不放宽断言。
 
-**AC-AIP-02 替代文本草案（T009 随 SPEC 一并审）**：`AC-AIP-02`（替代版）：`AI_PROVIDER=mock` 时默认模型行为由 runtime 内嵌场景文件驱动，覆盖三类决策形态——(1) 无工具直接回答；(2) 单次 tool_call→tool_result→回答（与 v1 golden 行为等价可映射）；(3) 并行 ≥2 tool_calls→按 Index 归并→回答；同场景输入必须产生确定序列；`draft_cart`/HITL 载荷仍走既有 schema。可观察行为变化 = 默认剧本覆盖形态扩展（相对 v1 固定单线剧本），C-A RPC 语义与错误分类不变；UAT 执行形态影响与基线重定写入 Release record。
+**AC-AIP-02 替代文本草案（T009 随 SPEC 一并审）**：`AC-AIP-02`（替代版）：`AI_PROVIDER=mock` 时默认模型行为由 runtime 内嵌场景文件驱动（无网络），覆盖三类决策形态——(1) 无工具直接回答；(2) 单次 tool_call→tool_result→回答（与 v1 golden 行为等价可映射）；(3) 并行 ≥2 tool_calls→按 Index 归并→回答；同场景输入必须产生确定序列；`draft_cart`/HITL 载荷仍走既有 schema。可观察行为变化 = 默认剧本覆盖形态扩展（相对 v1 固定单线剧本），C-A RPC 语义与错误分类不变；UAT 执行形态影响与基线重定写入 Release record。
 
 ### US5 - 前端消费同步切换（P2，gin 仓执行）
 storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可漏项），未知事件降级生效；与 BFF 同仓切片，在冻结 SHA 后执行。

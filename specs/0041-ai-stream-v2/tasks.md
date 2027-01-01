@@ -22,7 +22,7 @@
 - [x] T008 [human→独立 reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/ADR-0004/checklists/基线数值；报告 `.tmp/review/AI-STREAM-V2-01/PRE-REVIEW.md`；blocker 清零或 human 书面豁免方可继续。**首轮完成（pre-reviewer-0041b）：verdict=BLOCK，BL-1 升 Q7，MJ/MN findings 已修入 v0.2.0；T035 复核。**
 - [ ] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。
 - [ ] T009 [human] 批准 SPEC-0041（v≥0.2.1）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。前置=T035 复核通过。
-- [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（含 AIChatEvent proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
+- [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（`ai.proto` 为 `AIChatEvent` 新增 optional `payload_json` 并重生成 `api/gen`，含 proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
 - [ ] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。
 
 ## Phase 4: Provider Implementation [mall-ai]（T011 后开始）
@@ -46,7 +46,7 @@
 - [ ] T025 [gin] consumer 侧 CDC：跑同一 scenarios 源（gateway/admin handler 层断言事件解析与 Q7 映射字段）；pre-main guard 目标（**main-merge 时** go.mod contracts/ai 必须正式 tag；联调分支允许草稿绑定）入检查。
 - [ ] T026 [gin] storefront + admin-web 事件解析重做（独立验收：typecheck/vitest/build；E2E 同 head ×2 覆盖 v2 事件流/降级/断流 UI；提案 §11 风险 2 明示不可漏）。
 - [ ] T027 [gin] UAT 执行形态基线重定：新默认 mock 剧本下的 admin Chat/storefront 断言更新（不放宽），记录在案。
-- [ ] T028 [gin] 锁 `contracts/ai v1.1.0`（正式 tag 后）重测全链；SPEC-0021/0022 §4.1 映射合并回 canonical；`/speckit-converge`。
+- [ ] T028 [gin] 锁 `contracts/ai v1.1.0`（正式 tag 后）重测全链；SPEC-0021/0022 映射位随 0042 回写 canonical（两 spec 现无 §4.1 history 节，位置由 0042 定）；`/speckit-converge`。
 
 ## Phase 6: Joint Integration & Code Review [root]
 

@@ -1,12 +1,12 @@
 ---
 id: SPEC-0044
 title: AI Runtime v2 阶段 3.5：Guardrails——Eino middleware 扩展点承载注入检测/输出拦截/动作前置策略（含包装层还债）
-status: draft
-version: 0.2.0
+status: approved
+version: 1.0.0
 updated_at: 2027-01-01
 owner: lead
-approved_by: null
-approved_at: null
+approved_by: human
+approved_at: 2027-01-01
 change_id: AI-GUARDRAILS-01
 domain: ai
 supersedes: []

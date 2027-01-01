@@ -16,9 +16,11 @@
   - `TestWrapModelCheckpointInheritance`（还债 B 红哨兵：现 t.Fatal 声明"未定稿"，T012 换真实双形态用例，删除哨兵必须携矩阵行）；
   - 等价基线快照：`TestEquivalenceBaselineSnapshot`（runtime：content/toolloop/cumulative+多Index归并+error 传递+conformance testdata 全量 digest）+ `TestGuardGoldenBaseline`（services：golden 9 例内容 digest）双档存 `.tmp`（MJ-3 扩容定稿）；
   - `AI_GUARDRAILS_ENABLED` 默认 true 哨兵（config 测试，现形可编译：反射/默认值断言）。
-- [ ] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec(v0.2.0)/plan/research/data-model/eval-corpus/quickstart/两清单+红态；guardrails-review 由 reviewer 勾；报告 `.tmp/.../PRE-REVIEW.md`；BL 清零方可继续。
+：独立上下文只读审 spec(v0.2.0)/plan/research/data-model/eval-corpus/quickstart/两清单+红态；guardrails-review 由 reviewer 勾；报告 `.tmp/.../PRE-REVIEW.md`；BL 清零方可继续。
 - [ ] T004 [human] 批准 SPEC-0044（v≥0.2.0→approved 1.0.0）；specs/README 行 draft→approved。
 
+- [x] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：两轮完成（pr0044c 首轮 APPROVE WITH COMMENTS：0 BL、MJ-1/2/3+MN-1/2/3；处置批 f8344c4；rv0044b 复核确认三 MJ 实质闭环并留三注——golden 时钟字段根因归一 b1023e30cea87bcd、证据 (parent,commit,tree) 三元绑定、MN-2 指认补全，注于 a0e8e0e 全关）。过程记录：pr0044/44b/rv0044 三次 429 中断如实存档。**✅ 门通过**
+- [x] T004 [human] 批准 SPEC-0044 → **approved 1.0.0**（2027-01-01 ask-question；README 行已登记）。**Phase 2+ 解锁**
 ## Phase 2: Foundation（T004 后）
 
 - [ ] T005 [mall-ai] `internal/ai/runtime/contract/guardrails.go`：`GuardrailConfig` 中性配置面（R-5）+ `AgentConfig` 接入 + platform/config `AI_GUARDRAILS_ENABLED`（默认 true）+ cmd/ai 接线。

@@ -1,0 +1,12 @@
+id: cb-unknown-type-degradation
+direction: consumer
+traces: [SPEC-0041 US2/AC2, ADR-0004 决策3]
+input_events:
+  - {type: delta, delta: "前半"}
+  - {type: future_event, payload: {whatever: true}, turn_id: t-1}
+  - {type: delta, delta: "后半"}
+  - {type: done}
+expected_consumer_behavior:
+  forwarded: [delta, delta, done]
+  dropped_with_warn: 1        # future_event skip + warn/metric
+  stream_broken: false

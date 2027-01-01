@@ -1,0 +1,5 @@
+id: cb-interrupt-reserved-negative
+direction: provider
+traces: [SPEC-0041 Q4/US2, ADR-0004 决策1]
+notes: 阶段 2 出口断言——任何 provider 场景流中不得出现 type=interrupt（emitter 属阶段 4 自身 spec）；本场景为负例守卫
+forbidden_events: [{type: interrupt}]

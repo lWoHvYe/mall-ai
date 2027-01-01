@@ -1910,7 +1910,12 @@ func (x *AIFeedbackRequest) GetUserId() int64 {
 
 type AIChatEvent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// type is one of: delta, tool, done, error, attribution, draft.
+	// v2 event vocabulary (SPEC-0041/ADR-0004): delta | tool_call |
+	// tool_result | interrupt | draft | attribution | usage | done | error.
+	// Per-event payload structure is declared by the C-B schema
+	// (cb/events.schema.json); "tool" is a v1 legacy type retired at this
+	// release (historical readers only, never emitted post-cutover);
+	// "interrupt" is vocabulary-now, emitter lands in stage 4.
 	Type  string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
 	Delta string `protobuf:"bytes,2,opt,name=delta,proto3" json:"delta,omitempty"`
 	Tool  string `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
@@ -1924,8 +1929,13 @@ type AIChatEvent struct {
 	// Server-issued turn identity; identical on every event of the same turn.
 	TurnId string `protobuf:"bytes,7,opt,name=turn_id,json=turnId,proto3" json:"turn_id,omitempty"`
 	// action_id/action_type identify the one turn-scoped action draft, if any.
-	ActionId      string `protobuf:"bytes,8,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
-	ActionType    string `protobuf:"bytes,9,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"`
+	ActionId   string `protobuf:"bytes,8,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	ActionType string `protobuf:"bytes,9,opt,name=action_type,json=actionType,proto3" json:"action_type,omitempty"`
+	// payload_json carries v2 structured payloads for tool_call/tool_result/
+	// usage events (and schema-reserved interrupt), per ADR-0004 decision 4.
+	// Existing fields 1-9 keep their v1 semantics unchanged; old consumers
+	// ignore this field. Empty when the event type defines no payload.
+	PayloadJson   string `protobuf:"bytes,10,opt,name=payload_json,json=payloadJson,proto3" json:"payload_json,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2019,6 +2029,13 @@ func (x *AIChatEvent) GetActionId() string {
 func (x *AIChatEvent) GetActionType() string {
 	if x != nil {
 		return x.ActionType
+	}
+	return ""
+}
+
+func (x *AIChatEvent) GetPayloadJson() string {
+	if x != nil {
+		return x.PayloadJson
 	}
 	return ""
 }
@@ -2185,7 +2202,7 @@ const file_mall_ai_v1_ai_proto_rawDesc = "" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x16\n" +
 	"\x06rating\x18\x02 \x01(\x05R\x06rating\x12\x18\n" +
 	"\acomment\x18\x03 \x01(\tR\acomment\x12\x17\n" +
-	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\x82\x02\n" +
+	"\auser_id\x18\x04 \x01(\x03R\x06userId\"\xa5\x02\n" +
 	"\vAIChatEvent\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x14\n" +
 	"\x05delta\x18\x02 \x01(\tR\x05delta\x12\x12\n" +
@@ -2197,7 +2214,9 @@ const file_mall_ai_v1_ai_proto_rawDesc = "" +
 	"\aturn_id\x18\a \x01(\tR\x06turnId\x12\x1b\n" +
 	"\taction_id\x18\b \x01(\tR\bactionId\x12\x1f\n" +
 	"\vaction_type\x18\t \x01(\tR\n" +
-	"actionType2\xe2\t\n" +
+	"actionType\x12!\n" +
+	"\fpayload_json\x18\n" +
+	" \x01(\tR\vpayloadJson2\xe2\t\n" +
 	"\tAIService\x12<\n" +
 	"\x04Chat\x12\x19.mall.ai.v1.AIChatRequest\x1a\x17.mall.ai.v1.AIChatEvent0\x01\x12B\n" +
 	"\x0eSubmitFeedback\x12\x1d.mall.ai.v1.AIFeedbackRequest\x1a\x11.mall.ai.v1.Empty\x12W\n" +

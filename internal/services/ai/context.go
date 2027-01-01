@@ -52,10 +52,10 @@ func turnActionStoreFromContext(ctx context.Context) turnActionStore {
 // service drains pending drafts, emits at most one draft event ever, and ends
 // the stream with a terminal error.
 type draftSink struct {
-	mu         sync.Mutex
-	pending    []pendingDraft
-	actionN    int
-	actionErr  error
+	mu        sync.Mutex
+	pending   []pendingDraft
+	actionN   int
+	actionErr error
 }
 
 // pendingDraft is one published action proposal awaiting stream delivery.

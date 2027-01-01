@@ -53,7 +53,7 @@ func mockCustomerAgent(t *testing.T) contract.Agent {
 	t.Helper()
 	agent, err := NewAgent(context.Background(), AgentConfig{
 		Name: "mock-uat", Description: "mock", Instruction: "x", MaxIterations: 4,
-		Tools: mockAgentTools(t, "search_products", "list_my_orders", "search_policy", "search_knowledge", "draft_cart"),
+		Tools:    mockAgentTools(t, "search_products", "list_my_orders", "search_policy", "search_knowledge", "draft_cart"),
 		Provider: contract.ProviderConfig{Provider: "mock"},
 	})
 	if err != nil {

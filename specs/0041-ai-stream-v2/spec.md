@@ -50,12 +50,13 @@ adr: []
 
 **Q1 目标数值（基线已测于 A2.5/T004，证据 `.tmp/review/AI-STREAM-V2-01/Q1-BASELINE.md`；已按 Q1 裁决写死，A3 PRE-REVIEW 送终稿）**：
 
-| 指标 | 基线（现有 v1 实现，fake endpoint 工具环场景） | 目标（定死） |
-|---|---|---|
-| TTFB p50（fake endpoint，场景 mock） | 74 ms（两遍×两运行 73.5–74.0，n=30；TTFB≈端到端证实全量聚合首包；场景 mock 进程内地板 ≈0.2 ms） | 相对改善 ≥30% 且 ≤ **50** ms |
-| 端到端 p95 | 76 ms（间差 ≤1.6%） | 相对劣化 ≤5% 且 ≤ **80** ms |
-| 断流→error 事件延迟 | p50 0.2 ms / p95 0.3 ms（断连时刻→neutral 流 Recv 错误） | ≤ **5** ms |
+| 指标 | 基线（现有 v1 实现，fake endpoint 工具环场景） | 目标（定死） | 实测（T020 出口，同一测试与脚本，同环境×2） |
+|---|---|---|---|
+| TTFB p50（fake endpoint，场景 mock） | 74 ms（两遍×两运行 73.5–74.0，n=30；TTFB≈端到端证实全量聚合首包；场景 mock 进程内地板 ≈0.2 ms） | 相对改善 ≥30% 且 ≤ **50** ms | **12.2–12.5 ms**（改善 ≈83%，双条件达）；E2E-TTFB 差 ≥40ms 结构断言常绿 |
+| 端到端 p95 | 76 ms（间差 ≤1.6%） | 相对劣化 ≤5% 且 ≤ **80** ms | **74.9–78.0 ms**（最大劣化 +2.6%，双条件达） |
+| 断流→error 事件延迟 | p50 0.2 ms / p95 0.3 ms（断连时刻→neutral 流 Recv 错误） | ≤ **5** ms | **p95 ≤0.41 ms**（断连→Recv 错误，同 seam 同脚本） |
 
+> 出口实测（T020，证据 `.tmp/review/AI-STREAM-V2-01/Q1-EXIT.md`：`MALL_AI_Q1_EXIT=1` 隔离运行×2、每内两遍）三项全部达标；日常 verify 断言结构不变量（首包非聚合、E2E−TTFB≥40ms），数值门仅在校准环境隔离判定。
 > 口径：测量与**数值判定** seam = runtime 中性 `contract.MessageStream`（service 同步 1:1 映射 v1 事件，事件等价；PRE-REVIEW MJ-2 调和：目标数值仅在本冻结口径上判定，T020 用同一测试复测）；**全链**（含 gRPC/SSE 传输）断言 = 事件时序 + 首包非聚合 + 降级行为，含传输延迟仅作出口观察记录、不设数值目标（避免未校准目标，§12-4 A 亦不覆盖真链路）。脚本化 provider 生成时间 ≥66ms；相对/绝对两条件经基线核算可两全（无 2-FAIL 触发）。
 
 ## User Scenarios & Testing

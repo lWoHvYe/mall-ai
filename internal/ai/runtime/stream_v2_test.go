@@ -214,13 +214,17 @@ func TestV2ToolCallFragmentMergeLive(t *testing.T) {
 	defer srv.Close()
 	tool, err := InferTool("search_products", "s", func(_ context.Context, in struct {
 		Query string `json:"query"`
-	}) (string, error) { return `{"products":[]}`, nil })
+	}) (string, error) {
+		return `{"products":[]}`, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	orderTool, err := InferTool("list_my_orders", "o", func(_ context.Context, in struct {
 		Limit int `json:"limit"`
-	}) (string, error) { return `{"orders":[]}`, nil })
+	}) (string, error) {
+		return `{"orders":[]}`, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

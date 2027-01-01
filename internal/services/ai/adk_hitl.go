@@ -121,7 +121,12 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *aiv1.StartCampaig
 	if ferr != nil {
 		return nil, apperr.Unavailable("build campaign draft review flow", ferr)
 	}
-	rctx := contract.WithSubject(contract.WithAuditID(ctx, turnID), uid)
+	// The review run may legitimately call scoped READ tools (admin allowlist):
+	// its ctx must carry the same server-injected identity the chat entry
+	// installs. (Found by the stage-5 gate real-stack run: preview_campaign in
+	// a review run failed "authenticated user is required" — the deterministic
+	// agent never exercised tool paths, so unit scripts never covered it.)
+	rctx := withUserID(contract.WithSubject(contract.WithAuditID(ctx, turnID), uid), uid)
 	reason, rerr := flow.Start(rctx, checkpointID,
 		contract.ReviewBinding{CheckpointID: checkpointID, DraftHash: rec.DraftHash}, string(rec.Payload))
 	if rerr != nil {
@@ -132,6 +137,7 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *aiv1.StartCampaig
 			metrics.HitlValidationRejections.WithLabelValues("oversize").Inc()
 			return nil, apperr.Unavailable("campaign draft review state exceeds cap", rerr)
 		default:
+			s.log.Warn("hitl review run failed", "checkpoint", checkpointID, "error", rerr)
 			return nil, apperr.Unavailable("start campaign draft checkpoint state", rerr)
 		}
 	}
@@ -355,7 +361,7 @@ func (s *Service) ResumeCampaignDraft(ctx context.Context, req *aiv1.ResumeCampa
 	if ferr != nil {
 		return nil, apperr.Unavailable("build campaign draft review flow", ferr)
 	}
-	err = flow.Resume(contract.WithSubject(contract.WithAuditID(ctx, meta["turn_id"]), uid), checkpointID)
+	err = flow.Resume(withUserID(contract.WithSubject(contract.WithAuditID(ctx, meta["turn_id"]), uid), uid), checkpointID)
 	if err != nil {
 		// A concurrent confirm may have closed the checkpoint first; if the
 		// state is already SAVED the business write is committed, so report

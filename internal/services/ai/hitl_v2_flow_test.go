@@ -204,3 +204,49 @@ func attachReviewAssembly(t *testing.T, svc *Service) {
 	svc.reviewTools = tools
 	svc.guardrailsCfg = contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1}
 }
+
+// TestReviewRunToolAuth is the real-stack regression (stage-5 gate): a review
+// run calling a scoped read tool must see the server-injected identity.
+func TestReviewRunToolAuth(t *testing.T) {
+	// script: percent OK (<=100) preview_campaign call -> gate allows ->
+	// endpoint executes against ctx user; then suspension.
+	srv := fakeendpoint.New("deepseek-chat",
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "a-1", Type: "function", Name: "preview_campaign", ArgsDelta: `{"percent":50}`}},
+			{Finish: "tool_calls"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "a-2", Type: "function", Name: "request_admin_review", ArgsDelta: `{"reason":"pricing"}`}},
+			{Finish: "tool_calls"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{{Role: "assistant", Content: "done"}, {Finish: "stop"}}},
+	)
+	t.Cleanup(srv.Close)
+	client := redis.NewClient(&redis.Options{Addr: os.Getenv("TEST_REDIS_ADDR")})
+	t.Cleanup(func() { _ = client.Close() })
+	d := Deps{
+		Catalog: &fakeCatalog{}, Orders: &fakeOrders{}, AfterSales: &fakeAfterSales{},
+		Inventory: fakeInventory{}, RAG: fakeRAG{}, Promotion: &fakePromotion{},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+	}
+	svc, err := NewService(context.Background(), Config{Enabled: true, GuardrailsEnabled: true},
+		ProviderConfig{Provider: "deepseek", APIKey: "k", BaseURL: srv.URL() + "/", Model: "deepseek-chat", TimeoutSec: 20},
+		d, client, testLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := time.Now().UnixNano()%1_000_000_000 + 660000000
+	turnID, actionID := seedHitlCampaignAction(t, svc, uid)
+	_, err = svc.StartCampaignDraft(context.Background(),
+		&aiv1.StartCampaignDraftRequest{UserId: uid, TurnId: turnID, ActionId: actionID})
+	if err != nil {
+		t.Fatalf("review run tool path must carry identity: %v", err)
+	}
+	cp := "ai:hitl:meta:"
+	_ = cp
+	for _, r := range srv.Requests() {
+		if strings.Contains(r.Body, "authenticated user is required") {
+			t.Fatal("identity lost in review-run tool ctx")
+		}
+	}
+}

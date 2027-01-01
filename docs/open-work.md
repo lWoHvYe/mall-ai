@@ -28,7 +28,7 @@
 
 - SPEC-0006 #2（HITL Check/Resume 并发/SAVED 后 meta/owner 清理）→ 阶段 4 Release（`AI-HITL-V2-01`）
 - SPEC-0006 #4/#5（admin BFF CompleteCartDraft/campaign 入口未定义；admin 工具权限来源/暴露面）→ 后续 BFF/权限 change
-- SPEC-0007 #1（timeout/长度/TTL/20 覆盖）→ **边界覆盖测试已在阶段 2 落地**（`TestChatRejectsTooLongMessage` 长度、turn TTL/并发 + 20 条上限负例经真实 Redis seam、`TestC4TurnDeadlineWinsOverToolBudget` 超时语义），随 SPEC-0041 T020 全绿；**关闭待 T030 独立 CODE-REVIEW + T032 human Release 确认**，本行不提前记 closed。
+- SPEC-0007 #1（timeout/长度/TTL/20 覆盖）→ **closed 2027-01-01**（Release `AI-STREAM-V2-01-R1`）：边界覆盖测试 `TestChatRejectsTooLongMessage` 长度、turn TTL/并发 + 20 条上限负例经真实 Redis seam、`TestC4TurnDeadlineWinsOverToolBudget` 超时语义；T030 独立 CODE-REVIEW PASS 与 T032 human Release 已确认（本地/fake 非 live）。
 - SPEC-0007 #2/#3（偏好加载失败静默契约；usage 日切/全局并发口径）→ 阶段 3 对应 change（最迟阶段 3 Release `AI-SESSION-SCOPE-V2-01`）
 - SPEC-0007 #5（真实模型 live context eval/UAT/第二客户 live）→ follow-up；按 §12-4 A 为 known limitation
 - SPEC-0007 #6（session-reuse residual；SPEC-0039 停止后重登记）→ 阶段 3 Release `AI-SESSION-SCOPE-V2-01`
@@ -46,3 +46,9 @@
 - **T046**：human 2027-01-01 确认关闭六个继承 gaps；canonical §9 已同步。
 - **T037**：已完成——`.tmp/review/AI-RUNTIME-V2-01/` 已按 AGENTS 清理（Release record 保存关键证据；证据目录不提交），最终任务状态已更新。
 - **T034 演练 N/A 已记录**于 runbook §4：无可用非生产集群；仅本地测试/runbook 核对，未伪造 cluster drill。
+
+## 阶段 2（`AI-STREAM-V2-01-R1`，2027-01-01）后续记录
+
+- **阶段 4 前置义务（CODE-REVIEW F1）**：`tool_result.summary` 工具自带摘要的信任边界现为约定+测试；生产工具当前均不携带 summary 字段（透传分支仅场景演练）。阶段 4 引入产生端前必须补工具面规则/断言（owner lead / expiry 阶段 4 spec）。
+- **硬化 follow-up（F4 nit）**：BFF 对空 turn_id 事件按样转发不修复——provider 从不产生、CDC 无此输入；如未来需硬化，回契约/行为讨论。
+- **真栈验证后续**：storefront v2 E2E 以本地 v2 bundle + 自包含 route-mock 同 head ×2 通过；VM UAT 栈恢复后做一次全链断言重定（真实 SSE 经 BFF + 非 AI 旧 spec 回归），属部署观察项，不阻断本 Release（SPEC-0041 Release record 已披露）。

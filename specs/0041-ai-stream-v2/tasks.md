@@ -51,12 +51,12 @@
 ## Phase 6: Joint Integration & Code Review [root]
 
 - [x] T029 [root] 复核两仓最终 diff/绑定登记/版本一致性（草稿→正式 SHA 链完整；brief 同步清单逐项打勾）；端到端真实 seam（UAT 栈）同 head ×2 + 双侧 CDC 合跑 + race；证据记录。**✅ root 复核（证据 JOINT-T029.md）：契约 cb/ 零漂移（e52bc1c..HEAD 仅 BINDING/README 状态行）；mall-ai redis ×2 13 ok/0 fail/0 skip + race 绿；gin bff/gateway/admin 定向 + bff race 绿；guard 三态判定实测；BINDING consumer 行落行+N2 认可。真 UAT 栈 storefront E2E 与 v1.1.0 锁版全链重测随 T031/T032 联合阶段执行（gin 交接 ②）。**
-- [ ] T030 [独立 reviewer] **CODE-REVIEW（硬门）**：独立上下文审两仓联动面（事件时序/降级/前端解析/action 判定面/机制门有效性），checklists/stream-review 由 reviewer 勾选；报告入 `.tmp/`。blocker 清零方可进入合门。
+- [x] T030 [独立 reviewer] **CODE-REVIEW（硬门）**：独立上下文审两仓联动面（事件时序/降级/前端解析/action 判定面/机制门有效性），checklists/stream-review 由 reviewer 勾选；报告入 `.tmp/`。blocker 清零方可进入合门。**✅ code-reviewer-0041c：两仓+联合 APPROVE WITH COMMENTS、0 blocker；F2 guard 自测、F3 漂移负例补档（含无效探针如实记录）、F5 确认；F1→阶段 4 义务、F4→follow-up（open-work）。**
 
 ## Phase 7: Human Gates & Closeout [human/root]
 
-- [ ] T031 [human] 契约 PR 合入 mall-ai main + tag `contracts/ai/v1.1.0`（随合入发布）。
-- [ ] T032 [human] mall-ai 与 gin 各自独立批准合入 + Release record（SPEC-0041 §Release record 草案由 root 备好：范围、Q1 实测、known limitations（fixture C 延续/Q2 live 口径/EMC N/A/切换披露）、未决项）。
+- [x] T031 [human] 契约 PR 合入 mall-ai main + tag `contracts/ai/v1.1.0`（随合入发布）。**✅ human 授权 root 执行：契约 PR main `19c4017`+tag 已推；两仓换绑正式 tag——mall-ai `1e87b72`、gin `93947330`（末态 `8fbf09d1`），换绑后 make verify 复绿、gin --require-tag PASS；BINDING 版本链行已记。**
+- [x] T032 [human] mall-ai 与 gin 各自独立批准合入 + Release record（SPEC-0041 §Release record 草案由 root 备好：范围、Q1 实测、known limitations（fixture C 延续/Q2 live 口径/EMC N/A/切换披露）、未决项）。**✅ human 2027-01-01 授权记录批准（同阶段 1 模式）。mall-ai：本分支含 Release record 合入 main（随后合并提交）；gin：SPEC-0042 record + 独立合并同步进行。更正：上一 commit message 声称 open-work/tasks 已记录，实际锚点失配未落地、且 relock hash 误写——本提交如实补齐。**
 - [ ] T033 [root] specs/README、两仓映射节合并一致性终检（SPEC-0007 §4.1/§8 加一次性改名授权注记；SPEC-0040 harness-only 条款退役注记；SPEC-0009 §4.1 替代行；0021/0022 映射位随 0042）；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。
 - [ ] T034 [root] 清理各仓 `.tmp/review/AI-STREAM-V2-01/`（Release 后，AGENTS 要求）；T0xx 全查、`git status` 干净；阶段 3 仅在 human 明示后另立会话启动。
 

@@ -1,0 +1,76 @@
+# Research: SPEC-0040 / AI-RUNTIME-V2-01
+
+**Date**: 2027-01-01
+**Inputs**: approved proposal rev 0.5, mall-governance pilot §10.12, SPEC-0040 clarify sessions (2027-01-01).
+
+## 1. Eino target version and compile compatibility
+
+- **Decision**: Target `github.com/cloudwego/eino v0.9.24` (latest stable v0.9.x available on goproxy.cn at 2027-01-01; v0.10.0 is alpha-only and not selected).
+- **Evidence**: `go list -m -versions github.com/cloudwego/eino` lists v0.9.0…v0.9.24 plus v0.10.0-alpha.*; `go mod download github.com/cloudwego/eino@v0.9.24` succeeded.
+- **Scratch probe**: copied `internal/`, `cmd/`, `go.mod`, `go.sum` to `/tmp/mall-ai-eino-spike`; changed only root eino requirement to v0.9.24; `go mod tidy` OK; `go build ./...` passed with **no source changes** in the probe. This does **not** mean behavior is unchanged (see next finding).
+- **Rationale**: Upgrade in stage 1 keeps upgrade/refactor separate from behavior changes (stage 2+) and provides the v0.9 baseline for runtime boundary refactoring.
+
+## 2. Observed breakage under v0.9.24
+
+- **Finding**: With only the Eino bump, `go test ./internal/services/ai` fails:
+  - `TestGoldenAssistantTurns` subtests `knowledge`, `orders`, `policy`, `after-sales`, `admin-sales`, `admin-stock`, `admin-refunds`, `admin-campaign`
+  - Error: `[NodeRunError] failed to stream tool call mock-call-1: unknown tool` (ToolNode path).
+- **Interpretation**: The existing v0.7.13 tool/model wiring is not behavior-equivalent under v0.9.24; this is the confirmed implementation target for the runtime adapter work (and exactly why stage 1 must run existing tests as a gate).
+- **Other packages**: platform tests in the scratch run passed (config, consumer, grpcx, id, metrics, mq, redis, runtime, tracing).
+- **Risk**: root cause must be isolated without changing external tool/draft/stream semantics; if it requires unapproved external behavior change, stop and return to human per spec FR-001.
+
+## 3. eino-ext/openai compatibility
+
+- **Finding**: Current `github.com/cloudwego/eino-ext/components/model/openai v0.1.13` is the latest available in the queried catalog and its metadata requires eino v0.7.13. Go MVS selected v0.9.24 in the scratch probe and the module still built.
+- **Decision**: Retain eino-ext/openai v0.1.13 for stage 1 unless implementation proves an incompatibility; all openai/model API usage is confined to the runtime adapter so a future swap is isolated. Any version change must be recorded in plan/tasks/PR.
+- **Alternative rejected**: upgrading eino-ext speculatively (no newer stable version available; would add uncontrolled churn).
+
+## 4. Known v0.8/v0.9 breaking surfaces from proposal (must be represented in matrix/tests)
+
+- v0.8: callback → Middleware; `AgentMiddleware` deprecated.
+- v0.9: `WrapModel` tool-list modification not inherited by checkpoint/resume (hits current `toolAwareModel.WithTools`).
+- v0.9: `AgenticMessage` path coexists with `*schema.Message`; matrix must split both message paths.
+- Current Eino API usage found in `internal/services/ai`: adk (Runner/NewChatModelAgent/Interrupt/ResumeInfo/AgentEvent/MessageVariant/AsyncIterator), schema (Message/ToolCall/StreamReader/Pipe/ToolInfo/ToolMessage etc.), components/model (`ToolCallingChatModel`/Option), components/tool + utils (`InferTool`), compose (`ToolsNodeConfig`). All of these imports are targets for confinement under `internal/ai/runtime`.
+
+## 5. Runtime boundary / neutral vocabulary
+
+- **Decision**: Create `internal/ai/runtime/contract` for Eino-free neutral vocabulary v0 and `internal/ai/runtime` adapters as the only place importing Eino/ADK. Service code (`internal/services/ai`) consumes runtime/contract interfaces; no Eino type in non-runtime package APIs.
+- **Rationale**: Proposal D1; allows conformance tests/eval harnesses to use neutral types; bounds upgrade blast radius; enables architecture guard.
+- **Alternative rejected**: keeping Eino types in service package or a thin facade exposing Eino types (would not satisfy single boundary/tests; rework risk).
+
+## 6. Verification infrastructure decisions
+
+- **Scenario mock engine**: YAML-driven, harness-injected only; production default `AI_PROVIDER=mock` behavior unchanged. It must support the output-shape matrix required by proposal §5-1 (multi/parallel tool_calls, out-of-order/skipped Index, cumulative/incremental/truncated args JSON, unknown tool, MaxIterations escape, interrupt, stream break).
+- **Conformance**: no-network CI tests asserting neutral runtime output events; package-level tests under runtime with fixtures under test data.
+- **Capability matrix v0**: evidence artifact referenced by SPEC-0040; rows = capability × message path (`schema.Message` / `AgenticMessage`); columns = conclusion + last live verification date + owner + trigger cadence; includes v0.8/v0.9 breaking surface list. It is not the canonical behavior spec.
+- **Fixture waiver**: human clarify chose C — no pre-upgrade fixture recording/replay; no fixture sanitization/collection in this stage; tests use YAML scenario mock + existing Release AC regression. Matrix/Release record must not claim fixture/live verification; live stays known limitation (§12-4 A).
+- **Testing commands**: existing `make verify`; `TEST_REDIS_ADDR=... make verify`/targeted AI tests for Redis seams; race; architecture guard; targeted gRPC seam tests.
+
+## 7. Governance/cross-repo decisions
+
+- **Canonical**: establish `ai-runtime` canonical v0 = SPEC-0040 after human Spec approval; register in mall-ai `specs/README.md`; existing SPEC-0006/0007/0009 behavior AC remain current until later stages do partial supersession; mapping documented in `contracts/runtime-vocabulary-v0.md`/plan.
+- **ADRs**: mall-ai new ADR register starts at 0001: 0001 redo authorization, 0002 SPEC-0039/ADR-0056 supersede (§7a full package), 0003 Phase 10 evidence gate rewrite. Historical ADRs remain in gin (`docs/adr/gin/` pointers in mall-ai).
+- **§7a cross-repo**: stage 1 includes both repos' changes, each independently branched/reviewed/approved/merged; mall-ai updates SPEC-0007 §4.1/§9, specs README; gin updates SPEC-0039 frontmatter/ADR-0056 status/ADR index/roadmap-status/open-work; no large joint merge.
+- **Known gaps**: human clarify A — stage 1 inherits validation-related gaps (SPEC-0009 #1/#2/#3, SPEC-0007 #4, SPEC-0006 #1/#3); others deferred to owning stages (0006 #2→stage 4; #4/#5→later BFF/permission change; 0007 #1-3→stage 2/3; 0008 #1-4→stage 6; 0010 #1-6→stage 5/separate OpsBrief; 0011→stage 2/5). owner=lead; expiry=corresponding stage Release; snapshot in `docs/open-work.md`.
+- **RAG**: human §12-5 chose DO; scheduled as stage 6 `AI-RAG-PIPELINE-01`; stage 1 makes no retrieval/RAG behavior change. Reconfirmed by clarify.
+- **Live evidence**: §12-4 A (known limitation, non-blocking).
+
+## 8. Switching / rollback decisions
+
+- **Decision**: clarify A — drain AI pods and atomic whole-version switch; AI is optional so short unavailability is acceptable; no mixed-version reads.
+- Active turn/lease: in-flight requests interrupted (disclosed); lease keys unchanged.
+- Unclaimed `ai:action` and `draft_cart`: key/format preserved (not Eino-state-dependent in stage 1; regression to prove).
+- HITL checkpoint: if new format is unreadable by new version or old version cannot read new format, fail-closed and re-generate draft; disclose; no silent partial read.
+- Session history: cross-cut only if format compatible under upgraded Eino; otherwise one-time invalidation + disclosure.
+- usage/budget/feedback/preferences: keys/formats preserved.
+- RAG alias/pointer: unchanged in stage 1.
+- Rollback: whole-version rollback; disclose that v2-written state may be unreadable; no compatibility layer/flag; rollback drill evidence or explicit N/A limitation in record.
+
+## 9. Open technical risks (tracked for tasks/review, not unresolved clarify)
+
+1. Fix `TestGoldenAssistantTurns` under v0.9.24 without external behavior change.
+2. Refactor size: 9 production files + tests use Eino APIs; introduce neutral vocabulary without changing wire output/event fields.
+3. ADK checkpoint serialization compatibility across versions; test fail-closed path and document.
+4. eino-ext/openai behavior under v0.9 MVS; conformance/regression coverage needed.
+5. No fixture/live evidence by decision (C/A): matrix/Release must state actual evidence level; follow-up possible.
+6. Cross-repo §7a/ADR changes require separate human approvals; no unilateral merge.

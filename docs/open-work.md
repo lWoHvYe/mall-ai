@@ -60,3 +60,10 @@
 - **F1 CLOSED（随 `AI-GUARDRAILS-01-R1` Release 定格，2027-01-01）**：`tool_result.summary` 信任边界由 SPEC-0044 Q3=a 同框架定稿——动作面全部工具经代码策略表 gate（结构化 denied、0 副作用），工具自带 summary 不作为任何授权/信任输入（服务端注入的 subject/审计载体权威，AI-3）；上方"阶段 4 前置义务（CODE-REVIEW F1）"已关闭。实现锚点：`guardrails.TrustSummary`（短纯文/计数式摘要白名单+坏形态拒绝）已在 `toolResultSummary` 事件产生前把关，伪造/超长/markup/URL 摘要回退服务端计数摘要（`TestToolResultSummaryTrust`/`TestToolResultSummaryPassThrough`/`TestTrustSummary`）；冻结 C-B 场景摘要（"七天无理由"/"3 条售后"）为合规短纯文，透传语义不变。
 - **直通时延门口径更名**：SPEC-0044 起阶段 2 Q1 时延门复跑称"直通时延门（阶段 2 Q1 口径）"，护栏开启面判据为端到端 p95 劣化 ≤10%（`TestQ1GuardrailLatency`，Q6=a）。
 - **known limitations（随 Release record 披露）**：live provider 证据 N/A（§12-4 A 同口径）；规则词表为首发版本（发布=改代码，无热更面）；denied 观察期——动作 gate 拒绝语义上线后首周关注 `mall_ai_guardrail_action_denials_total` 误拦。
+
+## 阶段 4（`AI-HITL-V2-01-R1`，2027-01-02）后续记录
+
+- **FR-012 观察项已验证关闭**：checkpoint/resume 重放对 denied 计数与 GD-IN 命中计数实测 delta=0（`TestReplayCounterIdempotence`/`TestReplayAnnotationCountersStable`），无需去重；pilot §10.27 移交观察项落地为"已验证无此问题"。
+- **新观察行**：completed_without_interrupt 后 action claim 悬挂属现状 fail-closed 语义（无孤儿 checkpoint，action 需人工重发草案）；`ai:hitl:*` 值形态换代披露入 configuration.md；C-B tag `v1.3.0` 与分支 negative.yaml 改述的注释性差异已在 BINDING 登记（未来 minor 吸收）。
+- **继承观察期（0044）**：denied/词表误拦首周观察继续，审核运行同面复用不新增豁免。
+- **下一步**：阶段 5 及以后排期由 human 决定；本单无新增治理欠账。

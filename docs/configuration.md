@@ -14,7 +14,7 @@
 | `AI_MODEL` | `deepseek-chat` | 模型 id |
 | `AI_MAX_TOKENS` | `1024` | 输出 token 上限 |
 | `AI_TIMEOUT` | `30s` | 单次模型调用超时 |
-| `AI_RATE_LIMIT` | `20/10m` | 每用户请求配额 |
+| `AI_RATE_LIMIT` / `AI_RATE_WINDOW` | `20` / `10m` | 每用户请求配额（**两项分开**；`AI_RATE_LIMIT` 为纯整数，旧文档 "20/10m" 简写系误导，闸②真栈实测纠错） |
 | `AI_DAILY_TOKEN_BUDGET` | `0`（禁用） | 每用户 UTC 日 token 预算 |
 | `AI_GLOBAL_DAILY_TOKEN_BUDGET` | `0`（禁用） | 全局日 token 预算 |
 | `AI_CIRCUIT_FAILURES` / `AI_CIRCUIT_COOLDOWN` | `5` / `60s` | 连续失败熔断 |

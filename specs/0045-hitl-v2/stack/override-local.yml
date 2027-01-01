@@ -35,4 +35,8 @@ services:
   # 仅本机评测栈口径，非产品默认变更）
   ai:
     environment:
-      AI_RATE_LIMIT: 500/10m
+      AI_RATE_LIMIT: "500"
+      AI_RATE_WINDOW: 10m
+      # 尾段 429 实为 AI_DAILY_TOKEN_BUDGET=200000 撞线（评测 30+ turn 真实用量）；
+      # 评测窗口提高预算，非产品默认变更
+      AI_DAILY_TOKEN_BUDGET: "5000000"

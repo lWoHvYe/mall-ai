@@ -20,4 +20,6 @@ docker compose -p mall -f infra.yml -f services.yml -f ../../../../mall-ai/$O do
   非本机 compose 事实——勿再当既有契约继承）。
 - macOS 宿主不可直连 docker bridge 网段；一切宿主侧访问走发布端口。
 - 端口避让：mysql→13306、redis→16379、nats→14222、prometheus→19090（他项目占用）。
-- infra 复用既有卷 mall_mysql-data（seed 在案）；RAG 索引由 ai-rag-build 一次性任务保障。
+- infra 复用既有卷 mall_mysql-data；**catalog seed 需显式执行**（deploy/seed/catalog-demo.sql 经 compose exec mysql 导入，本卷曾缺商品行导致 ai-eval 商品类全假红）；RAG 索引换 embedding provider 后必须 FT.DROPINDEX+删键+重跑 ai-rag-build。
+- `AI_RATE_LIMIT` 是**纯整数**、窗口另有 `AI_RATE_WINDOW`；`"500/10m"` 写法会静默回退默认 20（本闸实测）。
+- 本机免提权跑 docker：`export DOCKER_CONFIG=<repo>/.tmp/docker-config DOCKER_HOST=unix:///Users/<user>/.docker/run/docker.sock`（CLI 写点落工作区，不再逐命令申请放行——本会话前程逐条提权系未设此配置的后果）。

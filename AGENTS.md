@@ -19,6 +19,7 @@
 - **并发与写所有权**：同一时刻本仓至多一个写会话；root 交接后声明所有权移交，本仓会话上报跨仓问题后停笔等待；写前检查 `git status`/未提交 diff，发现非己方改动停手上报；别仓状态（tag/main）现查远端，不依赖他会话记忆。
 - **本仓负责**：C-A/C-B 契约与 ai 域 canonical、runtime/service、AI 工具/HITL/RAG 及相关测试/证据。
 - **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需多仓一致。遇到这些情况停下并上报 root/human；跨仓 brief **必须持久化**（本仓 change packet 的 cross-repo coordination 一节或 PR 描述），会话内文本仅作草稿。涉及多权威点的行为变更（如 SSE：SPEC-0007 + `contracts/ai/` + gin SPEC-0021/0022）须在 brief 列全同步清单与合入顺序。
+- **机制优先与分级**：L-A（接口/行为耦合）的兼容安全主要由机制承接——`contracts/ai/` schema/scenarios、Draft SHA 绑定登记、锁版 `cross-check`；brief 承重 = 冻结版本 + 合入顺序 + 同步清单。L-B（指针/文档同步）走本仓纯文档通道（§2），不进控制面、不需要 brief。
 - **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
 
 ## 1. 角色

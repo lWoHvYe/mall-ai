@@ -16,15 +16,15 @@
 
 ## Phase 3: User Story 1 — 模型驱动审核运行产生 interrupt（P1 主路径）
 
-- [ ] T006 [mall-ai] `internal/ai/runtime/review_tool.go`：`request_admin_review` 工具（参数封闭集 reason∈{policy,pricing,identity,other}+可选 summary_ref≤64 rune；首跑 `tool.StatefulInterrupt(ctx, info{checkpointID, draftHash, reason}, nil)`——info 取自 `contract.ReviewBinding(ctx)`，无草案正文；resume 重放分支返回 `REVIEW_CONFIRMED`；Eino 类型不出 runtime 包）。使 T003 中断/悬挂组转绿。
-- [ ] T007 [mall-ai] `internal/ai/runtime/adk_hitl.go` 重写：删 `draftReviewAgent`；`NewReviewFlow(ReviewConfig{Provider, Tools, Guardrails, Admin, Logger, MaxIterations≤8, TimeoutSec, CheckpointStore})` 内部经 `newAgentWithModel` 单点装配（T004 哨兵转绿前提）；`Start(ctx, checkpointID, reviewInput)` 驱动 iterator 至 interrupted/终局（outcome 计数）；`ErrNoInterrupt` 语义保留。
+- [ ] T006 [mall-ai] `internal/ai/runtime/review_tool.go`：`request_admin_review` 工具（参数封闭集 reason∈{policy,pricing,identity,other}+可选 summary_ref（≤64 rune，canonical 出处 data-model.md §3 审核运行 + research R-3）；首跑 `tool.StatefulInterrupt(ctx, info{checkpointID, draftHash, reason}, nil)`——info 取自 `contract.ReviewBinding(ctx)`，无草案正文；resume 重放分支返回 `REVIEW_CONFIRMED`；Eino 类型不出 runtime 包）。使 T003 中断/悬挂组转绿。
+- [ ] T007 [mall-ai] `internal/ai/runtime/adk_hitl.go` 重写：删 `draftReviewAgent`；`NewReviewFlow(ReviewConfig{Provider, Tools, Guardrails, Admin, Logger, MaxIterations≤8, TimeoutSec, CheckpointStore})` 内部经 `newAgentWithModel` 单点装配（T004 哨兵转绿前提）；`Start(ctx, checkpointID, reviewInput)` 驱动 iterator 至 interrupted/终局（outcome 计数）；`ErrNoInterrupt` 语义保留。**既有确定性用例迁移必须同 commit 完成**（TestDraftReviewAgentInterruptsAndResumes→ReviewFlow 形态、Incompatible→version/结构 fail-closed 形态；删除-迁移同批，防编译断裂与覆盖义务悬空）。
 - [ ] T008 [mall-ai] `internal/ai/runtime/guardrails/policy.go`：SurfaceAdmin 表加 `request_admin_review`（挂起语义非写）；SurfaceCustomer 明确不含（跨面=GD-AX-01 用例）。
-- [ ] T009 [mall-ai] `internal/services/ai/review_assembly.go`：`buildReviewFlow(d Deps, provider, reviewInput)` ——复用 admin allowlist（newAdminTools）+ 审核工具 + d.Guardrails/d.Logger（唯一装配路径；无第二构造函数）；checkpoint 体积上限常量与拒写包装（oversize→错误+kind 计数）。
+- [ ] T009 [mall-ai] `internal/services/ai/review_assembly.go`：`buildReviewFlow(d Deps, provider, reviewInput)` ——复用 admin allowlist（newAdminTools）+ 审核工具 + d.Guardrails/d.Logger（唯一装配路径；无第二构造函数）；checkpoint 体积上限常量与拒写包装（oversize→错误+kind 计数）同时产出 **checkpoint 敏感度评估表**（agent 态字段×敏感度×落盘 Redis 30m 面×脱敏结论），入 `.tmp/review/AI-HITL-V2-01/SENSITIVITY.md` 并把披露行带入 Release record 预稿（提案 §10.2 义务，FR-003）。
 - [ ] T010 [mall-ai] `internal/services/ai/adk_hitl.go` StartCampaignDraft 接线：claim 后改走 `buildReviewFlow`；interrupt 观测记录（slog type=interrupt 事件行 + counter，US5 联动）；meta 写入加 `review_version`；错误映射 parity（T004 组全绿）；悬挂面负例（V10：completed_without_interrupt 时 action 已 claim、无 meta/cp 可恢复，测试钉死现状语义并入 Release 披露）。
 
 ## Phase 4: User Story 2 — Resume 双权威校验与输出抑制（P1）
 
-- [ ] T011 [mall-ai] `internal/services/ai/adk_hitl.go` ResumeCampaignDraft 接线：校验链=现状 `validateDraftCheckpoint` + 新增 checkpoint 侧完备性（存在/体积/结构/`review_version`），任一失败=拒绝+kind 计数+0 执行（数据模型 data-model §2 全部字段校验：meta.review_version、meta.state、meta.draft_hash、meta.owner 旁证；约束以 data-model.md Entity.field 为准）；通过后经 `ReviewFlow.Resume` 驱动至终态，CAS CONFIRMING→SAVED→close（现状机位与并发收敛不变）。
+- [ ] T011 [mall-ai] `internal/services/ai/adk_hitl.go` ResumeCampaignDraft 接线：校验链=现状 `validateDraftCheckpoint` + 新增 checkpoint 侧完备性（存在/体积/结构/`review_version`），任一失败=拒绝+kind 计数+0 执行（校验字段以 data-model.md §1（HITL meta）为 canonical：`meta.state`、`meta.draft_hash / meta.campaign_code / meta.rule_code`、`meta.turn_id / meta.action_id`、`meta.review_version`、owner 旁证（`ai:hitl:owner:*`））；通过后经 `ReviewFlow.Resume` 驱动至终态，CAS CONFIRMING→SAVED→close（现状机位与并发收敛不变）。
 - [ ] T012 [mall-ai] 抑制面断言 `internal/services/ai/hitl_v2_flow_test.go`：resume 成功路径四观察点零增量（v2 事件 sink、turn action 表、会话历史键、审计无模型终答原文），逐项 `TestHitlV2ResumeSuppression`。
 - [ ] T013 [mall-ai] resume 续跑工具面负例：模型在 resume 段尝试越权工具（写形态参数/跨用户）→ gate denied、状态推进不受影响、denied 计数单次（含 FR-012 重放计数实测 `TestReplayCounterIdempotence`，结论二选一预备好数据供 T030 回写 open-work）。
 
@@ -35,8 +35,8 @@
 ## Phase 6: User Story 4 — UAT E2E 负例三件套与对抗矩阵（P1，真 Redis）
 
 - [ ] T015 [mall-ai] `TestHitlV2E2E_SaveFailure`（Store.Set 故障注入→Start 无 INTERRUPTED 假象、错误如实、计数）与 `TestHitlV2E2E_DuplicateConfirm`（并发双 Resume CAS 收敛单次终态）在 `internal/services/ai/hitl_v2_e2e_test.go`（TEST_REDIS_ADDR 6380、唯一 uid、只删己键）。
-- [ ] T016 [mall-ai] `TestHitlV2E2E_AbortThenResume` + V1–V6 对抗矩阵落地（篡改/ hash 不符/ cp 缺失/越权/超体积/旧版本形态样本），每行断言"拒绝+状态不漂移+0 执行+kind 计数"。
-- [ ] T017 [mall-ai] 既有 HITL 族迁移：`TestDraftReviewAgentInterruptsAndResumes`/`TestResumeReviewCheckpointIncompatibleFailsClosed` 改写为 ReviewFlow 形态（覆盖义务转移注记随 commit），确定性 agent 删除携矩阵行说明（哨兵删除规则同 0044）。
+- [ ] T016 [mall-ai] `TestHitlV2E2E_AbortThenResume` + V1–V6 对抗矩阵落地（篡改/ hash 不符/ cp 缺失/越权/超体积/旧版本形态样本），每行断言"拒绝+状态不漂移+0 执行+kind 计数"。另含 **resume 期间存储故障**行（US2#4：Get/Set 中途失败→拒绝终态推进、kind=missing/错误如实、可观测）。
+- [ ] T017 [mall-ai] 既有 HITL 族迁移**复核位**：确认迁移已随 T007 同 commit 落地（覆盖义务转移注记、确定性 agent 删除携矩阵行说明，哨兵删除规则同 0044），并复核迁移后用例仍真覆盖原断言面。
 
 ## Phase 7: User Story 5 — interrupt 事件面兑现与 C-B additive（P2）
 

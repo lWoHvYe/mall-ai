@@ -3,6 +3,9 @@ package runtime
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -138,5 +141,65 @@ func TestMockModelReadsCallTimeTools(t *testing.T) {
 	}
 	if len(msg.ToolCalls) != 1 || msg.ToolCalls[0].Function.Name != "list_my_orders" {
 		t.Fatalf("tool calls = %+v", msg.ToolCalls)
+	}
+}
+
+// TestDeepSeekAdapterStreamContract verifies the eino-ext adapter's streaming
+// path under eino v0.9.24 (SSE chunks to schema messages).
+func TestDeepSeekAdapterStreamContract(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintln(w, `data: {"id":"chatcmpl-s","object":"chat.completion.chunk","created":1,"model":"deepseek-chat","choices":[{"index":0,"delta":{"role":"assistant","content":"hi"},"finish_reason":null}]}`)
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, `data: {"id":"chatcmpl-s","object":"chat.completion.chunk","created":1,"model":"deepseek-chat","choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}`)
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, "data: [DONE]")
+		fmt.Fprintln(w)
+	}))
+	defer srv.Close()
+	cm, err := newChatModel(context.Background(), ProviderConfig{
+		Provider: "deepseek", APIKey: "test-key", BaseURL: srv.URL + "/", Model: "deepseek-chat", TimeoutSec: 5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream, err := cm.Stream(context.Background(), []*schema.Message{{Role: schema.User, Content: "hi"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	var content string
+	for {
+		chunk, recvErr := stream.Recv()
+		if errors.Is(recvErr, io.EOF) {
+			break
+		}
+		if recvErr != nil {
+			t.Fatal(recvErr)
+		}
+		if chunk != nil {
+			content += chunk.Content
+		}
+	}
+	if content != "hi" {
+		t.Fatalf("stream content = %q, want hi", content)
+	}
+}
+
+// TestDeepSeekAdapterStreamError verifies provider errors propagate through
+// the eino-ext adapter rather than being swallowed.
+func TestDeepSeekAdapterStreamError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"error":{"message":"provider down"}}`, http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+	cm, err := newChatModel(context.Background(), ProviderConfig{
+		Provider: "deepseek", APIKey: "test-key", BaseURL: srv.URL + "/", Model: "deepseek-chat", TimeoutSec: 5,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cm.Stream(context.Background(), []*schema.Message{{Role: schema.User, Content: "hi"}}); err == nil {
+		t.Fatal("expected stream error from provider 500")
 	}
 }

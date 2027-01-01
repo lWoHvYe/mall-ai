@@ -1,5 +1,5 @@
 name: out-of-order-index
-description: Tool-call chunks arrive out of order and with skipped/duplicate indexes; normalization sorts by index.
+description: Tool-call chunks arrive out of order; normalization sorts by index.
 chunks:
   - role: assistant
     content: ""

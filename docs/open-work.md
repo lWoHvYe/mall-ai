@@ -24,7 +24,7 @@
 
 ## 阶段 1 目前未完成/后续
 
-- SPEC-0040 实现/验证任务尚未全部完成；`specs/0040-ai-runtime-v2/spec.md` Approved v1.0.0 但尚未 Release；human 合入/Release record 待执行。
+- SPEC-0040 实现/验证/独立实现审查已完成（审查 findings 已修复；HEAD 见分支）；`specs/0040-ai-runtime-v2/spec.md` Approved v1.0.0 但尚未 Release；**T036 human 合入/Release record 待执行**。
 - 升级前 fixture 录制/replay 由 human clarify C 明确豁免；live provider 证据按 §12-4 A 为 known limitation；不得声称为已验证。
 - RAG 管线迁移按 §12-5 决定“做”，排期阶段 6，不在阶段 1。
-- 独立审查（PRE-REVIEW/CODE-REVIEW）、human 合门与最终回归待完成。
+- 独立审查：post-implementation 独立上下文 review 已完成（APPROVE WITH COMMENTS for implementation；merge/Release blockers 已修复）；未单独记录 pre-implementation design review（阶段 1 提案风险分级为“中”，human 直接批准 SPEC/ADR——作为过程限制披露，不声称已满足高风险双审查）。human 合门与最终 Release record 待执行。

@@ -19,5 +19,5 @@
 
 ## mall-ai ADR
 - [ADR-0001](0001-ai-runtime-v2-redo-authorization.md) — AI Runtime v2 重做授权（提案 §12-1）：框架能力验证目标、直接切换与不变量（Accepted；human 2027-01-01 批准）
-- [ADR-0002](0002-spec-0039-adr-0056-supersede.md) — SPEC-0039 / gin ADR-0056 supersede（§7a 完整包；Proposed；2027-01-01）
+- [ADR-0002](0002-spec-0039-adr-0056-supersede.md) — SPEC-0039 / gin ADR-0056 supersede（§7a 完整包；Accepted；human 2027-01-01 批准）
 - [ADR-0003](0003-phase10-evidence-gate.md) — Phase 10 证据门改写：矩阵+评测证据齐备才可生产启用 multi-agent/路由（Accepted；human 2027-01-01 批准）

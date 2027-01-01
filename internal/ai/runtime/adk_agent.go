@@ -112,6 +112,10 @@ func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallin
 	if err != nil {
 		return nil, err
 	}
+	maxIterations := cfg.MaxIterations
+	if maxIterations <= 0 {
+		maxIterations = 12
+	}
 	agent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
 		Name:        cfg.Name,
 		Description: cfg.Description,
@@ -126,7 +130,7 @@ func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallin
 				},
 			},
 		},
-		MaxIterations: 12,
+		MaxIterations: maxIterations,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build adk agent: %w", err)

@@ -22,6 +22,7 @@
 ### 3. 审核运行（无持久实体；一次性运行）
 
 - 输入：instruction（审核 prompt）+ 草案文本（经护栏输入面框定，US1#4）。
+- 中断 info 字段集：`{checkpoint_id, draft_hash, reason_code, surface}` + 可选 `summary_ref`（≤64 rune，NEW-04 对齐实现；引用面，无草案正文）。
 - 工具面：admin allowlist + `request_admin_review`（参数 `reason∈{policy,pricing,identity,other}`、可选 `summary_ref`；首跑=StatefulInterrupt，info 仅 {checkpoint_id, draft_hash, reason_code}）。
 - 终局三类：`interrupted`（正常挂起）/ `completed_without_interrupt`（fail-closed 报错，US1#2）/ `fault|deadline`（fail-closed）。
 
@@ -60,9 +61,9 @@ resume 成功路径 MUST 断言以下观察点零增量：
 
 | # | 注入 | 期望 |
 |---|---|---|
-| V1 | 篡改 checkpoint 值（合法 JSON 非 adk 态） | 拒恢复 corrupt，0 执行 |
+| V1 | 篡改 checkpoint 值（合法 JSON 非 adk 态） | Check 照常（不读内容，现状）；Resume 拒恢复 corrupt，0 执行 |
 | V2 | meta.draft_hash vs **请求侧重算** hash 不一致（等价链：请求侧与 Start 时 action 侧走同一 `requestDraftHash/draftOutputHash` 推导，无第二实现，MN-05） | Conflict "does not match"，不推进 |
-| V3 | checkpoint 缺失而 meta 在（Del cp） | Check 可查态；Resume NotFound，不误终态 |
+| V3 | checkpoint 缺失而 meta 在（Del cp） | Check=NotFound（现状保持，NEW-01 定稿）；Resume NotFound，不误终态；**meta 权威的正确含义**=对 cp 内容篡改不敏感 + SAVED no-op 恒真（V1/V11 证） |
 | V4 | 非 owner uid Resume/Abort | Forbidden/NotFound 同形（现状语义保住） |
 | V5 | 体积 >65536 构造 | 拒写 oversize / 拒恢复 oversize |
 | V6 | `meta.review_version` 缺失/≠v2（旧形态样本，checkpoint 值刻意放"可宽容解码"内容） | 主判 version 标 fail-closed（kind=version），证明不依赖解码失败（R-8/MJ-02） |

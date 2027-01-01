@@ -32,3 +32,9 @@
 | 消费端影响 | **零必须跟进**：gin 既有"已知类型解析+warn+不向 SSE 转发+不断流"策略对 v1.1.0 冻结集行为逐字不变；review 工件不在其消费路径。gin 锁版升级属后续 change。 |
 | 主模块 require | mall-ai go.mod 维持 `contracts/ai v1.2.0`——**本次为 schema/docs 内容变更，Go 包不变**（MN-07 防漂移误读；require 升级随未来需要时另行锁定+重测）。 |
 | 执行义务 | `internal/services/ai/hitl_v2_review_scenario_test.go::TestHitlV2ReviewScenarioReplay` 对 review 工件做真重放校验（contracts README §6 可执行义务）；`scenarios/` 顶层 frozen set（count==7）与 loader 未触碰。 |
+
+> **NEW-03 登记（收口批注）**：tag `contracts/ai/v1.3.0` 锚定 `bd23e3b`；其后的
+> `interrupt-reserved-negative.yaml` **措辞改述**（聊天面零漂移守卫语义，零结构/零计数变更）
+> 落在分支后续 commit——发布快照与分支现文存在**纯注释性差异**，按纪律**不回改已推 tag**；
+> 该差异随 0045 合入 main 后由下一次契约 tag（未来 v1.3.1+）自然吸收，消费端零影响
+> （场景 yaml 非 Go 包内容，gin 绑定行为不变）。

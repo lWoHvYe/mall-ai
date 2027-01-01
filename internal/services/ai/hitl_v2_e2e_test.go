@@ -486,7 +486,7 @@ func TestHitlV2AdversarialKindCounters(t *testing.T) {
 	bad.Campaign = &aiv1.AICampaignDraft{Code: "TAMPERED"}
 	if _, err := svc.CheckCampaignDraft(ctx, bad); err == nil || codeOf(err) != apperr.CodeConflict {
 		t.Fatalf("hash mismatch must Conflict: %v", err)
-	}
+	} // V2: meta.draft_hash vs 请求侧重算（等价链，MN-05）
 	if dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("corrupt")) <= before {
 		t.Fatal("kind=corrupt not counted on hash mismatch")
 	}
@@ -496,9 +496,12 @@ func TestHitlV2AdversarialKindCounters(t *testing.T) {
 	if err := client.Del(ctx, "ai:hitl:cp:"+cp).Err(); err != nil {
 		t.Fatal(err)
 	}
+	// V3 per NEW-01 定稿: cp KEY missing on the effective path = NotFound
+	// (preserved current behaviour; meta authority means content-tamper
+	// insensitivity (V1) + SAVED no-op (V11), NOT cp-key invisibility).
 	beforeM := dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("missing"))
-	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err == nil {
-		t.Fatal("check must fail when checkpoint key gone on effective path")
+	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err == nil || codeOf(err) != apperr.Code("NOT_FOUND") {
+		t.Fatalf("check on missing cp key must be NotFound (current): %v", err)
 	}
 	if dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("missing")) <= beforeM {
 		t.Fatal("kind=missing not counted")
@@ -524,3 +527,32 @@ func TestReplayAnnotationCountersStable(t *testing.T) {
 	}
 	t.Logf("FR-012 full closure: denials delta=0 (TestReplayCounterIdempotence) AND GD-IN-01 annotation delta=0 across Check+Resume — replay never double-counts")
 }
+
+// TestHitlV2ResumeOversizeReadRejected — NEW-02: the resume-side read gate
+// (cappedStore.Get > cap) is exercised explicitly.
+func TestHitlV2ResumeOversizeReadRejected(t *testing.T) {
+	svc, _, client, cp := startReviewFixture(t)
+	ctx := context.Background()
+	uid := ownerOf(t, client, cp)
+	if _, err := svc.CheckCampaignDraft(ctx, resumeReq(t, uid, cp)); err != nil {
+		t.Fatal(err)
+	}
+	svc.checkpointOverride = &hugeValueStore{}
+	before := dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("oversize"))
+	if _, err := svc.ResumeCampaignDraft(ctx, resumeReq(t, uid, cp)); err == nil {
+		t.Fatal("oversize stored checkpoint must fail closed on resume read")
+	}
+	if dto.ToFloat64(metrics.HitlValidationRejections.WithLabelValues("oversize")) <= before {
+		t.Fatal("kind=oversize not counted on resume read gate")
+	}
+	if meta := hitlMeta(t, client, cp); meta["state"] != "CONFIRMING" {
+		t.Fatalf("state drifted on oversize rejection: %v", meta)
+	}
+}
+
+type hugeValueStore struct{}
+
+func (h *hugeValueStore) Get(_ context.Context, _ string) ([]byte, bool, error) {
+	return make([]byte, 70*1024), true, nil
+}
+func (h *hugeValueStore) Set(_ context.Context, _ string, _ []byte) error { return nil }

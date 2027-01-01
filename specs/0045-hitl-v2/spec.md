@@ -58,7 +58,7 @@ Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可�
 **Acceptance Scenarios**:
 1. Given INTERRUPTED，When Abort，Then CAS 终态（保住 AC-AIH-10 行为），重复 Abort 幂等/按现状语义。
 2. Given 已 aborted（FAILED），When Resume，Then 拒绝（Resume 仅 CONFIRMING），0 执行、状态不漂移；When Check（现状重试门），Then FAILED→CONFIRMING 允许且审核运行不重放拒绝反馈。**"同形"操作定义**：该 checkpoint 后续 resume 进入模型的输入消息序列与未经 abort 的首次确认路径逐字段相等（instruction+原中断点消息态），且消息/工具参数中不存在任何 reason/拒绝反馈类字段（判据：与首确认基线样本字节级一致）。
-3. Given checkpoint 缺失/损坏而 meta 完好，When Check，Then meta 权威照常返回状态，不因载荷异常而误报。
+3. Given checkpoint 值被**篡改**而 meta 完好，When Check，Then 照常通过（现状语义：Check 不读 cp 内容——meta 权威对载荷内容不敏感），损坏仅在 Resume 执行面 fail-closed。Given cp 键**缺失**而 meta 完好，Then Check=NotFound（**现状保持**，NEW-01 定稿：CP 存在性属有效路径校验位，非权威面失守；SAVED no-op 路径不受影响）。
 
 ### US4 - 失败与对抗负例（P1，UAT E2E 义务）
 

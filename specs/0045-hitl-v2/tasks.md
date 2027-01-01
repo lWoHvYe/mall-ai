@@ -36,14 +36,14 @@
 
 [x] T011 [mall-ai] `internal/services/ai/adk_hitl.go` ResumeCampaignDraft 接线：校验链=现状 `validateDraftCheckpoint` + 新增 checkpoint 侧完备性（存在/体积/结构/`review_version`），任一失败=拒绝+kind 计数+0 执行（校验字段以 data-model.md §1（HITL meta）为 canonical：`meta.state`、`meta.draft_hash / meta.campaign_code / meta.rule_code`、`meta.turn_id / meta.action_id`、`meta.review_version`、owner 旁证（`ai:hitl:owner:*`））；**执行序按 data-model §2（SAVED 短路先行，新校验仅在 CONFIRMING 有效路径）**；通过后经 `ReviewFlow.Resume` 驱动至终态，CAS CONFIRMING→SAVED→close（现状机位与并发收敛不变）。**✅ Resume 接线（SAVED 短路先行 MJ-03 序、version 主判、oversize kind 计数）**
 
-[x] T012 [mall-ai] 抑制面断言 `internal/services/ai/hitl_v2_flow_test.go`：resume 成功路径四观察点零增量（v2 事件 sink、turn action 表、会话历史键、审计无模型终答原文），逐项 `TestHitlV2ResumeSuppression`。**✅ TestHitlV2ResumeSuppression 四观察点绿（含 abort reason 不回流模型）**
+[x] T012 [mall-ai] 抑制面断言 `internal/services/ai/hitl_v2_flow_test.go`：resume 成功路径四观察点零增量（v2 事件 sink、turn action 表、会话历史键、审计无模型终答原文），逐项 `TestHitlV2ResumeSuppression`。**✅ TestHitlV2ResumeSuppression 四观察点绿（重排后真实前置快照，MJ-4）；"abort 不回流"专测=TestHitlV2AbortRetryInputSameShape（NEW-05 指位修正）**
 
-[x] T013 [mall-ai] resume 续跑工具面负例：模型在 resume 段尝试越权工具（写形态参数/跨用户）→ gate denied、状态推进不受影响、denied 计数单次（含 FR-012 重放计数实测 `TestReplayCounterIdempotence`，结论二选一预备好数据供 T030 回写 open-work）。**✅ TestReplayCounterIdempotence 实测 delta=0 → 结论"维持观察、无需去重"（T028 回写 open-work）**
+[x] T013 [mall-ai] resume 续跑工具面负例：模型在 resume 段尝试越权工具（写形态参数/跨用户）→ gate denied、状态推进不受影响、denied 计数单次（含 FR-012 重放计数实测 `TestReplayCounterIdempotence`，结论二选一预备好数据供 T030 回写 open-work）。**✅ TestReplayCounterIdempotence 实测 delta=0 + TestReplayAnnotationCountersStable（GD-IN-01 delta=0，NEW-05 补记）→ 结论"维持观察、无需去重"（T028 回写 open-work）**
 
 
 ## Phase 5: User Story 3 — Abort 终态与 Check 权威面（P1）
 
-[x] T014 [mall-ai] 负例回归 `TestHitlV2AbortSemantics`：FAILED 直接 Resume 拒绝（state kind）、重复 Abort 幂等现状、SAVED 不回退、Check 在 cp 缺失/meta 完好时权威照常、FAILED→CONFIRMING 重试门可用且模型侧输入与首确认同形（无拒绝反馈字段）——确认现状代码后仅补断言即绿的强化用例（若发现语义漂移即为 bug，修 services 面）。**✅ TestHitlV2AbortSemantics 绿（含现 CAS 语义修正：SAVED 后 Abort=terminal no-op success）**
+[x] T014 [mall-ai] 负例回归 `TestHitlV2AbortSemantics`：FAILED 直接 Resume 拒绝（state kind）、重复 Abort 幂等现状、SAVED 不回退、Check 对 cp 内容篡改不敏感（现状）、cp 键缺失时 Check=NotFound（现状保持，NEW-01）、FAILED→CONFIRMING 重试门可用且模型输入与首确认基线归一化逐字节相等（TestHitlV2AbortRetryInputSameShape）（无拒绝反馈字段）——确认现状代码后仅补断言即绿的强化用例（若发现语义漂移即为 bug，修 services 面）。**✅ TestHitlV2AbortSemantics 绿（含现 CAS 语义修正：SAVED 后 Abort=terminal no-op success）**
 
 
 ## Phase 6: User Story 4 — UAT E2E 负例三件套与对抗矩阵（P1，真 Redis）

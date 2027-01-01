@@ -33,7 +33,7 @@
 
 ## R-5 checkpoint 体积上限
 
-- **Decision**: 代码常量 `reviewCheckpointMaxBytes = 65536`；超限 fail-closed（Start 拒写→错误映射 Unavailable；Resume 拒恢复→Conflict 类），独立 metric kind=`oversize`。
+- **Decision**: 代码常量 `reviewCheckpointMaxBytes = 65536`；超限 fail-closed（Start 拒写→错误映射 Unavailable；Resume 拒恢复→Unavailable 类（services 错误面统一"resume campaign draft checkpoint state"分类，kind=oversize 计数；NEW-02 对齐实现）），独立 metric kind=`oversize`。
 - **Rationale（预估+复测门，MN-02/MN-06 修正）**: 预估值——现草案 action payload <4KB（turn action 存储同值），审核运行消息态=instruction+≤8 轮工具消息，预估 checkpoint JSON 约 6-12KB；64KB≈5× 安全余量。**T009 复测门**：证据脚本对**两类终局**（interrupted 挂起点宽度 / completed_without_interrupt 长终答宽度）实测入证据；若 interrupted 类 >32KB 或 completed 类常态超界 → 回 plan 修数值（不许实现期私改）。
 - **Alternatives**: 不设上限——提案 §10.2 点名"体积/敏感度评估"欠账，否。
 

@@ -341,8 +341,8 @@ func TestUsageDayAttribution(t *testing.T) {
 	}
 	// Q4(a): attribution is the day the turn STARTED (budget read day), not the
 	// (possibly crossed) day the deferred accounting runs.
-	if v, _ := client.Get(ctx, fmt.Sprintf("ai:usage:20270101:%d", uid)).Result(); !strings.Contains(fmt.Sprint(v), "10") {
-		t.Fatalf("turn-start day usage key missing/incorrect (prompt tokens not attributed to 20270101): %q", v)
+	if v, err := client.HGet(ctx, fmt.Sprintf("ai:usage:20270101:%d", uid), "tokens").Result(); err != nil || v != "15" {
+		t.Fatalf("turn-start day usage hash missing/incorrect (want tokens=15 on 20270101): %q err=%v", v, err)
 	}
 	if exists, _ := client.Exists(ctx, fmt.Sprintf("ai:usage:20270102:%d", uid)).Result(); exists != 0 {
 		t.Fatal("usage was back-attributed to the crossed midnight day (Q4 violation)")

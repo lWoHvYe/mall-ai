@@ -133,6 +133,12 @@ func (s SessionScope) ScopeID() string {
 	return hex.EncodeToString(sum[:])[:24]
 }
 
+// sidSHA12 is the standalone form of the pin (data-model §1).
+func sidSHA12(sid string) string {
+	sum := sha256.Sum256([]byte(normalizeClientSessionID(sid)))
+	return hex.EncodeToString(sum[:])[:12]
+}
+
 // SidSHA12 = hex(sha256(normalized sid))[:12] — 6 bytes rendered as 12 hex
 // chars (data-model §1 pin; distinct from the retired 24-hex legacy form).
 func (s SessionScope) SidSHA12() string {

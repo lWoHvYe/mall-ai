@@ -306,8 +306,15 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		return status.Error(codes.Unavailable, "assistant is not available")
 	}
 	var promptTokens, completionTokens int64
+	// Q4=a: attribution day is snapshotted when the turn starts (budget check
+	// reads the same day); the deferred accounting books THERE even if the
+	// clock crosses UTC midnight before done.
+	usageDay := ""
+	if s.usage != nil {
+		usageDay = s.usage.CurrentDay()
+	}
 	defer func() {
-		s.recordUsage(ctx, req.GetUserId(), promptTokens, completionTokens)
+		s.recordUsage(ctx, usageDay, req.GetUserId(), promptTokens, completionTokens)
 	}()
 	out, err := runner.Stream(ctx, turns)
 	if err != nil {
@@ -454,7 +461,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 
 // recordUsage persists the token counters and exposes metrics. It runs after a
 // provider stream, whether the answer completed or failed mid-stream.
-func (s *Service) recordUsage(ctx context.Context, userID int64, prompt, completion int64) {
+func (s *Service) recordUsage(ctx context.Context, day string, userID int64, prompt, completion int64) {
 	if prompt <= 0 && completion <= 0 {
 		return
 	}
@@ -468,11 +475,11 @@ func (s *Service) recordUsage(ctx context.Context, userID int64, prompt, complet
 	if s.usage == nil {
 		return
 	}
-	if err := s.usage.Add(ctx, userID, prompt, completion, costCents); err != nil {
+	if err := s.usage.Add(ctx, day, userID, prompt, completion, costCents); err != nil {
 		s.log.Warn("ai usage add failed", "user_id", userID, "error", err)
 	}
 	if s.globalBudget > 0 {
-		if err := s.usage.AddGlobal(ctx, prompt, completion, costCents); err != nil {
+		if err := s.usage.AddGlobal(ctx, day, prompt, completion, costCents); err != nil {
 			s.log.Warn("ai global usage add failed", "error", err)
 		}
 	}

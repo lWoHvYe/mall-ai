@@ -6,21 +6,11 @@
 
 ## Phase 1: Setup & Gates & Red Seams
 
-- [ ] T001 [mall-ai] 环境自检与起点核对：`source scripts/dev-env.sh`；探测既有 redis-stack（16379→6380，均无则停手上报，禁新起容器）；`git fetch` 核对 HEAD 起点声明（`0043-session-scope-v2` ⊇ `origin/main@514ae19`）；结果追加 `.tmp/.../START.md`（quickstart §0）。
-- [ ] T002 [mall-ai] RED seam 集（先红，允许在 human 批准前存在红态；`internal/services/ai/scope_test.go`、`session_scope_test.go`、`internal/platform/config` 测试）：
-  - `TestSessionScopeNormalization`（kind 白名单/未知 kind 维持既有 InvalidArgument（CSB-03 保留，spec 修正项）、ref 控制字符 strip+128 截、sid 64 截/空→default、surface 仅服务端、ns 空→`d`、`\x00` 域分隔不串位、同输入两次哈希同值——逐字段引用 data-model.md §1：`SessionScope.Surface`/`SessionScope.ContextKind`/`SessionScope.ContextRef`/`SessionScope.RuntimeNS`/`SessionScope.ClientSessionID`（含"截断后声明语义"碰撞面与 data-model §1 尾注哈希输入规则））；
-  - `TestConfigRuntimeNS`（解析/默认值）；
-  - `TestSessionScopeContinuity`（同元组两轮连续装载；新 sid 空历史；admin/surface 分键）；
-  - `TestScopeIsolation`（真 Redis 跨用户/跨 surface/跨 context 互不可见 + 0 副作用）、`TestScopeAdminSpoof`（storefront 请求声称 admin→以身份为准，无跨界读）、`TestScopeFailClosed`（非法输入 InvalidArgument 语义、0 键写入）；
-  - `TestScopeLRU`（17 窗口→被淘汰 MUST 是最旧窗（非首项覆盖）+ 键/idx/by-sid 成员/smap 条目同刻消失、写后观测 ≤16、touch 保序）；
-- `TestSessionScopeNormalization`（行为面：ref 控制字符 strip 等价、64 前缀等价的声明语义、kind 白名单外拒绝、`\x00` 串位防御、同元组两次同窗）；
-- `TestConfigRuntimeNS`（internal/platform/config 反射断言 env→字段存在+默认 d，现形状可编译）；
-- `TestSessionScopeContinuity`（recording agent 两轮：第二轮装载含第一轮 user+assistant 且 v2 窗=1）；
-- `TestScopeAdminSpoof`（同 uid+sid 的 storefront/admin 窗互不可见 + 恶意 ref 无法碰撞进 admin 窗）；
-- `TestCutoverOldKeyVoid`（旧格式键预置 → 新实现装载不含旧内容、旧键零改动、无中间态）；
-  - `TestOldKeysNeverRead`（静态：`internal/` 非测试文件零 `ai:sess:<旧形>`/`ai:prefs:applied:<uid>:<sid 形>` 残留——此守卫当前应红，实现后绿）。
-- [ ] T003 [human→reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/research/data-model/state-keys/quickstart/checklists；报告 `.tmp/review/AI-SESSION-SCOPE-V2-01/PRE-REVIEW.md`；scope-review 清单由 reviewer 勾选；blocker 清零方可继续。
-- [ ] T004 [human] 批准 SPEC-0043（v≥0.2.0→approved）+ ADR-0002 承接注记路径确认；specs/README change-packet 行登记 draft→approved。
+- [x] T001 [mall-ai] 环境自检与起点核对：`source scripts/dev-env.sh`；探测既有 redis-stack（16379 closed→6380 PONG，search 模块在位）；`git fetch` 核对 HEAD ⊇ 起点声明 `origin/main@514ae19`；结果入 `.tmp/.../START.md`。✅
+- [x] T002 [mall-ai] RED seam 集（先红、只经现有 seam 可编译；`internal/services/ai/session_scope_test.go` + `internal/platform/config/scope_ns_test.go`）：**13 项红/1 项双侧不变量绿**（T002-RED.md，116 既有测试零附带）：
+  `TestSessionScopeWritesV2Keys`；`TestScopeIsolationAcrossSurfacesContexts`（内容互斥级）；`TestSessionScopeContinuity`（recording agent 两轮装载 + v2 窗=1）；`TestSessionScopeNormalization`（strip 等价/64 截声明等价/未知 kind 维持 InvalidArgument(CSB-03)/重复元组 determinism 真断言）；`TestScopeFailClosedInvalidInput`（错误文本钉死；双侧不变量，设计注记）；`TestScopeAdminSpoof`（surface 分窗互不可见 + 恶意 ref 不入 admin 窗）；`TestCutoverOldKeyVoid`（旧键不跨读/不变异/新窗干净）；`TestScopeLRUBound`（最旧淘汰非首项 + idx 基数 + by-sid 幽灵 + smap⊆存活）；`TestSidecarWrittenOnChat`（set 语义 SMembers）；`TestPrefUseRecordIsScoped`；`TestFeedbackCarriesScopeDimensions`（侧车反查路径）；`TestUsageDayAttribution`（注入时钟跨日=开始日归属）；`TestOldKeysNeverRead_StaticGuard`；`TestConfigRuntimeNS`（config 包反射）。✅
+- [x] T003 [reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文两轮（pr0043）。首轮 BLOCK（BL-1 红集缺五项 + MJ-1..5）→ 全量折叠；复审 **APPROVE WITH COMMENTS**，剩余 MJ-R1/R2a-c、MN-R1..4 本批清零，MJ-R2d（continuity 新 sid 子项）移交 CODE-REVIEW 关注点。报告 `.tmp/.../PRE-REVIEW.md`（verdict 原文未改）。✅
+- [x] T004 [human] 批准 SPEC-0043 → **approved 1.0.0**（2027-01-01，ask-question；批准前抽查项无）；ADR-0002 承接路径确认；README 行登记。**Phase 2+ 解锁，T004b 先行**。✅
 
 ## Phase 2: Foundation（T004 后开始）
 

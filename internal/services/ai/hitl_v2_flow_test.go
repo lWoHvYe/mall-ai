@@ -208,6 +208,9 @@ func attachReviewAssembly(t *testing.T, svc *Service) {
 // TestReviewRunToolAuth is the real-stack regression (stage-5 gate): a review
 // run calling a scoped read tool must see the server-injected identity.
 func TestReviewRunToolAuth(t *testing.T) {
+	if os.Getenv("TEST_REDIS_ADDR") == "" {
+		t.Skip("set TEST_REDIS_ADDR to run the review-run auth test")
+	}
 	// script: percent OK (<=100) preview_campaign call -> gate allows ->
 	// endpoint executes against ctx user; then suspension.
 	srv := fakeendpoint.New("deepseek-chat",
@@ -242,8 +245,6 @@ func TestReviewRunToolAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("review run tool path must carry identity: %v", err)
 	}
-	cp := "ai:hitl:meta:"
-	_ = cp
 	for _, r := range srv.Requests() {
 		if strings.Contains(r.Body, "authenticated user is required") {
 			t.Fatal("identity lost in review-run tool ctx")

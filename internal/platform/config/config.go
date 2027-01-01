@@ -9,6 +9,12 @@ import (
 	"time"
 )
 
+// DefaultGRPCRequestTimeout is the SINGLE source for the unary server
+// timeout default: kratos' built-in 1s starves model-driven handlers (stage-5
+// gate real-stack, caught at ~1001ms); 120s mirrors the streaming budgets.
+// grpcx fallback and validateAI both reference this constant.
+const DefaultGRPCRequestTimeout = 120 * time.Second
+
 // Redis modes understood by the platform Redis client.
 const (
 	RedisModeStandalone = "standalone"
@@ -329,7 +335,7 @@ func (c *Config) validateAI() error {
 		return fmt.Errorf("DEEPSEEK_API_KEY is required when AI_PROVIDER=deepseek")
 	}
 	if c.GRPCRequestTimeout <= 0 {
-		c.GRPCRequestTimeout = 120 * time.Second
+		c.GRPCRequestTimeout = DefaultGRPCRequestTimeout
 	}
 	if c.AITimeout <= 0 {
 		c.AITimeout = 30 * time.Second
@@ -739,6 +745,11 @@ func applyEnv(c *Config) error {
 	if v := os.Getenv("AI_TIMEOUT"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.AITimeout = d
+		}
+	}
+	if v := os.Getenv("AI_GRPC_REQUEST_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			c.GRPCRequestTimeout = d
 		}
 	}
 	if v := os.Getenv("AI_RATE_LIMIT"); v != "" {

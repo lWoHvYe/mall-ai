@@ -1,7 +1,7 @@
 # 跨仓 brief：admin/gateway BFF → ai 客户端超时（阶段 5 前置闸②产出，2027-01-02）
 
 **性质**：L-A 行为耦合（HITL 可用性），改动落 gin 仓；本 brief 持久化于 owning packet（AGENTS §0.1）。
-**实测事实**（本机真栈，mall-ai 侧已修服务器 1s 默认超时→120s 显式，`grpcx` + `AI_GRPC_REQUEST_TIMEOUT`）：
+**实测事实**（本机真栈，mall-ai 侧已修服务器 1s 默认超时→120s 显式，`grpcx`；默认 120s，`AI_GRPC_REQUEST_TIMEOUT` env 可调——评审后已补齐解析）：
 - admin BFF `router.go:109` 复用通用 grpc 连接调 `StartCampaignDraft` 等 **unary** RPC；kratos 客户端默认每调用 **1s** 超时。模型驱动审核运行 2–6s → 真栈 BFF 路径必 503（服务端直连 gRPC 全链已验证 OK：`hitl_direct_grpc_live_test.go`，真实 deepseek）。
 - chat 流式不受影响（BFF 有 `aiStreamTimeout=120s` 专用路径，admin_handlers.go:16/40）。
 

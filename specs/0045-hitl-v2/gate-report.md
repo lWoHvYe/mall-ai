@@ -16,7 +16,7 @@
 | storefront/admin 真栈 E2E 重定 | **部分**（见债单） | admin turn-action UI：发现两墙（下）；storefront-ai-context：Nuxt SSR fetch 绕过 page.route mock=既有测试环境契约缺口，留账 |
 
 ### 真栈独获缺陷（单测/VM 口径均不可见——本闸价值实证）
-1. **mall-ai 服务器 1s 默认超时**（kratos unary）——Start 恰死于 1001ms。已修：`grpcx` 显式 `AI_GRPC_REQUEST_TIMEOUT`（默认 120s）+ 直连/live 双证。**本批修复**。
+1. **mall-ai 服务器 1s 默认超时**（kratos 内置 unary 超时，源码实证默认值；真栈观测 Start 于 ~1s 截断）。已修：`grpcx` 显式服务器超时（默认 120s=`config.DefaultGRPCRequestTimeout` 单一来源；`AI_GRPC_REQUEST_TIMEOUT` env 可调，评审后补齐解析）+ 直连/live 双证。**本批修复**。
 2. **审核运行工具身份缺失**：确定性 agent 从不走工具，live 模型调 preview_campaign 报 "authenticated user is required"。已修：withUserID 注入 Start/Resume rctx + `TestReviewRunToolAuth` 锚定。**本批修复**。
 3. **Start 语义缺口**：live 模型可"直接批准"导致不挂起→fail-closed（防线正确、产品语义错位）。已修：审核指令定死"挂起为唯一终局动作，模型裁量仅在理由码/只读核对"。**本批修复**。
 4. **BFF→ai 客户端 1s 默认超时**（gin kratos client）——跨仓，**brief 已立**：`cross-repo/bff-ai-timeout.md`（含 UI Start 早于 turn done 的 409 竞态处置）。

@@ -1,5 +1,7 @@
 # 真栈起停（阶段 5 前置闸②，本机一次性清偿）
 
+> 依赖：Docker Compose ≥ v2.24（override 文件使用 `!override` YAML 标签）。
+
 ```bash
 # 变量：G=../gin-kratos-gorm（main 只读构建），O=specs/0045-hitl-v2/stack/override-local.yml
 cd $G/deploy/compose

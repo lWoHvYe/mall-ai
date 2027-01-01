@@ -4,7 +4,7 @@ package ai
 
 // TestGateTrafficSpotCheck streams a few real-stack turns (grounded price +
 // policy + one HITL start) then reports guardrail counters via /metrics —
-// the B4 observation-window spot (gate-2 item 3). Read-only w.r.t. product.
+// the B4 observation-window spot (gate-2 item 3). No business writes; session/turn keys and provider budget ARE consumed (test-only admin session).
 import (
 	"context"
 	"io"

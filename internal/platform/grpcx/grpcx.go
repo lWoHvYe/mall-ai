@@ -23,7 +23,7 @@ func requestTimeout(cfg *config.Config) time.Duration {
 	if cfg != nil && cfg.GRPCRequestTimeout > 0 {
 		return cfg.GRPCRequestTimeout
 	}
-	return 120 * time.Second
+	return config.DefaultGRPCRequestTimeout
 }
 
 func NewServer(cfg *config.Config, logger *slog.Logger, extra ...kratosmiddleware.Middleware) *kratosgrpc.Server {

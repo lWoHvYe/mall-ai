@@ -14,7 +14,7 @@
 |---|---|---|---|
 | R1 | D4-1 运行边界：interrupt 落点与 turn 归属 | **B** | 允许一次**无聊天 turn 归属的审核运行**：interrupt 产生在 **Start 触发的模型驱动审核运行**内。聊天 turn 的提交/终态/done 语义完全不受影响；AI-TA-02 单活跃 turn 不破坏（审核运行不登记为 turn）。 |
 | R2 | D4-2 resume 语义：续跑输出与 action 面 | **A** | **resume 输出抑制、仅作状态终结**：批准后的续跑不产生用户可见事件、不发布新 action、不改聊天历史；其唯一效果是把 HITL 状态机推进到终态。C3 验证宣称按实际面记录（interrupt 产生 + checkpoint 持久化 + 状态终结），矩阵不得写"全链路"。 |
-| R3 | D4-3 abort 语义 | **A** | **abort 定死不 resume**（现状 CAS 终态语义，AC-AIH-10 保住）。"以拒绝反馈 resume 让模型改稿"被写边界（AI-2）否决，不是选项。 |
+| R3 | D4-3 abort 语义 | **A** | **abort 定死不 resume**：abort=CAS 记 FAILED+reason（AC-AIH-10 保住，SAVED 不回退）；**Resume 仅 CONFIRMING 可用**（AC-AIH-09），aborted 态无直接恢复路径；"以拒绝反馈 resume 让模型改稿"被 AI-2 写边界否决，不是选项。既有 **Check 的 FAILED→CONFIRMING 重试门属现状审批流本体（AC-AIH-08），不属否决对象**，原样保留——重试的 resume 以"已确认"语义终结状态机，不向模型重放拒绝反馈。 |
 | R4 | D4-4 checkpoint 权威 | **A** | **旁路 meta 为权威**（owner/draft_hash/turn_id/action_id/状态机），checkpoint 携带的完整 agent 态是**不可信载荷**：resume 前执行双权威交叉校验（action 侧重算 draft_hash ↔ meta ↔ 绑定字段），任何不一致、畸形、越界（体积/版本）一律 **fail-closed**——不执行、不写状态、错误映射不吞。 |
 | R5 | D4-5 in-turn interrupt × 终态提交前提（组合位） | **A** | 随 R1 定稿：被中断的对象是审核运行，**不是**聊天 turn → SPEC-0032 FR-004 非空答案提交前提、done marker、draft/action 发布窗口**全部不变**；§8 行 5 回归面按"审核运行中断不产生 in-turn interrupt"口径复验零漂移。 |
 | R6 | 契约触界处置（本单新增程序位） | — | C-A diff 必须恒空；C-B 仅 additive（新示例/措辞），若发现需要消费端必须跟进的破坏性变化 → **停单回报 human**（Q4 同构，禁自选降级）。 |
@@ -53,11 +53,11 @@
 
 ### US3 - Abort 终态与 Check 权威面（P1）
 
-Abort 走 CAS 终态；**abort 后一切 resume/check-resume 路径被拒**；Check 的权威来自 meta，不受 checkpoint 载荷内容影响。
+Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可直接 Resume**（Resume 仅 CONFIRMING，AC-AIH-09）；既有 Check 的 FAILED→CONFIRMING 重试门按现状保留（不向模型重放拒绝反馈）；Check 的权威来自 meta，不受 checkpoint 载荷内容影响。
 
 **Acceptance Scenarios**:
 1. Given INTERRUPTED，When Abort，Then CAS 终态（保住 AC-AIH-10 行为），重复 Abort 幂等/按现状语义。
-2. Given 已 aborted，When Resume，Then 拒绝（不 resume 定死），0 执行、状态不漂移。
+2. Given 已 aborted（FAILED），When Resume，Then 拒绝（Resume 仅 CONFIRMING），0 执行、状态不漂移；When Check（现状重试门），Then FAILED→CONFIRMING 允许且审核运行**不重放拒绝反馈**（模型侧输入与首次确认路径同形）。
 3. Given checkpoint 缺失/损坏而 meta 完好，When Check，Then meta 权威照常返回状态，不因载荷异常而误报。
 
 ### US4 - 失败与对抗负例（P1，UAT E2E 义务）
@@ -88,7 +88,7 @@ Abort 走 CAS 终态；**abort 后一切 resume/check-resume 路径被拒**；Ch
 - **FR-003**: checkpoint MUST 承载完整 agent 运行态（模型消息态）经中性 CheckpointStore 持久化；新增**体积上限**断言（超限拒写 fail-closed）；TTL/键面/访问主体沿用现状；敏感度评估入证据（提案 §10.2 义务），审计与事件面不落草案原文之外的敏感数据。
 - **FR-004**: 权威模型按 R4：meta 旁路（owner/draft_hash/turn_id/action_id/状态机）为唯一权威；Resume 前 MUST 双权威交叉校验（action 侧重算 hash ↔ meta ↔ 绑定字段 + checkpoint 结构完好性），任何不一致/畸形/越界 **fail-closed 0 副作用**；校验拒绝 MUST 可观测（独立 metric kind）。
 - **FR-005**: Resume 语义按 R2：续跑输出**抑制**——无用户可见事件、无新 action/draft 发布、聊天历史零变化；唯一效果为状态机终态推进（供 Check 与 BFF 现行确认协议消费）。抑制面 MUST 逐项断言（非"没测到"式通过）。
-- **FR-006**: Abort 语义按 R3：CAS 终态保住 AC-AIH-10；abort 后 Resume MUST 拒绝（0 执行）；Check 权威面不受 checkpoint 载荷异常影响。
+- **FR-006**: Abort 语义按 R3：CAS 记 FAILED+reason 保住 AC-AIH-10（SAVED 不回退）；FAILED 态直接 Resume MUST 拒绝（0 执行、状态不漂移）；FAILED→CONFIRMING 的既有 Check 重试门原样保留且 MUST NOT 向模型重放拒绝反馈；Check 权威面不受 checkpoint 载荷异常影响。
 - **FR-007**: 审核运行的工具/身份面 MUST 复用现有 admin surface：工具 allowlist、动作 gate（GD-AX 族）、输入框定（GD-IN 同源单点）、subject 服务端注入；resume 续跑中的工具调用同样过 gate（AI-2 写边界不因 resume 松动）。
 - **FR-008**: **装配点哨兵（§10.27 治理规则显式执行）**：至少一条测试经产品装配路径（NewService/buildADKAgent 等价 seam）断言审核运行确实挂载护栏链与模型配置；哨兵断言"链存在且单次挂载"。
 - **FR-009**: interrupt 事件面按 US5：provider 真实产生结构化 interrupt（审核运行面），场景入 C-B scenarios（additive），wire-mapping "保留/不产生"措辞改述为"审核运行产生、聊天流不产生"；`contracts/ai` minor tag + BINDING 行由本会话自携。

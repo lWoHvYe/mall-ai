@@ -61,7 +61,8 @@
 
 [x] T018 [mall-ai] canonical 合并：SPEC-0006 §9 映射 + AI-GD-01..06 入 §4/§6（Release 时）；specs/README merged 行；**pilot（mall-governance）阶段 3.5 出口行由本会话直接提交**（含边界健康观察行；治理仓写前查 status/远端新鲜度，L-B 通道）。**✅ main merge `e1a3598`（分支 HEAD `76d1a8a`）；canonical 自携回写完成：SPEC-0006 v1.3.0 §4.2 AI-GD-01..06+§9 注记、SPEC-0044 Release record、open-work F1 closed 定格+观察项、specs/README 行、README 状态行；contracts/ai 零改动实证；mall-governance pilot §10.27 出口记录随本会话提交（见收口批）**
 
-- [ ] T019 [mall-ai] `/speckit-converge` + Release 后 `.tmp` 清理 + 最终回报（push 状态/回写逐项）。
+[x] T019 [mall-ai] `/speckit-converge` + Release 后 `.tmp` 清理 + 最终回报（push 状态/回写逐项）。**✅ /speckit-converge 执行：FR-001..011/SC-001..005/plan 触点/宪法 AI-1·3·7·8 逐项复核，首轮 2 项偏差（runner 未写契约承诺的本地报告、eval-corpus 文档与实现漂移）已在 `dff1b04` 修复合入并复验，复跑零未决发现 → Converged（tasks.md 除本勾记外零改动）；收口四件套 @dff1b04 全 exit=0（VERIFY-CLOSEOUT/CLOSEOUT.txt）**
+
 
 ## Dependencies & Completion Order
 

@@ -152,3 +152,5 @@ Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可�
 - **known limitations（不得声称为已验证）**：live provider N/A（§12-4 A）；模型审核判断质量不评估（本单交付状态语义与安全边界）；checkpoint 含框定草案正文副本（与 action payload 同域、30m TTL、服务内网可达；云上静态加密属平台基线）；completed_without_interrupt 后 action claim 悬挂属现状语义（观察项）；C-B tag 快照与分支 yaml 措辞存在已登记的注释性差异。
 - **决策记录**：R1=B / R2=A / R3=A / R4=A（MJ-02 归因修正：version 主判、解码纵深；MJ-03 顺序：SAVED no-op 先行）/ R5=A / R6 未触发停单（C-A 恒空达成）。
 - **审查**：PRE-REVIEW hv2-prereview 两轮（REJECT→delta APPROVE WITH COMMENTS，0 blocker）；CODE-REVIEW hv2-codereview 两轮（0 BL/6 MJ/9 MN→15 项全关→delta APPROVE WITH COMMENTS→NEW-01..05 收口）。教训延续：装配哨兵（§10.27 规则）在本单首次制度化执行并通过审查确认其判别边界（挂载存在探针；单挂=结构保证）。
+
+> **Post-release addendum（2027-01-02，root 代录 human 于闸②会话的裁决，pilot §10.30）**：R1 定稿后、阶段 5 前置闸②真栈验证发现三件仅 live 暴露的缺陷并已修复合入 main（merge `fe27c0f`；独立 delta 评审两轮 REQUEST CHANGES→APPROVE，MJ/MN 全关）：grpcx 显式 120s unary 超时（kratos 默认 1s 曾遮蔽）、review-run 工具 ctx 服务端身份注入、审核指令 must-suspend 语义。账本定性：**R1 的 post-release 修复批次，不另发 R2**（human 认可）；live 口径修订见 `contracts/eval-freeze.md`（本机可复现≠云侧已验证）。gin 侧客户端 1s 对齐以 brief 移交并已在 gin roadmap/open-work 入账。过程偏离如实记：三件修复随闸分支走轻量 delta 评审，未另立 bug-extension packet——入账模板自 §10.32 起约束后续闸内发现。

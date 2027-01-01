@@ -1,0 +1,18 @@
+# SPEC-0045 scenario (provider observation surface; NOT a chat SSE scenario).
+# Executed by internal/services/ai TestHitlV2ReviewScenarioReplay (contracts
+# README §6 executable duty). traceability: AI-HV-01/02, R1(B)/R2(A)/R6.
+id: interrupt-review-run
+title: model-driven review run suspends with a schema-conformant interrupt notice
+steps:
+  - given: admin campaign draft action proposed in a completed admin chat turn
+    when: StartCampaignDraft runs the model-driven review flow (fakeendpoint script: bounded denial round then request_admin_review)
+    then:
+      - the review run suspends via the request_admin_review tool
+      - the produced interrupt notice validates against interrupt-event.schema.json
+      - meta carries state=INTERRUPTED and review_version=v2
+      - the notice references ONLY checkpoint id + draft hash + reason code (no draft body)
+      - the chat-turn event stream of the generating turn shows zero interrupt events (R5)
+assertions:
+  schema: interrupt-event.schema.json
+  reason_code: other
+  chat_stream_interrupt_count: 0

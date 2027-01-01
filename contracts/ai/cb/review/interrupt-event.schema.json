@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mall-ai/contracts/ai/cb/review/interrupt-event.schema.json",
+  "title": "HITL review-run interrupt notice (SPEC-0045 AI-HV-01/02, R1/R6)",
+  "description": "Provider observation surface emitted by the model-driven review run when the admin draft is suspended. NOT part of the chat SSE envelope (../events.schema.json): this object carries no turn_id by design — the review run belongs to no chat turn (R1=B, R5). Consumers: observability/audit; chat-forwarding policy is unaffected (BFF never sees this shape).",
+  "type": "object",
+  "required": ["type", "checkpoint_id", "draft_hash", "reason_code", "surface", "emitted_at_unix", "trace_ref"],
+  "additionalProperties": false,
+  "properties": {
+    "type": {"const": "interrupt"},
+    "checkpoint_id": {"type": "string", "minLength": 1},
+    "draft_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "reason_code": {"enum": ["policy", "pricing", "identity", "other"]},
+    "surface": {"const": "campaign_review"},
+    "emitted_at_unix": {"type": "integer", "minimum": 0},
+    "trace_ref": {
+      "type": "object",
+      "required": ["draft_hash"],
+      "additionalProperties": false,
+      "properties": {"draft_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+    }
+  }
+}

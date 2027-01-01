@@ -122,12 +122,12 @@ adr: [0023]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | Latest/Feedback/Scheduler 无直接测试 | lead / 2026-12-31 |
-| 2 | webhook 重试/DLQ 未定义 | lead / 2026-12-31 |
-| 3 | 多副本 lock 过期重复生成边界 | lead / 2026-12-31 |
-| 4 | 失败隔离无故障注入 | lead / 2026-12-31 |
-| 5 | admin 下钻 links 只按 status 筛选、不携带 OpsBrief 时间窗口；列表可能包含窗口外记录 | lead / 2026-12-31 |
-| 6 | 既有 `/inventory?...` 低库存 links 缺 `/admin` 前缀，且同 SKU 多仓时可能重复；按 AC-AIO-13 未在本 change 修改 | lead / 2026-12-31 |
+| 1 | Latest/Feedback/Scheduler 无直接测试 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
+| 2 | webhook 重试/DLQ 未定义 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
+| 3 | 多副本 lock 过期重复生成边界 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
+| 4 | 失败隔离无故障注入 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
+| 5 | admin 下钻 links 只按 status 筛选、不携带 OpsBrief 时间窗口；列表可能包含窗口外记录 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
+| 6 | 既有 `/inventory?...` 低库存 links 缺 `/admin` 前缀，且同 SKU 多仓时可能重复；按 AC-AIO-13 未在本 change 修改 | lead / 阶段 5 Release（AI-AGENT-SPLIT-01）或独立 OpsBrief change |
 
 ## 10. ADR
 

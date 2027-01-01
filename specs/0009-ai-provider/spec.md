@@ -89,9 +89,9 @@ adr: [0022]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | limiter 仅 noop 测试；Redis window 无直接测试 | lead / 2026-12-31 |
-| 2 | usage 测试依赖 Redis | lead / 2026-12-31 |
-| 3 | 失败隔离无故障注入 | lead / 2026-12-31 |
+| 1 | limiter 仅 noop 测试；Redis window 无直接测试 | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
+| 2 | usage 测试依赖 Redis | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
+| 3 | 失败隔离无故障注入 | lead / 阶段 1 Release（AI-RUNTIME-V2-01） |
 
 ## 10. ADR
 

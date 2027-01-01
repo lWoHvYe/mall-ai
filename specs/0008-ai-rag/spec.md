@@ -102,10 +102,10 @@ adr: [0021]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | reconcile 无直接测试 | lead / 2026-12-31 |
-| 2 | lazyRAG 已有测试；provider 恢复后的 swap/健康检查未覆盖 | lead / 2026-12-31 |
-| 3 | 旧 index 清理/保留时长未定 | lead / 2026-12-31 |
-| 4 | RAG 失败隔离无故障注入 | lead / 2026-12-31 |
+| 1 | reconcile 无直接测试 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
+| 2 | lazyRAG 已有测试；provider 恢复后的 swap/健康检查未覆盖 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
+| 3 | 旧 index 清理/保留时长未定 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
+| 4 | RAG 失败隔离无故障注入 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
 
 ## 10. ADR
 

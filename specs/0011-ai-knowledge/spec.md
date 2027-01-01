@@ -89,9 +89,9 @@ adr: [0024]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | feedback Redis 汇总路径无直接测试 | lead / 2026-12-31 |
-| 2 | preferences 真实 Redis 集成仅条件跑 | lead / 2026-12-31 |
-| 3 | 知识面失败隔离无故障注入 | lead / 2026-12-31 |
+| 1 | feedback Redis 汇总路径无直接测试 | lead / 阶段 2/5 对应 change（最迟阶段 5 Release；AI-STREAM-V2-01 / AI-AGENT-SPLIT-01） |
+| 2 | preferences 真实 Redis 集成仅条件跑 | lead / 阶段 2/5 对应 change（最迟阶段 5 Release；AI-STREAM-V2-01 / AI-AGENT-SPLIT-01） |
+| 3 | 知识面失败隔离无故障注入 | lead / 阶段 2/5 对应 change（最迟阶段 5 Release；AI-STREAM-V2-01 / AI-AGENT-SPLIT-01） |
 
 ## 10. ADR
 

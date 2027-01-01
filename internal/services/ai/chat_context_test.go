@@ -8,7 +8,7 @@ import (
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -50,22 +50,22 @@ func (f *contextAfterSaleClient) GetAfterSale(_ context.Context, in *pb.GetAfter
 
 type capturingContextAgent struct {
 	calls  int
-	inputs [][]*schema.Message
-	chunks []*schema.Message
+	inputs [][]*contract.Message
+	chunks []*contract.Message
 	err    error
 }
 
-func (a *capturingContextAgent) Stream(_ context.Context, input []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+func (a *capturingContextAgent) Stream(_ context.Context, input []*contract.Message) (contract.MessageStream, error) {
 	a.calls++
-	a.inputs = append(a.inputs, append([]*schema.Message(nil), input...))
+	a.inputs = append(a.inputs, append([]*contract.Message(nil), input...))
 	if a.err != nil {
 		return nil, a.err
 	}
 	chunks := a.chunks
 	if len(chunks) == 0 {
-		chunks = []*schema.Message{{Role: schema.Assistant, Content: "好的"}}
+		chunks = []*contract.Message{{Role: contract.RoleAssistant, Content: "好的"}}
 	}
-	return schema.StreamReaderFromArray(chunks), nil
+	return contract.StreamFromSlice(chunks), nil
 }
 
 func newContextTestService(t *testing.T, agent agentRunner, sessions *fakeSessions, orders *contextOrderClient, afterSales *contextAfterSaleClient) *Service {
@@ -281,7 +281,7 @@ func TestResolveChatContextOwnershipAndErrors(t *testing.T) {
 }
 
 func TestChatInjectsOrderContextWithoutPersistingSnapshot(t *testing.T) {
-	agent := &capturingContextAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "当前订单已发货"}}}
+	agent := &capturingContextAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "当前订单已发货"}}}
 	sessions := &fakeSessions{}
 	orders := &contextOrderClient{order: validContextOrder()}
 	svc := newContextTestService(t, agent, sessions, orders, &contextAfterSaleClient{})
@@ -302,7 +302,7 @@ func TestChatInjectsOrderContextWithoutPersistingSnapshot(t *testing.T) {
 	if orders.gotReq.GetUserId() != 7 {
 		t.Fatalf("context order user = %d", orders.gotReq.GetUserId())
 	}
-	if len(sessions.appended) != 2 || sessions.appended[0].Role != schema.User || sessions.appended[1].Role != schema.Assistant {
+	if len(sessions.appended) != 2 || sessions.appended[0].Role != contract.RoleUser || sessions.appended[1].Role != contract.RoleAssistant {
 		t.Fatalf("session appended = %+v, want user+assistant only", sessions.appended)
 	}
 	if strings.Contains(sessions.appended[0].Content, "当前客户页面订单上下文") || strings.Contains(sessions.appended[1].Content, "order_no") {
@@ -453,7 +453,7 @@ func TestChatAdminIgnoresContextAndMissingContextUnchanged(t *testing.T) {
 	if orders.calls != 0 {
 		t.Fatalf("plain request read order client %d times", orders.calls)
 	}
-	if customerAgent.calls != 1 || len(customerAgent.inputs[0]) != 1 || customerAgent.inputs[0][0].Role != schema.User {
+	if customerAgent.calls != 1 || len(customerAgent.inputs[0]) != 1 || customerAgent.inputs[0][0].Role != contract.RoleUser {
 		t.Fatalf("plain request messages = %+v", customerAgent.inputs)
 	}
 }

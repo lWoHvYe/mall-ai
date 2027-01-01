@@ -12,11 +12,10 @@ import (
 	"time"
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
 	"github.com/lWoHvYe/mall-ai/internal/platform/apperr"
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
 
-	"github.com/cloudwego/eino/adk"
-	"github.com/cloudwego/eino/schema"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -41,36 +40,6 @@ func (s *redisCheckpointStore) Get(ctx context.Context, checkpointID string) ([]
 
 func (s *redisCheckpointStore) Set(ctx context.Context, checkpointID string, data []byte) error {
 	return s.cache.Set(ctx, "ai:hitl:cp:"+checkpointID, data, hitlTTL).Err()
-}
-
-// draftReviewAgent is a deterministic HITL agent: it interrupts with the draft
-// on the first run and only finishes when the admin resumes the checkpoint.
-// Phase 4 replaces this bounded agent with a ChatModelAgent, not the other way.
-type draftReviewAgent struct {
-	payload []byte
-}
-
-func (a *draftReviewAgent) Name(context.Context) string { return "campaign_draft_review" }
-func (a *draftReviewAgent) Description(context.Context) string {
-	return "Admin review checkpoint for a campaign draft"
-}
-
-func (a *draftReviewAgent) Run(ctx context.Context, _ *adk.AgentInput, _ ...adk.AgentRunOption) *adk.AsyncIterator[*adk.AgentEvent] {
-	iter, gen := adk.NewAsyncIteratorPair[*adk.AgentEvent]()
-	gen.Send(adk.Interrupt(ctx, a.payload))
-	gen.Close()
-	return iter
-}
-
-func (a *draftReviewAgent) Resume(ctx context.Context, _ *adk.ResumeInfo, _ ...adk.AgentRunOption) *adk.AsyncIterator[*adk.AgentEvent] {
-	iter, gen := adk.NewAsyncIteratorPair[*adk.AgentEvent]()
-	gen.Send(&adk.AgentEvent{
-		Output: &adk.AgentOutput{
-			MessageOutput: &adk.MessageVariant{Message: schema.AssistantMessage("draft approved", nil)},
-		},
-	})
-	gen.Close()
-	return iter
 }
 
 // StartCampaignDraft builds a draft, runs it through ADK until the interrupt,
@@ -144,26 +113,11 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *aiv1.StartCampaig
 	}
 	checkpointID := fmt.Sprintf("%d-%s", uid, id.Event())
 	store := &redisCheckpointStore{cache: s.cache}
-	runner := adk.NewRunner(ctx, adk.RunnerConfig{
-		Agent: &draftReviewAgent{payload: rec.Payload}, CheckPointStore: store,
-	})
-	iter := runner.Run(ctx, []adk.Message{schema.UserMessage("review campaign draft")}, adk.WithCheckPointID(checkpointID))
-	interrupted := false
-	for {
-		event, ok := iter.Next()
-		if !ok {
-			break
+	if err := runtime.StartReviewCheckpoint(ctx, checkpointID, rec.Payload, store); err != nil {
+		if errors.Is(err, runtime.ErrNoInterrupt) {
+			return nil, apperr.Internal("campaign draft did not interrupt", err)
 		}
-		if event.Err != nil {
-			return nil, apperr.Unavailable("start campaign draft checkpoint state", event.Err)
-		}
-		if event.Action != nil && event.Action.Interrupted != nil {
-			interrupted = true
-			break
-		}
-	}
-	if !interrupted {
-		return nil, apperr.Internal("campaign draft did not interrupt", fmt.Errorf("no interrupt event"))
+		return nil, apperr.Unavailable("start campaign draft checkpoint state", err)
 	}
 	if err := s.cache.Set(ctx, "ai:hitl:owner:"+checkpointID, uid, hitlTTL).Err(); err != nil {
 		return nil, apperr.Unavailable("store hitl owner", err)
@@ -363,22 +317,7 @@ func (s *Service) ResumeCampaignDraft(ctx context.Context, req *aiv1.ResumeCampa
 		return nil, err
 	}
 	store := &redisCheckpointStore{cache: s.cache}
-	runner := adk.NewRunner(ctx, adk.RunnerConfig{
-		Agent: &draftReviewAgent{}, CheckPointStore: store,
-	})
-	iter, err := runner.Resume(ctx, checkpointID)
-	if err == nil {
-		for {
-			event, ok := iter.Next()
-			if !ok {
-				break
-			}
-			if event.Err != nil {
-				err = event.Err
-				break
-			}
-		}
-	}
+	err = runtime.ResumeReviewCheckpoint(ctx, checkpointID, store)
 	if err != nil {
 		// A concurrent confirm may have closed the checkpoint first; if the
 		// state is already SAVED the business write is committed, so report

@@ -5,7 +5,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/cloudwego/eino v0.7.13
+	github.com/cloudwego/eino v0.9.24
 	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
 	github.com/go-kratos/kratos/contrib/config/etcd/v3 v3.0.0-20261026152050-dd0fb7df1e32
 	github.com/go-kratos/kratos/v3 v3.0.0

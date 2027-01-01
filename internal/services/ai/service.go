@@ -13,7 +13,7 @@ import (
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -256,12 +256,12 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		s.log.Warn("ai session load failed", "user_id", req.GetUserId(), "error", err)
 		return status.Error(codes.Unavailable, "assistant is temporarily unavailable")
 	}
-	turns := append(history, &schema.Message{Role: schema.User, Content: message})
+	turns := append(history, &contract.Message{Role: contract.RoleUser, Content: message})
 	var attribution []byte
 	if !req.GetAdmin() {
 		if prefs, err := s.loadPreferences(ctx, req.GetUserId()); err == nil {
 			if prompt := preferencePrompt(prefs); prompt != "" {
-				turns = append([]*schema.Message{{Role: schema.System, Content: prompt}}, turns...)
+				turns = append([]*contract.Message{{Role: contract.RoleSystem, Content: prompt}}, turns...)
 				if applied, ok := preferenceAttributionOf(prefs); ok {
 					attribution = applied.JSON()
 				}
@@ -270,7 +270,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		}
 	}
 	if contextPrompt != "" {
-		turns = append([]*schema.Message{{Role: schema.System, Content: contextPrompt}}, turns...)
+		turns = append([]*contract.Message{{Role: contract.RoleSystem, Content: contextPrompt}}, turns...)
 	}
 
 	runner := s.agent
@@ -317,7 +317,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		if chunk == nil {
 			continue
 		}
-		if chunk.Role == schema.Tool {
+		if chunk.Role == contract.RoleTool {
 			if chunk.ToolName != "" {
 				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool", Tool: chunk.ToolName})
 			}
@@ -370,8 +370,8 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	s.breaker.Success()
 	appendCtx, appendCancel := context.WithTimeout(cleanupBase, 3*time.Second)
 	appendErr := s.sessions.Append(appendCtx, req.GetUserId(), sessionID,
-		&schema.Message{Role: schema.User, Content: message},
-		&schema.Message{Role: schema.Assistant, Content: answer.String()})
+		&contract.Message{Role: contract.RoleUser, Content: message},
+		&contract.Message{Role: contract.RoleAssistant, Content: answer.String()})
 	appendCancel()
 	if appendErr != nil {
 		// A failed history write must not fail a delivered answer.

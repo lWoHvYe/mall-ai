@@ -37,4 +37,23 @@ func TestRedisUsageStore(t *testing.T) {
 	}
 	rs := store.(*redisUsageStore)
 	_ = client.Del(ctx, usageKey(userID, rs.day())).Err()
+
+	if err := store.AddGlobal(ctx, 7, 3, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.AddGlobal(ctx, 0, 0, 0); err != nil {
+		t.Fatal(err)
+	}
+	if global, err := store.LoadGlobal(ctx); err != nil || global != 10 {
+		t.Fatalf("global used = %d err=%v, want 10", global, err)
+	}
+	globalKey := globalUsageKey(rs.day())
+	ttl, err := client.TTL(ctx, globalKey).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ttl <= 0 || ttl > 48*time.Hour {
+		t.Fatalf("global usage TTL = %v, want (0, 48h]", ttl)
+	}
+	_ = client.Del(ctx, globalKey).Err()
 }

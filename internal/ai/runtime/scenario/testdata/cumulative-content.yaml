@@ -1,0 +1,17 @@
+name: cumulative-content
+description: Provider emits cumulative content chunks; runtime rebases them into assistant deltas.
+chunks:
+  - role: assistant
+    content: "你"
+  - role: assistant
+    content: "你好"
+  - role: assistant
+    content: "你好！"
+expect:
+  messages:
+    - role: assistant
+      content: "你"
+    - role: assistant
+      content: "好"
+    - role: assistant
+      content: "！"

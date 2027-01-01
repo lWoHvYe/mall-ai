@@ -9,8 +9,8 @@ import (
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
-	"github.com/cloudwego/eino/components/tool"
-	"github.com/cloudwego/eino/components/tool/utils"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc"
 )
 
@@ -61,7 +61,7 @@ const (
 	maxToolResult = 10
 )
 
-func newTools(d deps) ([]tool.BaseTool, error) {
+func newTools(d deps) ([]contract.Tool, error) {
 	search, err := newSearchProductsTool(d.Catalog)
 	if err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ func newTools(d deps) ([]tool.BaseTool, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []tool.BaseTool{search, getProduct, listOrders, getOrder, listAfterSales, getAfterSale, policy, draft}
+	out := []contract.Tool{search, getProduct, listOrders, getOrder, listAfterSales, getAfterSale, policy, draft}
 	if d.RAG != nil {
 		knowledge, err := newKnowledgeTool(d.RAG)
 		if err != nil {
@@ -136,8 +136,8 @@ type getProductInput struct {
 	ProductID int64 `json:"product_id" jsonschema:"description=Product id returned by search_products"`
 }
 
-func newSearchProductsTool(catalog catalogClient) (tool.BaseTool, error) {
-	return utils.InferTool("search_products",
+func newSearchProductsTool(catalog catalogClient) (contract.Tool, error) {
+	return runtime.InferTool("search_products",
 		"Search on-sale products by keyword, category, brand or price range. Use this before recommending anything.",
 		func(ctx context.Context, in searchProductsInput) (searchProductsOutput, error) {
 			ctx, cancel := context.WithTimeout(ctx, toolTimeout)
@@ -172,8 +172,8 @@ func newSearchProductsTool(catalog catalogClient) (tool.BaseTool, error) {
 		})
 }
 
-func newGetProductTool(catalog catalogClient) (tool.BaseTool, error) {
-	return utils.InferTool("get_product",
+func newGetProductTool(catalog catalogClient) (contract.Tool, error) {
+	return runtime.InferTool("get_product",
 		"Fetch one product's details and attributes by id. Use it when the user asks about a specific product.",
 		func(ctx context.Context, in getProductInput) (productSummary, error) {
 			ctx, cancel := context.WithTimeout(ctx, toolTimeout)
@@ -237,8 +237,8 @@ type orderListOutput struct {
 	Total  int64          `json:"total"`
 }
 
-func newListOrdersTool(orders orderClient) (tool.BaseTool, error) {
-	return utils.InferTool("list_my_orders",
+func newListOrdersTool(orders orderClient) (contract.Tool, error) {
+	return runtime.InferTool("list_my_orders",
 		"List the current user's orders. Use it for questions like 我的订单/发货了吗. Never guess order data.",
 		func(ctx context.Context, in listOrdersInput) (orderListOutput, error) {
 			uid, err := scopedUser(ctx)
@@ -270,8 +270,8 @@ func newListOrdersTool(orders orderClient) (tool.BaseTool, error) {
 		})
 }
 
-func newGetOrderTool(orders orderClient) (tool.BaseTool, error) {
-	return utils.InferTool("get_my_order",
+func newGetOrderTool(orders orderClient) (contract.Tool, error) {
+	return runtime.InferTool("get_my_order",
 		"Fetch one of the current user's orders by order number. Use it when the user mentions a specific order.",
 		func(ctx context.Context, in getOrderInput) (orderSummary, error) {
 			uid, err := scopedUser(ctx)
@@ -338,8 +338,8 @@ type afterSaleListOutput struct {
 	Total      int64              `json:"total"`
 }
 
-func newListAfterSalesTool(afterSales afterSalesClient) (tool.BaseTool, error) {
-	return utils.InferTool("list_my_after_sales",
+func newListAfterSalesTool(afterSales afterSalesClient) (contract.Tool, error) {
+	return runtime.InferTool("list_my_after_sales",
 		"List the current user's after-sale/refund records. Use it for 退货/退款进度 questions.",
 		func(ctx context.Context, in listAfterSalesInput) (afterSaleListOutput, error) {
 			uid, err := scopedUser(ctx)
@@ -371,8 +371,8 @@ func newListAfterSalesTool(afterSales afterSalesClient) (tool.BaseTool, error) {
 		})
 }
 
-func newGetAfterSaleTool(afterSales afterSalesClient) (tool.BaseTool, error) {
-	return utils.InferTool("get_my_after_sale",
+func newGetAfterSaleTool(afterSales afterSalesClient) (contract.Tool, error) {
+	return runtime.InferTool("get_my_after_sale",
 		"Fetch one after-sale record by number. Use it for a specific refund/return question.",
 		func(ctx context.Context, in getAfterSaleInput) (afterSaleSummary, error) {
 			uid, err := scopedUser(ctx)
@@ -421,8 +421,8 @@ type policyOutput struct {
 	Sources []string `json:"sources,omitempty"`
 }
 
-func newPolicyTool() (tool.BaseTool, error) {
-	return utils.InferTool("search_policy",
+func newPolicyTool() (contract.Tool, error) {
+	return runtime.InferTool("search_policy",
 		"Answer mall policy questions (returns, shipping, cancellation, payment, seckill) from the reviewed FAQ.",
 		func(_ context.Context, in policyInput) (policyOutput, error) {
 			answer, sources := formatPolicy(searchPolicy(in.Query, 2))
@@ -495,8 +495,8 @@ func statsRange(days int32) (int64, int64) {
 	return from.Unix(), to.Unix()
 }
 
-func newAdminTools(d Deps) ([]tool.BaseTool, error) {
-	sales, err := utils.InferTool("sales_summary",
+func newAdminTools(d Deps) ([]contract.Tool, error) {
+	sales, err := runtime.InferTool("sales_summary",
 		"Read-only order aggregates (counts and paid amount) for a recent window. Use for 销售/订单/营收 questions.",
 		func(ctx context.Context, in daysInput) (salesSummaryOutput, error) {
 			from, to := statsRange(in.Days)
@@ -519,7 +519,7 @@ func newAdminTools(d Deps) ([]tool.BaseTool, error) {
 		return nil, err
 	}
 
-	refunds, err := utils.InferTool("refund_summary",
+	refunds, err := runtime.InferTool("refund_summary",
 		"Read-only after-sale/refund aggregates for a recent window. Use for 退款/售后 questions.",
 		func(ctx context.Context, in daysInput) (refundSummaryOutput, error) {
 			from, to := statsRange(in.Days)
@@ -542,7 +542,7 @@ func newAdminTools(d Deps) ([]tool.BaseTool, error) {
 		return nil, err
 	}
 
-	low, err := utils.InferTool("low_stock",
+	low, err := runtime.InferTool("low_stock",
 		"List stock rows closest to running out (available <= threshold), for 库存/补货 questions.",
 		func(ctx context.Context, in lowStockInput) (lowStockOutput, error) {
 			threshold := in.Threshold
@@ -580,7 +580,7 @@ func newAdminTools(d Deps) ([]tool.BaseTool, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []tool.BaseTool{sales, refunds, low, draft}
+	out := []contract.Tool{sales, refunds, low, draft}
 	if d.Promotion != nil {
 		preview, err := newPreviewCampaignTool(d.Promotion)
 		if err != nil {
@@ -640,8 +640,8 @@ type campaignDraftOutput struct {
 	Notes    []string           `json:"notes"`
 }
 
-func newCampaignDraftTool() (tool.BaseTool, error) {
-	return utils.InferTool("draft_campaign",
+func newCampaignDraftTool() (contract.Tool, error) {
+	return runtime.InferTool("draft_campaign",
 		"Build a DRAFT campaign + promotion rule from a few numbers. This never writes to the database; an admin must review and save it.",
 		func(ctx context.Context, in campaignDraftInput) (campaignDraftOutput, error) {
 			out, err := buildCampaignDraft(in)
@@ -759,8 +759,8 @@ type knowledgeOutput struct {
 	Results []knowledgeResult `json:"results"`
 }
 
-func newKnowledgeTool(rag RAGSearcher) (tool.BaseTool, error) {
-	return utils.InferTool("search_knowledge",
+func newKnowledgeTool(rag RAGSearcher) (contract.Tool, error) {
+	return runtime.InferTool("search_knowledge",
 		"Retrieve product/policy passages from the indexed knowledge base for open-ended questions (适合谁/怎么选/对比). Prefer search_products when the user gave concrete filters.",
 		func(ctx context.Context, in knowledgeInput) (knowledgeOutput, error) {
 			limit := in.Limit
@@ -804,8 +804,8 @@ type previewCampaignOutput struct {
 	Rejected             []string `json:"rejected"`
 }
 
-func newPreviewCampaignTool(promotions promotionClient) (tool.BaseTool, error) {
-	return utils.InferTool("preview_campaign",
+func newPreviewCampaignTool(promotions promotionClient) (contract.Tool, error) {
+	return runtime.InferTool("preview_campaign",
 		"Preview a draft promotion against a sample item without saving it. Returns the discount the admin would see.",
 		func(ctx context.Context, in previewCampaignInput) (previewCampaignOutput, error) {
 			typ := strings.ToUpper(strings.TrimSpace(in.Type))

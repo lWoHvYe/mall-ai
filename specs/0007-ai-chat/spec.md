@@ -2,8 +2,8 @@
 id: SPEC-0007
 title: ai-chat
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.2.0
-updated_at: 2026-12-30
+version: 1.2.1
+updated_at: 2027-01-01
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
@@ -22,6 +22,8 @@ adr: [0001, 0020, 0050]
 > 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 AI Turn / turn-scoped Action v1 合入本 canonical 的 §3、§4.1–§4.2、§5–§8。旧 `AC-AIC-10` 已由 `AI-TA-11` 替代（映射见 supersession history）；新增 `AI-TA-01..12`。
+
+> **2027-01-01 governance delta（ADR-0002 / SPEC-0040 阶段 1）**：按已批准的 §7a 完整包，SPEC-0039 停止后的 pending supersession 行已从 §4.1 移除，AC-AIC-18/20 恢复为完整 current；session-reuse residual 重登记于 §9（owner lead / expiry 阶段 3 Release）。不改变既有 AC 行为文本。
 
 > **2026-12-30 v1.2.0 delta merge（human 按当前证据 Release `AI-CONTEXT-ASSIST-01-R1`）**：已将 [SPEC-0035](../0035-order-context-assistant/spec.md) 的可选客户订单/售后上下文、BFF 形状校验、AI 服务所有权校验/安全快照与失败语义合入 §3.1、§3.4、§4.3、§5–§9、§11；新增 `AC-AIC-15..22`；真实模型 live/UAT/第二客户 live 仍未运行。旧 AC 未 supersede。storefront UI 行为无独立 canonical，保留在 SPEC-0035 change record。F3 eval 断言与 session-reuse residual 由 human 2026-12-30 接受为 follow-up。
 
@@ -98,12 +100,10 @@ adr: [0001, 0020, 0050]
 | 被替代 AC | superseded_by | release |
 |---|---|---|
 | AC-AIC-10 | AI-TA-11 | AI-TURN-ACTION-01-R1 |
-| AC-AIC-18 | AI-CSB-04, AI-CSB-06（仅旧客户端会话兼容子句；其余上下文 UI/所有权条款保留） | pending（计划 AI-CONTEXT-SESSION-BIND-01-R1） |
-| AC-AIC-20 | AI-CSB-04, AI-CSB-06（仅“现有…会话行为不变”的会话子句；只读/Turn/Action/偏好条款保留） | pending（计划 AI-CONTEXT-SESSION-BIND-01-R1） |
 
 `AC-AIC-10` 的“sink 或 PopRecent、drafts=nil 转发 tool JSON”已被 `AI-TA-11` 的“只发当前 turn sink 产出、无 sink 不发、PopRecent 退役”替代；旧原文保留在上一表。
 
-> **Pending human Release（SPEC-0039 / 计划 `AI-CONTEXT-SESSION-BIND-01-R1`）**：上表新增两行只声明未来部分替代的 pending 指针，目的是让 SPEC-0039 的 `supersedes` 结构检查有对应映射；canonical 当前行为与 AC 原文尚未合入新行为，须由 T019 在 human Release 时最终合并并替换 pending release 值。该映射不构成 Release 或当前行为。
+> **SPEC-0039 supersession（2027-01-01，ADR-0002 / SPEC-0040 阶段 1）**：上表不再保留 SPEC-0039 的 pending 行；AC-AIC-18 与 AC-AIC-20 恢复为完整 current。SPEC-0039 的 AI-CSB-01..06 去向与 D3 阶段承接边界见 mall-ai `docs/adr/0002-spec-0039-adr-0056-supersede.md`；本 change 不把未实施的 D3 行为冒充当前 canonical 行为。
 
 ### 4.2 Turn/Action v1 AC（合入自 SPEC-0032）
 
@@ -186,11 +186,12 @@ adr: [0001, 0020, 0050]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | timeout/长度/session TTL/20 边界仍未覆盖；长度与 key 已有测试 | lead / 2026-12-31 |
-| 2 | 偏好加载失败静默忽略是否契约未定 | lead / 2026-12-31 |
-| 3 | usage 日切/全局并发口径未定义 | lead / 2026-12-31 |
-| 4 | 失败隔离无故障注入测试 | lead / 2026-12-31 |
-| 5 | 真实模型 live context eval、真实模型手工 UAT、第二客户 live 越权未运行（UAT `AI_PROVIDER=mock`；human 2026-12-30 按当前证据 Release，live 保留为 known limitation）；F3 live eval 断言与 session-reuse（sanctioned storefront 独立 episode，但服务端不强制按 context 重键 session）由 human 接受为 follow-up | lead / follow-up |
+| 1 | timeout/长度/session TTL/20 边界仍未覆盖；长度与 key 已有测试 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
+| 2 | 偏好加载失败静默忽略是否契约未定 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
+| 3 | usage 日切/全局并发口径未定义 | lead / 阶段 2/3 对应 change（最迟阶段 3 Release；AI-STREAM-V2-01 / AI-SESSION-SCOPE-V2-01） |
+| 4 | 失败隔离无故障注入测试 | lead / 阶段 1 Release（AI-RUNTIME-V2-01；阶段 1 继承） |
+| 5 | 真实模型 live context eval、真实模型手工 UAT、第二客户 live 越权未运行（UAT `AI_PROVIDER=mock`；human 2026-12-30 按当前证据 Release，live 保留为 known limitation）；F3 live eval 断言由 human 接受为 follow-up | lead / follow-up（§12-4 A：live 为 known limitation） |
+| 6 | session-reuse residual：服务端尚未按 context 强制重键 session（SPEC-0039 已停止/由 ADR-0002 supersede；D3 阶段 3 将承接 scope 模型） | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
 
 ## 10. ADR
 

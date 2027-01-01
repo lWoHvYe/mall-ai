@@ -13,7 +13,7 @@ import (
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/platform/apperr"
 
-	"github.com/cloudwego/eino/schema"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -24,14 +24,14 @@ type singleToolAgent struct {
 	final    string
 }
 
-func (a singleToolAgent) Stream(ctx context.Context, _ []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+func (a singleToolAgent) Stream(ctx context.Context, _ []*contract.Message) (contract.MessageStream, error) {
 	out, err := a.run(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return schema.StreamReaderFromArray([]*schema.Message{
-		schema.ToolMessage(out, "", schema.WithToolName(a.toolName)),
-		{Role: schema.Assistant, Content: a.final},
+	return contract.StreamFromSlice([]*contract.Message{
+		contract.ToolMessage(out, "", contract.WithToolName(a.toolName)),
+		{Role: contract.RoleAssistant, Content: a.final},
 	}), nil
 }
 
@@ -98,7 +98,7 @@ func TestCartDraftRequiresSuccessfulTurnAndAllowsPriorDraftConfirmation(t *testi
 	}
 	// A later successful turn by the same owner does not invalidate the still
 	// valid draft from the earlier successful turn.
-	svc.agent = fakeAgent{chunks: []*schema.Message{{Role: schema.Assistant, Content: "later"}}}
+	svc.agent = fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "later"}}}
 	later := &fakeChatStream{ctx: ctx}
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: session, Message: "later"}, later); err != nil {
 		t.Fatalf("later Chat: %v", err)

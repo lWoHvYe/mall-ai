@@ -1,0 +1,29 @@
+name: incremental-args
+description: Incremental tool-call id/name and argument fragments are merged by index.
+chunks:
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: call-1
+        type: function
+        name: get_my_order
+        arguments: '{"order_no":'
+        index: 0
+  - role: assistant
+    content: ""
+    tool_calls:
+      - id: ""
+        type: ""
+        name: ""
+        arguments: '"ORD-1"}'
+        index: 0
+expect:
+  messages:
+    - role: assistant
+      content: ""
+      tool_calls:
+        - id: call-1
+          type: function
+          name: get_my_order
+          arguments: '{"order_no":"ORD-1"}'
+          index: 0

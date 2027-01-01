@@ -1,0 +1,159 @@
+package runtime
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/cloudwego/eino/adk"
+	"github.com/cloudwego/eino/components/model"
+	"github.com/cloudwego/eino/components/tool"
+	"github.com/cloudwego/eino/compose"
+	"github.com/cloudwego/eino/schema"
+
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
+)
+
+// adkStreamRunner adapts an ADK ChatModelAgent to the neutral message stream
+// consumed by product code. Tool completions become tool messages, matching
+// the existing external event/wire behavior.
+type adkStreamRunner struct {
+	agent adk.Agent
+}
+
+func newADKStreamRunner(agent adk.Agent) *adkStreamRunner {
+	return &adkStreamRunner{agent: agent}
+}
+
+// Stream implements contract.Agent by converting neutral input to Eino messages
+// and wrapping the Eino stream back into neutral messages.
+func (r *adkStreamRunner) Stream(ctx context.Context, input []*contract.Message) (contract.MessageStream, error) {
+	out, err := r.streamEino(ctx, toSchemaMessages(input))
+	if err != nil {
+		return nil, err
+	}
+	return &neutralStream{inner: out}, nil
+}
+
+func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Message) (*schema.StreamReader[*schema.Message], error) {
+	// The model wrapper normalizes cumulative streams into tool-safe messages/
+	// deltas; ADK can then stream without the preamble ending the turn.
+	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: r.agent, EnableStreaming: true})
+	iter := runner.Run(ctx, input)
+	out, writer := schema.Pipe[*schema.Message](8)
+	go func() {
+		defer writer.Close()
+		for {
+			event, ok := iter.Next()
+			if !ok {
+				return
+			}
+			if event.Err != nil {
+				writer.Send(nil, event.Err)
+				return
+			}
+			if event.Output == nil || event.Output.MessageOutput == nil {
+				continue
+			}
+			variant := event.Output.MessageOutput
+			if variant.Role == schema.Tool {
+				if variant.ToolName != "" {
+					content := ""
+					if variant.Message != nil {
+						content = variant.Message.Content
+					}
+					writer.Send(schema.ToolMessage(content, "", schema.WithToolName(variant.ToolName)), nil)
+				}
+				continue
+			}
+			if variant.IsStreaming && variant.MessageStream != nil {
+				for {
+					chunk, err := variant.MessageStream.Recv()
+					if errors.Is(err, io.EOF) {
+						break
+					}
+					if err != nil {
+						writer.Send(nil, err)
+						return
+					}
+					if chunk != nil {
+						if closed := writer.Send(chunk, nil); closed {
+							return
+						}
+					}
+				}
+				continue
+			}
+			if variant.Message != nil {
+				if closed := writer.Send(variant.Message, nil); closed {
+					return
+				}
+			}
+		}
+	}()
+	return out, nil
+}
+
+// NewAgent builds the Eino ChatModelAgent and returns the neutral Agent surface.
+// All Eino types are created and consumed inside this package.
+func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
+	cm, err := newChatModel(ctx, cfg.Provider)
+	if err != nil {
+		return nil, err
+	}
+	return newAgentWithModel(ctx, cfg, newToolAwareModel(cm))
+}
+
+// newAgentWithModel is the internal seam used by conformance tests to inject a
+// scripted model while still exercising the real ADK agent wiring.
+func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel) (contract.Agent, error) {
+	einoTools, err := toEinoTools(cfg.Tools)
+	if err != nil {
+		return nil, err
+	}
+	maxIterations := cfg.MaxIterations
+	if maxIterations <= 0 {
+		maxIterations = 12
+	}
+	agent, err := adk.NewChatModelAgent(ctx, &adk.ChatModelAgentConfig{
+		Name:        cfg.Name,
+		Description: cfg.Description,
+		Instruction: cfg.Instruction,
+		Model:       cm,
+		ToolsConfig: adk.ToolsConfig{
+			ToolsNodeConfig: compose.ToolsNodeConfig{
+				Tools:               einoTools,
+				ExecuteSequentially: true,
+				UnknownToolsHandler: func(context.Context, string, string) (string, error) {
+					return "", fmt.Errorf("unknown tool")
+				},
+			},
+		},
+		MaxIterations: maxIterations,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build adk agent: %w", err)
+	}
+	return newADKStreamRunner(agent), nil
+}
+
+type einoToolProvider interface {
+	einoTool() tool.BaseTool
+}
+
+func toEinoTools(tools []contract.Tool) ([]tool.BaseTool, error) {
+	out := make([]tool.BaseTool, 0, len(tools))
+	for _, t := range tools {
+		provider, ok := t.(einoToolProvider)
+		if !ok {
+			name := "unknown"
+			if t != nil {
+				name = t.Name()
+			}
+			return nil, fmt.Errorf("tool %q was not created by runtime.InferTool", name)
+		}
+		out = append(out, provider.einoTool())
+	}
+	return out, nil
+}

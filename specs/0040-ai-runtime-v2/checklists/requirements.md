@@ -19,13 +19,13 @@
 - [x] Acceptance scenarios cover existing behavior regression, runtime boundary, verification infra and governance decisions.
 - [x] Scope bounded: no SSE v2/streaming change, no session scope, no model-driven HITL implementation, no agent split, no RAG pipeline implementation, no compatibility layer.
 - [x] Dependencies and assumptions identified (approved proposal rev 0.5, decisions §12-1..6, live=known limitation A, RAG stage 6, direct switch).
-- [ ] No unresolved Clarifications remain — D4 five questions are resolved (2027-01-01 clarify); **Known Gaps 2–6 remain open and must be closed before plan/implement**.
-- [ ] Requirements unambiguous on stage-1 in-flight state/rollback disposition, ai-runtime canonical mapping, fixture recording without real model, known gaps classification, cross-repo §7a commit ownership — Known Gaps 2–6 still require clarify.
+- [x] No unresolved Clarifications remain — all six Known Gaps resolved in 2027-01-01 clarify sessions (D4 B/A/A/A/A; switch A; ai-runtime canonical A; fixture C waiver; known gaps A; §7a cross-repo A).
+- [x] Requirements unambiguous on stage-1 in-flight state/rollback disposition, ai-runtime canonical mapping, fixture decision (C waiver), known gaps classification and cross-repo §7a commit ownership — clarified 2027-01-01.
 - [x] No unsupported capability promise: stage 1 does not claim live model evidence (A: known limitation) and does not claim RAG migration in stage 1.
 
 ## Feature Readiness
 
-- [ ] All clarification open items closed and answers written back into spec.
+- [x] All clarification open items closed and answers written back into spec (Clarifications + Stage-1 clarify decisions).
 - [x] User scenarios cover existing behavior, runtime boundary, verification infra and governance.
 - [x] Success criteria are measurable and tied to real verification seams (existing tests, fixture replay, conformance CI, architecture check).
 - [x] Implementation code/test design detail is deferred to plan/tasks; no AC status ledger added.

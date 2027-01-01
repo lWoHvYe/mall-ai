@@ -5,6 +5,7 @@
 ## 0. 先读
 
 - 必读：[宪法](.specify/memory/constitution.md)、当前 change 的 Spec/ADR、`contracts/ai/README.md`。
+- Spec Kit 已接入：Spec Kit 1.5.1（dsh integration、sh scripts、bug extension v1.0.2）；配置见 `.specify/init-options.json` / `.specify/integration.json`，命令以 `.dsh/skills/speckit-*/SKILL.md` 为准。
 - 治理上位文件在 mall-governance 仓（按锁定 commit 引用）：`governance/polyrepo-governance-design-overview.md`、`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md`。
 - 提案输入（不在本仓，引用时按 git 历史锁定）：AI Runtime v2 设计提案（gin-kratos-gorm 仓 `docs/proposals/ai-runtime-v2-design.md` rev 0.5+）。SPEC-0040 起，行为以 mall-ai `specs/` 内 change packet 与 ai 域 canonical 为准。
 - ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。

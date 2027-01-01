@@ -1,6 +1,6 @@
 # Spec / Spec Kit Guide（mall-ai v0.1.0）
 
-> 非规范；操作入口是 [AGENTS.md](../../AGENTS.md)，原则以[宪法](../../.specify/memory/constitution.md)为准。按 AI-2A 试点方案 §5 / 权威稿附录 D 自 gin-kratos-gorm `docs/guides/spec-guide.md` 移植并按 mall-ai 场景裁剪；human 2027-01-01 批准 v0.1.0（批准记录见 mall-governance 试点方案 §10.8）。Spec Kit 在本仓的接入（技能/脚本安装与版本锁定）随服务代码迁入补齐；在此之前仍按本指南的原生步骤与提交边界执行。
+> 非规范；操作入口是 [AGENTS.md](../../AGENTS.md)，原则以[宪法](../../.specify/memory/constitution.md)为准。按 AI-2A 试点方案 §5 / 权威稿附录 D 自 gin-kratos-gorm `docs/guides/spec-guide.md` 移植并按 mall-ai 场景裁剪；human 2027-01-01 批准 v0.1.0（批准记录见 mall-governance 试点方案 §10.8）。Spec Kit 已在本仓接入并固定版本：**Spec Kit 1.5.1**（dsh integration、sh scripts、bug extension v1.0.2）；配置见 `.specify/init-options.json`、`.specify/integration.json`，技能见 `.dsh/skills/speckit-*/SKILL.md`。
 
 ## 1. 入口
 
@@ -57,7 +57,7 @@
 ## 4. Spec Kit 工作区
 
 - 每次确认目标是 `specs/<id>/`：可用 `.specify/feature.json`，或显式设置 `SPECIFY_FEATURE_DIRECTORY`；不要把未提交/旧 feature 指针当目标。
-- 原生 clarify/checklist/analyze/converge 的规则以安装的 `.dsh/skills/speckit-*/SKILL.md` 与官方文档为准（本仓接入后固定安装版本）。项目 preset 只能追加最小契约约定，不得覆盖 checklist 归属、Clarify 行为或 analyze/converge 语义。
+- 原生 clarify/checklist/analyze/converge 的规则以安装的 `.dsh/skills/speckit-*/SKILL.md` 与官方文档为准（本仓已安装 Spec Kit 1.5.1 + dsh integration；版本见 `.specify/init-options.json`）。项目 preset 只能追加最小契约约定，不得覆盖 checklist 归属、Clarify 行为或 analyze/converge 语义。
 - 普通变更不运行自建 workflow；优先使用 Spec Kit 原生命令逐步执行并 review 结果。自动编排使用官方 `speckit`/bugfix workflow；若使用只含部分步骤的 workflow，仍须补齐 clarify/checklist/analyze/converge 质量门。
 - 缺陷入口使用已安装的 bug extension；若 bug 暴露 AC/契约变化，再按 SDD 更新 spec。不要把每个 bug 都升级成计划/流程项目。
 - 回填既有模块 Spec 遵循官方/移植后的 spec-backfill 指南（本仓移植后再启用）；不要全仓一次性反推。

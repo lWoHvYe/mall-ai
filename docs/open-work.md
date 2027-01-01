@@ -28,7 +28,8 @@
 
 - SPEC-0006 #2（HITL Check/Resume 并发/SAVED 后 meta/owner 清理）→ 阶段 4 Release（`AI-HITL-V2-01`）
 - SPEC-0006 #4/#5（admin BFF CompleteCartDraft/campaign 入口未定义；admin 工具权限来源/暴露面）→ 后续 BFF/权限 change
-- SPEC-0007 #1/#2/#3（timeout/长度/TTL/20 覆盖；偏好加载失败静默契约；usage 日切/全局并发口径）→ 阶段 2/3 对应 change（最迟阶段 3 Release `AI-SESSION-SCOPE-V2-01`）
+- SPEC-0007 #1（timeout/长度/TTL/20 覆盖）→ **边界覆盖测试已在阶段 2 落地**（`TestChatRejectsTooLongMessage` 长度、turn TTL/并发 + 20 条上限负例经真实 Redis seam、`TestC4TurnDeadlineWinsOverToolBudget` 超时语义），随 SPEC-0041 T020 全绿；**关闭待 T030 独立 CODE-REVIEW + T032 human Release 确认**，本行不提前记 closed。
+- SPEC-0007 #2/#3（偏好加载失败静默契约；usage 日切/全局并发口径）→ 阶段 3 对应 change（最迟阶段 3 Release `AI-SESSION-SCOPE-V2-01`）
 - SPEC-0007 #5（真实模型 live context eval/UAT/第二客户 live）→ follow-up；按 §12-4 A 为 known limitation
 - SPEC-0007 #6（session-reuse residual；SPEC-0039 停止后重登记）→ 阶段 3 Release `AI-SESSION-SCOPE-V2-01`
 - SPEC-0008 #1–#4（reconcile/provider recovery/index 保留/RAG 失败隔离）→ 阶段 6 Release `AI-RAG-PIPELINE-01`

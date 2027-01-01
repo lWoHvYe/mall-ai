@@ -18,6 +18,11 @@
 | eino-ext/openai ChatModel（OpenAI-compatible 端点） | `schema.Message` | 支持未验证（上游版本错配，策略 A） | N/A | lead | 阶段出口 + 季度 | eino-ext/openai v0.1.13 + eino v0.9.24 经 MVS；fake OpenAI 测试（构造、Generate、`model.WithTools`/tool_calls、Stream、provider error）通过；real provider live 未跑（§12-4 A） |
 | 多 agent / agent-as-tool / DeepAgents | `schema.Message` / `AgenticMessage` | 支持未用（阶段 5） | N/A | lead | 阶段 5 出口 + 季度 | 阶段 1 未启用；生产启用另受 ADR-0003 证据门约束 |
 | RAG 管线（Eino loader/splitter/indexer/retriever） | N/A（管线组件） | 未在阶段 1 评估（阶段 6） | N/A | lead | 阶段 6 | 按 §12-5 批准“做”，排期阶段 6 `AI-RAG-PIPELINE-01`；阶段 1 不改 RAG 行为/alias |
+| C-B v2 事件契约产出（真流式、delta 同源、非聚合首包） | SSE/`schema.Message` | 支持未验证（本地测试通过） | N/A（live 未运行；§12-4 A） | lead | 阶段出口 + 季度 | `TestV2SingleToolRoundtrip`/`TestV2ParallelToolCalls`/`TestV2DraftEventBeforeAnswer`/`TestV2ErrorTerminalNoDone`/`TestV2ToolResultSummaryRedaction`；真实 Redis 114/0/0×2；Q1 出口实测入 SPEC-0041 表 |
+| v2 事件 usage 归因 + done 时序（usage-before-done） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestV2SingleToolRoundtrip`（cost 同源）+ `TestCbScenariosProviderCDC`（usage-before-done 不变量） |
+| 并行 tool_calls 解锁（ExecuteSequentially=false） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestC4ParallelTimingConvention`（红先行顺序 503ms→绿）、`TestC4TurnDeadlineWinsOverToolBudget`、`TestV2TwoActionsConcurrentInterleave`(-race)；对应 SPEC-0041 US3/C4 |
+| 默认 mock 场景引擎（内嵌 mockdata 三形态、确定性） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestMockShape{DirectAnswer,SingleToolRoundtrip,ParallelToolCalls}`/`TestMockDeterminism`/`TestMockCartDraftShape`/`TestGoldenAssistantTurns` 9/9；harness 注入路径与生产默认路径分离（`TestProductionMockEngineBoundaries`） |
+| interrupt 事件（v2 词汇入，产生端=阶段 4） | SSE/`schema.Message` | 支持未用（产生端=阶段 4；阶段 2 词汇-now、语义-then） | N/A | lead | 阶段 4 出口 + 季度 | 阶段 2 不产生 interrupt；负例守卫 `TestV2InterruptNeverEmitted` + `TestCbScenariosProviderCDC/cb-interrupt-reserved-negative`；scenarios 仅 schema 级断言（ADR-0004 决策1） |
 
 ## v0.8 / v0.9 破坏面清单（v0）
 

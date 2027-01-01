@@ -24,18 +24,24 @@ grep -rn '"github.com/cloudwego/eino' --include='*.go' internal cmd | grep -v '^
 
 ```bash
 # 不依赖外部网络/真实模型；YAML 场景 mock 由 test/eval harness 注入
-go test ./internal/ai/runtime/... -run 'TestConformance|TestRuntimeBoundary|TestScenarioMockHarnessOnly' -count=1
+go test ./internal/ai/runtime/... -run 'TestConformance|TestRuntimeBoundary|TestProductionMockEngineBoundaries' -count=1
 # 或：make runtime-conformance
 # 期望：全部通过；覆盖场景见 contracts/runtime-vocabulary-v0.md §4 与 research.md §6
 ```
 
-说明：YAML 场景覆盖累计/增量内容、并行/乱序/跳号 tool_calls、args 分片/畸形、流中断，并在模型适配器归一化层断言；unknown tool、MaxIterations、interrupt/checkpoint 由 Go 测试经真实 ADK wiring 覆盖。harness-only guard 由 `TestScenarioMockHarnessOnly` 单独断言。
+说明：YAML 场景覆盖累计/增量内容、并行/乱序/跳号 tool_calls、args 分片/畸形、流中断，并在模型适配器归一化层断言；unknown tool、MaxIterations、interrupt/checkpoint 由 Go 测试经真实 ADK wiring 覆盖。边界 guard 原 `TestScenarioMockHarnessOnly` 已按 SPEC-0041 Q5 重定义为 `TestProductionMockEngineBoundaries`（默认 mock 改为 runtime 内嵌场景引擎驱动；services/cmd 零 import scenario/mockdata/fakeendpoint，harness scenario 包仍 test-only，mockdata embed 单点）。
 
 默认生产 mock 行为回归：
 
 ```bash
 go test ./internal/services/ai -run 'TestGoldenAssistantTurns|TestProvider|TestChat' -count=1
 # 期望：与阶段 1 前外部行为一致（v0.9.24 下 golden turn 的 unknown tool 问题已修复）
+# SPEC-0041 阶段 2 起默认 mock 由 runtime 内嵌场景文件驱动（Q5），并产出 v2 事件词表；
+# 场景引擎三形态与真流式/CDC 回归：
+go test ./internal/ai/runtime -run 'TestMockShape|TestMockDeterminism|TestC4|TestFixture' -count=1
+go test ./internal/services/ai -run 'TestV2|TestCbScenarios' -count=1
+# Q1 数值门（隔离、校准环境）：
+MALL_AI_Q1_EXIT=1 go test ./internal/ai/runtime -run TestQ1 -count=1
 # 真实 gRPC 入口（bufconn server/client）：Chat 流 + SearchKnowledge
 go test ./internal/services/ai -run 'TestAIServiceGRPCEntryChatAndSearchKnowledge' -count=1
 # 失败隔离/限流/usage/读取工具预算与结果上限：

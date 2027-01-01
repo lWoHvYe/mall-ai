@@ -1,0 +1,8 @@
+id: cb-error-then-no-done
+direction: both
+traces: [SPEC-0007 AC-AIC-06#replaced, SPEC-0007 AI-TA-04]
+notes: provider 断流→service error 事件终态；不追加历史、无部分成功
+expected_events:
+  - {type: delta, delta: "这是一段"}
+  - {type: error, error: "assistant stream interrupted"}
+invariants: [error-terminal-no-done, turn_id-equal-all-events]

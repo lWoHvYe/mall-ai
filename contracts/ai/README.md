@@ -10,7 +10,7 @@
 - **C-A（v1.0.0）** `api/proto/mall/ai/v1/ai.proto`：AIService 16 个 RPC + 25 个源 AI 专属消息 + 本地 `Empty` + Q1-B1 新增 `AICampaignDraft`（10 字段）/`AIPromotionRuleDraft`（16 字段）。**不 import 任何 gin 业务 proto，无 C-C 契约模块依赖**。`ResumeCampaignDraftRequest` 字段 5/6 为 `AICampaignDraft`/`AIPromotionRuleDraft`（DRI 批准的 Q1-B1 语义变更，替代原 `mall.v1.Campaign`/`mall.v1.PromotionRule`）。生成 Go：`api/gen/mall/ai/v1/`。
 - **行为/校验语义**：AI 域草案消息字段与 StartCampaignDraft 返回的 `draft_json`、confirmation 时的 hash 校验字段一一对应；BFF 负责将业务展示/保存类型映射到该 AI 域载荷。业务契约 C-C（gin api）的 `Campaign`/`PromotionRule` 权威不变，业务保存路径仍用 C-C 类型。
 - **类型归属清单与决策记录**：Q1–Q3 裁决与执行记录见 mall-governance `pilots/ai-2a/ai-2a-pilot-plan.md` §10.8；草稿期工作清单曾位于本目录 `TYPE-INVENTORY.md`（已按 `contracts/ai` 内容边界移除，历史保留在 mall-ai git 记录 `d708b7a4` 及之前）。
-- **C-B**（SSE 事件契约 v2 / 中性词汇表）：阶段 2 才定义，本目录暂无。
+ - **C-B v1.1.0（草稿，FROZEN）**：SPEC-0041/ADR-0004 事件契约已落草稿——`cb/events.schema.json`（9 类 SSE envelope + 逐类型载荷约束 + 未知 type 降级策略）、`cb/wire-mapping.md`（proto↔SSE 映射，含 `AIChatEvent.payload_json` optional 字段，proto:206+ 已 regen）、`cb/scenarios/*.yaml`（7 个双侧 CDC 场景，逐条 traces canonical AC）。绑定登记见 `cb/BINDING.md`。**草稿状态：T011 human 裁决语义冻结（2027-01-01，SHA `e52bc1c`，登记见 `cb/BINDING.md`）；仍未合 main、未打 tag——正式 v1.1.0 随契约 PR 合入 main 时发布（AGENTS §5.3）；消费方按冻结 SHA 绑定联调。**
 
 ## 生成命令（契约包）
 

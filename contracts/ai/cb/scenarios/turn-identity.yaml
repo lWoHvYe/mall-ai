@@ -1,0 +1,10 @@
+id: cb-turn-identity
+direction: both
+traces: [SPEC-0007 AI-TA-01]
+notes: 全事件（含 BFF mid-stream 合成 error）turn_id 同值；服务端签发，客户端不可指定
+expected_events:
+  - {type: tool_call, payload: {name: search_policy, arguments: '{"query":"退货"}'}, turn_id: t-fixed}
+  - {type: tool_result, payload: {name: search_policy, ok: true, summary: "七天无理由", truncated: false}, turn_id: t-fixed}
+  - {type: delta, delta: "支持七天无理由退货。", turn_id: t-fixed}
+  - {type: error, error: "assistant stream interrupted", turn_id: t-fixed, x-source: bff-mid-stream-synthesis}
+invariants: [turn_id-equal-all-events]

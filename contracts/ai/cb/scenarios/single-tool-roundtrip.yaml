@@ -1,0 +1,11 @@
+id: cb-single-tool-roundtrip
+direction: both
+traces: [SPEC-0007 AC-AIC-06#replaced, SPEC-0041 US1/AC1, SPEC-0007 AI-TA-01]
+expected_events:
+  - {type: tool_call, payload: {name: search_products, arguments: '{"query":"键盘"}'}}
+  - {type: tool_result, payload: {name: search_products, ok: true, summary: "找到 2 件商品", truncated: false}}
+  - {type: delta, delta: "为你"}
+  - {type: delta, delta: "找到两款键盘"}
+  - {type: usage, payload: {prompt_tokens: 120, completion_tokens: 45, total_tokens: 165, cost_cents: 3}}
+  - {type: done}
+invariants: [turn_id-equal-all-events, no-aggregation-before-first-delta, usage-before-done]

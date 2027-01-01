@@ -1,0 +1,12 @@
+# contracts/ai 草稿绑定登记（T010/T011）
+
+| 项 | 值 |
+|---|---|
+| draft branch | mall-ai `0041-ai-stream-v2` |
+| draft snapshot SHA（C-B 内容 + payload_json regen） | `e52bc1c`（**FROZEN**） |
+| 计划正式版本 | contracts/ai v1.1.0（随契约 PR 合 main 时打 tag） |
+| 状态 | **FROZEN 2027-01-01**（human T011 裁决：批准草案含 summary≤256/usage 字段/降级策略/场景集；冻结 SHA e52bc1c；计划正式版本 contracts/ai v1.1.0） |
+| provider 绑定（mall-ai 实现切片） | **已绑定**：mall-ai 分支 `0041-ai-stream-v2`，Phase 4 开工记录（commit eedea64 起）；go.mod require 伪版本 `v1.0.1-0.20270101073409-e52bc1ceb10b` + `replace → ./contracts/ai`（仅开发分支，main 由 `scripts/pre-main-guard.sh`/T019 拦截，T031 换正式 tag） |
+| consumer 绑定（gin） | **已绑定**：gin 分支 `0042-ai-bff-event-v2` @ `dd3c5231`（远端已同步，root 落行）；go.mod 伪版本 `v1.0.1-…-e52bc1ceb10b`=FROZEN `e52bc1c`，仅联调分支；`scripts/check-contracts-ai.sh --require-tag` 入 make verify；合 main 红线=锁 `v1.1.0` 正式 tag。**root 契约侧认可 N2 从严**：异常 `interrupt`（provider 违反 reserved）按 已知类型解析+独立 kind warn+**不向 SSE 转发**+不断流处理——不改契约文本，属 consumer 对违规的稳健策略，与 `interrupt-reserved-negative.yaml` 全局断言一致 |
+
+规则：草稿 SHA 不得进任何 main（pre-main guard，T019/T025）；重绑/作废按 L1.4/L1.5 由契约 owner 通知已绑定方。

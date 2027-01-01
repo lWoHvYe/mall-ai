@@ -1,0 +1,19 @@
+# SPEC-0045 阶段5前置闸②：本机真栈端口避让 override（仅重映射"发布端口"，
+# compose 内部服务 DNS/端口不变，业务配置零改动）。
+# 冲突来源：既有他项目容器 mysql-unicorn(3306)/redis-unicorn(6379)/
+# seckill-bug-nats(4222)/prometheus(9090)。不触碰他仓容器（纪律）。
+# 用法见同目录 RUNBOOK.md。
+services:
+  mysql:
+    ports: !override
+      - "13306:3306"
+  redis:
+    ports: !override
+      - "16379:6379"
+  nats:
+    ports: !override
+      - "14222:4222"
+      - "18222:8222"
+  prometheus:
+    ports: !override
+      - "19090:9090"

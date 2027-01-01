@@ -14,7 +14,7 @@ Stage 1 (`AI-RUNTIME-V2-01` / SPEC-0040) upgrades the existing AI service from E
 
 **Primary Dependencies**:
 - Current: `github.com/cloudwego/eino v0.7.13`, `github.com/cloudwego/eino-ext/components/model/openai v0.1.13`, `github.com/cloudwego/eino-ext/libs/acl/openai v0.1.17`
-- Target: `github.com/cloudwego/eino v0.9.24` (latest stable v0.9 line verified available via goproxy.cn on 2027-01-01); keep eino-ext/openai v0.1.13 unless implementation proves a required change (see research)
+- Target: `github.com/cloudwego/eino v0.9.24` (latest stable v0.9 line verified available via goproxy.cn on 2027-01-01). eino-ext/openai latest v0.1.13 and libs/acl/openai v0.1.17 still pin eino v0.7.13 upstream (main too); **strategy A/B/C pending human decision** — see research §3. No eino-ext upgrade is available; no code-level compatibility layer.
 - Existing: `github.com/redis/go-redis/v9`, `github.com/nats-io/nats.go`, gRPC/protobuf, `github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0` (C-C), `github.com/lWoHvYe/mall-ai/contracts/ai v1.0.0` (C-A)
 
 **Storage**: Existing Redis keys only; no schema/migration. Stage 1 does not rename keys or change TTL semantics. HITL checkpoint incompatibility is handled fail-closed and disclosed; session history handling is decided in rollout section.
@@ -28,6 +28,7 @@ Stage 1 (`AI-RUNTIME-V2-01` / SPEC-0040) upgrades the existing AI service from E
 **Performance Goals**: Preserve existing limits and observability (Chat stream 120s, model timeout 30s, tool budgets incl `draft_cart` 5s, rate limits/budgets/breaker); stage 1 introduces no new latency target. No external behavior change.
 
 **Constraints**:
+- Dependency strategy for eino-ext (MVS A / in-repo adapter B / wait C) is a pending human decision; no implementation until chosen (research §3).
 - No Eino/ADK types outside the runtime boundary (`internal/ai/runtime/**` only); enforced by test/check.
 - No external contract/SSE/proto/schema change in stage 1; no compatibility layer/dual path; direct switch + whole-version rollback.
 - No RAG pipeline migration in stage 1 (human §12-5 = do, stage 6).
@@ -146,7 +147,7 @@ cmd/ai, cmd/ai-eval, cmd/ai-pref-eval, cmd/ai-rag-eval  # wiring only; no Eino i
 ## Risks & Mitigations
 
 1. Eino v0.9 behavioral changes beyond compile (confirmed `TestGoldenAssistantTurns` unknown tool): fix runtime/tool wiring; if external behavior changes without approved AC, stop/return human (FR-001).
-2. eino-ext/openai v0.1.13 (pinned to eino v0.7.13 in its metadata) incompatibility: covered by module MVS in scratch; keep adapter boundary and re-verify with tests; if requires upgrade, pin and record.
+2. eino-ext/openai v0.1.13 (latest upstream; pinned to eino v0.7.13) has no v0.9-compatible release: strategy A (MVS + runtime isolation/tests) / B (replace with in-repo v0.9 adapter) / C (wait upstream) pending human; see research §3. If A, keep adapter boundary and add eino-ext-path targeted tests; if mismatch, stop and decide B/C.
 3. Moving Eino behind runtime is refactor-heavy: staged commits on feature branch, compile/import guard first, no external behavior change; reviewers verify diff.
 4. HITL checkpoint/session compatibility across v0.9: fail-closed per clarify A and rollback disclosure; tests for incompatible data.
 5. No fixture/live evidence (human waiver/decision): matrix and Release record explicitly mark limitations; no false claims; follow-up known gap.

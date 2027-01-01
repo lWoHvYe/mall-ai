@@ -19,11 +19,17 @@
 - **Other packages**: platform tests in the scratch run passed (config, consumer, grpcx, id, metrics, mq, redis, runtime, tracing).
 - **Risk**: root cause must be isolated without changing external tool/draft/stream semantics; if it requires unapproved external behavior change, stop and return to human per spec FR-001.
 
-## 3. eino-ext/openai compatibility
+## 3. eino-ext/openai compatibility and capability surface
 
-- **Finding**: Current `github.com/cloudwego/eino-ext/components/model/openai v0.1.13` is the latest available in the queried catalog and its metadata requires eino v0.7.13. Go MVS selected v0.9.24 in the scratch probe and the module still built.
-- **Decision**: Retain eino-ext/openai v0.1.13 for stage 1 unless implementation proves an incompatibility; all openai/model API usage is confined to the runtime adapter so a future swap is isolated. Any version change must be recorded in plan/tasks/PR.
-- **Alternative rejected**: upgrading eino-ext speculatively (no newer stable version available; would add uncontrolled churn).
+- **What we use**: only `github.com/cloudwego/eino-ext/components/model/openai` directly; `internal/services/ai/provider.go` calls `openai.NewChatModel(ctx, &openai.ChatModelConfig{APIKey, BaseURL, Model, MaxTokens, Temperature, Timeout})` for `AI_PROVIDER=deepseek`. The returned `model.ToolCallingChatModel` provides OpenAI-compatible chat completion, streaming, tool/function-call conversion (`WithTools` → tools), message conversion, token usage metadata and error propagation. `libs/acl/openai` is a transitive dependency, not directly imported. We do not use Azure/ByAzure, ReasoningEffort, multimodal/image, custom response parser, Responses API, or other eino-ext components. `AI_PROVIDER=mock` does not use eino-ext at all.
+- **Upstream fact (2027-01-01)**: latest `components/model/openai` tag is v0.1.13; `libs/acl/openai` latest tag is v0.1.17; upstream `main` `components/model/openai/go.mod` still requires `github.com/cloudwego/eino v0.7.13`. eino-ext imports `cloudwego/eino/callbacks` (v0.7.x API; v0.8 changed callback→Middleware). Thus there is **no official eino-ext release/version set supporting eino v0.9**, and no other used eino-ext component to upgrade together.
+- **Scratch evidence**: root eino bump to v0.9.24 + eino-ext v0.1.13 via Go MVS compiles; 8 golden assistant-turn tests fail `unknown tool` under v0.9.24 (our mock/ADK/tool path; eino-ext network path is not exercised by those tests). Real-provider eino-ext behavior under v0.9 is unproven; live evidence remains known limitation (§12-4 A).
+- **Pending human strategy decision (A/B/C)** — do not implement eino upgrade until decided:
+  - **A**: eino v0.9.24 + latest eino-ext v0.1.13 via MVS, bounded inside runtime with targeted construction/stream/tool/regression tests; stop and return to human if behavior mismatch (recommended if keeping stage-1 scope).
+  - **B**: remove eino-ext/openai dependency, implement an in-repo OpenAI-compatible adapter directly against eino v0.9 `model.ToolCallingChatModel`; eliminates mixed dependency state but expands implementation/validation scope.
+  - **C**: defer stage-1 Eino upgrade until upstream eino-ext publishes v0.9 compatibility (no release timeline; blocks stage 1).
+- **Compatibility layer**: no code-level old/new Eino API shim is planned (violates direct-switch/no-compat decision); runtime boundary is an architectural adapter, not a version compatibility layer. Go MVS version skew is the material risk to decide on.
+- **No speculative upgrade**: do not bump other eino-ext modules/components (only the used module and its transitive libs exist; latest tags still pin v0.7.13).
 
 ## 4. Known v0.8/v0.9 breaking surfaces from proposal (must be represented in matrix/tests)
 

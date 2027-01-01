@@ -25,10 +25,10 @@ protoc --proto_path=api/proto \
 go build ./...
 ```
 
-生成代码只依赖 `google.golang.org/grpc` / `google.golang.org/protobuf`（及其间接依赖），不 import `github.com/lWoHvYe/gin-kratos-gorm/api`。
+生成代码只依赖 `google.golang.org/grpc` / `google.golang.org/protobuf`（及其间接依赖），不 import `github.com/lWoHvYe/gin-kratos-gorm/api/v2`。
 
 ## 后续步骤（2027-01-01 状态）
 
-1. gin 消费方已切正式版 `contracts/ai/v1.0.0` 并合入 gin main（gin `c95644b`），本地已移除 `replace`；远程推送 `contracts/ai/v1.0.0` 与 gin `api/v1.0.0` 后需在干净环境重验（当前本地 tag 未推远程）。
-2. 服务代码/测试/eval 已按 P0 步骤 4 迁入本仓并适配 Q1-B1；ai 域 canonical/SPEC-0006..0011/0032/0038 已迁入 `specs/`。本仓 `p0-ai-service-migration` 分支待 human 合并到 main；L2 基线 Constitution/AGENTS/spec-guide 已批准 v0.1.0。
-3. 待办（P0 收尾/后续）：gin `api/proto/mall/v1/mall.proto` 移除旧 `mall.v1.AIService` 的 D4 基线更新（由 human 基线 Owner 独立评审）；k8s 镜像构建/导入流程适配；远程推送与干净环境 CI/镜像验证；SPEC-0040 起在 `specs/` 新建 ai-runtime canonical。
+1. 远程推送已完成（2027-01-01）：gin main（`8465348`）消费 `contracts/ai v1.0.0` 且已按 D4 发 `api/v2.0.0`（module path `.../api/v2`，无本地 replace）；本仓 `contracts/ai v1.0.0` 与 main 已推远端，本仓已锁 gin `api/v2 v2.0.0`。
+2. 服务代码/测试/eval 已按 P0 步骤 4 迁入本仓并适配 Q1-B1；ai 域 canonical/SPEC-0006..0011/0032/0038 已迁入 `specs/` 并已合入 main。L2 基线 Constitution/AGENTS/spec-guide 已批准 v0.1.0；Spec Kit 1.5.1（dsh integration + bug extension）已接入。
+3. 待办（后续）：干净环境 CI/镜像构建验证（本机 Docker 构建未实测）；SPEC-0040 起在 `specs/` 新建 ai-runtime canonical；真实模型/UAT 未跑（非生产试点范围）。

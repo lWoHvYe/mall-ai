@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	pb "github.com/lWoHvYe/gin-kratos-gorm/api/gen/mall/v1"
+	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	"github.com/lWoHvYe/mall-ai/internal/platform/apperr"
 	"github.com/lWoHvYe/mall-ai/internal/platform/consumer"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"

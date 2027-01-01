@@ -9,7 +9,7 @@ require (
 	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
 	github.com/go-kratos/kratos/contrib/config/etcd/v3 v3.0.0-20261026152050-dd0fb7df1e32
 	github.com/go-kratos/kratos/v3 v3.0.0
-	github.com/lWoHvYe/gin-kratos-gorm/api v1.0.0
+	github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0
 	github.com/lWoHvYe/mall-ai/contracts/ai v1.0.0
 	github.com/nats-io/nats.go v1.42.0
 	github.com/prometheus/client_golang v1.22.0

@@ -1,7 +1,7 @@
-# mall-ai 项目宪法 v0.1.0（草案，待 human 批准）
+# mall-ai 项目宪法 v0.1.0
 
-> **状态：Proposed（2027-01-01）**。本文件是 mall-ai 仓 L2 起步基线草案：按已批准的 AI-2A 试点方案（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md` §5）与多仓治理权威稿附录 D，自 gin-kratos-gorm Constitution v9.0.0 移植，**按其自身技术栈与领域裁剪，不作逐字复制**。human 批准前不作为正式仓内治理基线。
-> **上位约束**：多仓治理权威稿（mall-governance 仓 `governance/polyrepo-governance-design-overview.md`）与已批准的 AI-2A 试点方案；所有权指针见 mall-governance `governance/ownership-matrix.md`。本仓规则可更严，不得削弱 L0/L1 已批准底线；本仓 L2 正式生效由 human 批准本草案及后续修订。
+> **状态：Approved（human 2027-01-01 批准，v0.1.0）**。本文件是 mall-ai 仓 L2 起步基线：按已批准的 AI-2A 试点方案（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md` §5）与多仓治理权威稿附录 D，自 gin-kratos-gorm Constitution v9.0.0 移植，**按其自身技术栈与领域裁剪，不作逐字复制**。批准记录见 mall-governance 试点方案 §10.8。
+> **上位约束**：多仓治理权威稿（mall-governance 仓 `governance/polyrepo-governance-design-overview.md`）与已批准的 AI-2A 试点方案；所有权指针见 mall-governance `governance/ownership-matrix.md`。本仓规则可更严，不得削弱 L0/L1 已批准底线；本仓 L2 修订由 human 批准。
 
 ## I. Spec 是行为契约
 
@@ -48,4 +48,4 @@
 
 - 本仓规则层级：本宪法 > 本仓 `AGENTS.md` > 本仓 guides；本仓规则之上是已批准的 L1 项目治理与 L0 底线。
 - 修订：作者起草、human 批准；删除/重定义原则为 MAJOR，新增为 MINOR，澄清为 PATCH。
-- 版本 v0.1.0-draft（2027-01-01）：初始草案，按 AI-2A 试点方案 §5 自 gin-kratos-gorm Constitution v9.0.0 移植并裁剪；待 human 批准后生效。
+- 版本 v0.1.0（2027-01-01，human 批准）：初始基线，按 AI-2A 试点方案 §5 自 gin-kratos-gorm Constitution v9.0.0 移植并裁剪。

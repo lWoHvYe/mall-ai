@@ -1,6 +1,6 @@
-# mall-ai AGENTS.md v0.1.0（草案，待 human 批准）
+# mall-ai AGENTS.md v0.1.0
 
-> **状态：Proposed（2027-01-01）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪；human 批准前不是正式仓内规则。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
+> **状态：Approved（human 2027-01-01 批准，v0.1.0）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
 
 ## 0. 先读
 

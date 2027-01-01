@@ -1,6 +1,6 @@
-# Spec / Spec Kit Guide（mall-ai 草案，待 human 批准）
+# Spec / Spec Kit Guide（mall-ai v0.1.0）
 
-> 非规范；操作入口是 [AGENTS.md](../../AGENTS.md)，原则以[宪法](../../.specify/memory/constitution.md)为准。按 AI-2A 试点方案 §5 / 权威稿附录 D 自 gin-kratos-gorm `docs/guides/spec-guide.md` 移植并按 mall-ai 场景裁剪；human 批准前不是正式仓内规则。Spec Kit 在本仓的接入（技能/脚本安装与版本锁定）随服务代码迁入补齐；在此之前仍按本指南的原生步骤与提交边界执行。
+> 非规范；操作入口是 [AGENTS.md](../../AGENTS.md)，原则以[宪法](../../.specify/memory/constitution.md)为准。按 AI-2A 试点方案 §5 / 权威稿附录 D 自 gin-kratos-gorm `docs/guides/spec-guide.md` 移植并按 mall-ai 场景裁剪；human 2027-01-01 批准 v0.1.0（批准记录见 mall-governance 试点方案 §10.8）。Spec Kit 在本仓的接入（技能/脚本安装与版本锁定）随服务代码迁入补齐；在此之前仍按本指南的原生步骤与提交边界执行。
 
 ## 1. 入口
 

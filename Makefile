@@ -1,6 +1,8 @@
 SHELL := /bin/bash
 
 GO ?= go
+IMAGE_REGISTRY ?= mall
+IMAGE_TAG ?= dev
 
 .DEFAULT_GOAL := help
 
@@ -20,7 +22,7 @@ override GOSUMDB := off
 export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
 endif
 
-.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check tmp-check check-ai-mesh
+.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check tmp-check check-ai-mesh image
 
 help:
 	@echo "mall-ai - AI Runtime v2 service and ai-domain contracts"
@@ -37,6 +39,7 @@ help:
 	@echo "  ai-rag-eval      live RAG hit@k harness (needs deployed stack)"
 	@echo "  api-check        contracts/ai standalone module build/vet"
 	@echo "  check-ai-mesh    UAT-only: AI SA read/write mesh probes (needs kubectl)"
+	@echo "  image            docker build mall/ai:$(IMAGE_TAG)"
 	@echo "  tmp-check        .tmp top-level allowlist check"
 
 build: tmp-check
@@ -80,3 +83,6 @@ tmp-check:
 
 check-ai-mesh:
 	./scripts/check-ai-mesh.sh
+
+image:
+	docker build -t $(IMAGE_REGISTRY)/ai:$(IMAGE_TAG) .

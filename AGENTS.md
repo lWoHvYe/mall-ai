@@ -20,7 +20,8 @@
 - **本仓负责**：C-A/C-B 契约与 ai 域 canonical、runtime/service、AI 工具/HITL/RAG 及相关测试/证据。
 - **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需多仓一致。遇到这些情况停下并上报 root/human；跨仓 brief **必须持久化**（本仓 change packet 的 cross-repo coordination 一节或 PR 描述），会话内文本仅作草稿。涉及多权威点的行为变更（如 SSE：SPEC-0007 + `contracts/ai/` + gin SPEC-0021/0022）须在 brief 列全同步清单与合入顺序。
 - **机制优先与分级**：L-A（接口/行为耦合）的兼容安全主要由机制承接——`contracts/ai/` schema/scenarios、Draft SHA 绑定登记、锁版 `cross-check`；brief 承重 = 冻结版本 + 合入顺序 + 同步清单。L-B（指针/文档同步）走本仓纯文档通道（§2），不进控制面、不需要 brief。
-- **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
+- **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。
+- **宣称-证据绑定（live §3 G1 派生）**：任何"已完成/已验证/已修"须附指针对（命令+exit/工件路径/测试名）；commit message 生成前核 `git show --stat`，patch 脚本失败同批整体中止。排障与运维遵循 live §5/§7 G2–G4（跨层默认值清单入 packet/RUNBOOK；两轮假设即停转表计；跨界动作工作区化；fix 后单一来源自检）。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
 
 ## 1. 角色
 

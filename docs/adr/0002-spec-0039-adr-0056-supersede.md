@@ -46,3 +46,7 @@ SPEC-0039/ADR-0056（AI Chat 上下文会话绑定/历史隔离）已停止并�
 - SPEC-0039/ADR-0056 成为历史记录；其行为目标由阶段 3 `AI-SESSION-SCOPE-V2-01` 承接（D3 生效前不宣称已实施）。
 - SPEC-0007 的两条 pending 行移除后，AC-AIC-18/20 当前条款恢复；session-reuse residual 有明确 owner/expiry。
 - gin 与 mall-ai 各自独立提交/评审/人类批准；历史正文留 gin，mall-ai 只留 ADR 索引/指针。
+
+## 阶段 3 兑现注记（2027-01-01，Release `AI-SESSION-V2-01-R1`，SPEC-0043）
+
+上表 AI-CSB-01..06 的阶段 3 承接已全部落地：AI-SS-01..06 入 SPEC-0007 v1.4.0 §4.4（映射见其 §4.1）；scope 键/隔离边界/fail-closed/悬崖与回滚对称定稿并带真 Redis seam 测试（169 PASS ×2 + race，双独立审查 APPROVE 链见 SPEC-0043 包）。客户端 `session_id` 保留为 scope 输入（CSB-04）；既有 Turn/Action/draft/SSE/偏好行为未 supersede（CSB-05），仅 feedback 记录 additive（`contracts/ai v1.2.0`）。本 ADR 历史正文不改写，本节为完成状态追加。

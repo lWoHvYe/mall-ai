@@ -10,7 +10,7 @@ require (
 	github.com/go-kratos/kratos/contrib/config/etcd/v3 v3.0.0-20261026152050-dd0fb7df1e32
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0
-	github.com/lWoHvYe/mall-ai/contracts/ai v1.1.1-0.20270101113845-5889b794f689
+	github.com/lWoHvYe/mall-ai/contracts/ai v1.2.0
 	github.com/nats-io/nats.go v1.42.0
 	github.com/prometheus/client_golang v1.22.0
 	github.com/redis/go-redis/v9 v9.17.2
@@ -98,8 +98,3 @@ require (
 )
 
 // C-B v2 draft snapshot binding (SPEC-0041 T010/T011, frozen SHA e52bc1c;
-
-// SPEC-0043 T004b C-A v1.2.0 draft binding (AIFeedbackRequest optional
-// admin/context). Feature-branch only: pre-main-guard blocks replace/pseudo
-// on main; Release switches require to the formal contracts/ai v1.2.0 tag.
-replace github.com/lWoHvYe/mall-ai/contracts/ai => ./contracts/ai

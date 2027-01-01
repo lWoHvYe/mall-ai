@@ -18,6 +18,7 @@
 |---|---|
 | 内容 commit（proto+regen） | `5889b794f6894d5fb09c2a2da5927da6240570ac` |
 | go.mod 绑定（feature branch） | require `v1.1.1-0.20270101113845-5889b794f689` + `replace → ./contracts/ai` |
-| 计划正式版本 | contracts/ai **v1.2.0**（C-A additive minor：仅 AIFeedbackRequest +optional admin(5)/context(6)；既有字段/消息/stub 零变更，grpc.pb 未随本地插件版本漂移重生成） |
+| 正式版本 | **contracts/ai v1.2.0 已发布**（tag @ febda8c，随 merge 17525f2 入 main，2027-01-01，SPEC-0043 T020 程序步骤 A） |
+| 计划正式版本（历史行） | contracts/ai **v1.2.0**（C-A additive minor：仅 AIFeedbackRequest +optional admin(5)/context(6)；既有字段/消息/stub 零变更，grpc.pb 未随本地插件版本漂移重生成） |
 | 消费方 | mall-ai feedback 实现（T014）；gin 无必须跟进（字段 optional；BFF 填充属可选后续 change） |
-| 状态 | 草稿；不合 main、不打 tag（AGENTS §5.1/5.3；pre-main-guard 把关） |
+| 状态 | **已随 SPEC-0043 契约切片合 main 并打 tag**；mall-ai go.mod 已 relock v1.2.0（去 replace） |

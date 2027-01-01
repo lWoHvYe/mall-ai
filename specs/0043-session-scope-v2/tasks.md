@@ -64,7 +64,7 @@
 [x] T018 [mall-ai] 文档同步：矩阵"会话 scope 键族"行（结论口径=真 Redis/非 live）、`docs/open-work.md`（#2/#3/#6 关闭注记，**待 CODE-REVIEW+human**）、specs/README 状态列、state-keys.md 终校。**✅ 矩阵行/configuration/open-work #2/#3/#6 注记/README 状态**
 
 - [x] T019 [reviewer] **CODE-REVIEW（硬门）**：独立上下文审实现/测试/证据（LRU 并发、越指 admin、旧键守卫、悬崖演练、Q5 收尾断言）；报告入 `.tmp`；blocker 清零进 human 门。**✅ 两轮完成（cr0043）：首轮 APPROVE WITH COMMENTS（BL 0，MJ×3/MN×9）→ 全量处置（6805c2e：MJ-2 幽灵根治、MJ-1 四分支钉死、MJ-3 证据重造）→ 复审 APPROVE。收口程序条件：最终 HEAD 复跑 seam ×2+race（artifact head 严格一致）——见下方 T021 后的收口注记。**
-- [ ] T020 [human] 批准合入 main + Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、回滚对称、known limitations；须含 CODE-REVIEW MN-8 两条：admin+非法 context 由忽略变拒绝、多字节 sid 截断改 rune 口径声明）；SPEC-0007 §8 行 2/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记；pilot 阶段 3 出口行。
+- [x] T020 [human] 批准合入 main + Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、回滚对称、known limitations；须含 CODE-REVIEW MN-8 两条：admin+非法 context 由忽略变拒绝、多字节 sid 截断改 rune 口径声明）；SPEC-0007 §8 行 2/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记；pilot 阶段 3 出口行。
 - [x] T021 [mall-ai] `/speckit-converge`（单仓范围）+ Release 后清理 `.tmp/review/AI-SESSION-SCOPE-V2-01/`。**✅ Converged（实现面）：FR-001..011/SC/设计后果/constitution 全核零追加缺口；godebug indirect 为既有图自动补标（go mod why=不需包、main go.sum 已含，非新栈）；canonical 未提前改；收口复跑为 T020 前最后一步（本 commit 后 HEAD 冻结）。**
 
 ## Dependencies & Completion Order

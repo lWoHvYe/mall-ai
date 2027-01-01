@@ -142,3 +142,19 @@ D4 HITL 模型驱动化（阶段 4）、子 agent/事件透出（阶段 5）、R
 
 - 键格式与哈希策略（命名空间前缀、截断长度、zset 索引键名）由 plan 定稿后写入 AC；本 spec 锁定语义面。
 - 20 条上限/30 分钟 TTL 维持现值（SPEC-0041 T020 已闭环），Q2 只定"并存窗口总量"新维度。
+
+## Release record
+
+| 项 | 值 |
+|---|---|
+| release_id | `AI-SESSION-V2-01-R1` |
+| approved_by | human |
+| approved_at | 2027-01-01 |
+| source | SPEC-0043（approved 1.0.0，T004 同日 ask-question 批准）；clarify Q1–Q6 全部 human 逐项裁决（2027-01-01，不捆绑；Q6=B 附"充分利用 Eino 能力"指示）。Release 批准由 human 明确作出（本会话 T020 选项"批准，按清单执行回写"），作者据此记录，非自批 |
+| scope | 服务端会话 scope 键迁移（D3 表七行定死落地）：历史/preference 使用记录入 scope 命名空间 `ai:sess:v2:*`（一等值对象 SessionScope，旧 (uid,sid) 签名删除）；16 窗 LRU（单 Lua 含 smap/by-sid 共命运，ms 评分）；by-sid 一等索引 + feedback `feedback_scope` 判定序（显式→存活侧车→unresolved，conflict 记录）；gap #2 fail-open 契约化、#3 UTC 日切+软限额+turn-start 归属、#6 关闭；C-A `contracts/ai v1.2.0`（`AIFeedbackRequest` optional `admin`/`context`）；turn/lease、draft/action、checkpoint、usage/rate 键零改动；C-B 零触 |
+| merged canonical | SPEC-0007 v1.4.0（§4.4 AI-SS-01..06/§4.1 映射/§6/§8/§9 #2#3#6 关闭）；ADR-0002 AI-CSB 承接兑现注记；specs/README；docs/configuration.md（`AI_RUNTIME_NS`、键 27→29）；docs/open-work.md；SPEC-0040 矩阵 scope 行。gin 侧无必须跟进（字段 optional；BFF 填充属可选后续 change） |
+| verification | PRE-REVIEW 两轮（pr0043 独立上下文：首轮 BLOCK→折叠→复审 APPROVE WITH COMMENTS→comments 清零）；CODE-REVIEW 两轮（cr0043：首轮 APPROVE WITH COMMENTS（0 BL，MJ×3/MN×9）→处置（MJ-2 idx 幽灵为真 bug 根治：EXISTS-guarded touch + Lua 自净；MJ-1 四分支测试补齐；MJ-3 证据重造）→复审 **APPROVE**）；收口复跑于冻结 HEAD 5f2fb610：真 Redis seam（既有 redis-stack@6380，无 FLUSHALL）169 PASS/0 FAIL/1 合法 etcd-skip ×2（`# exit=0` 行内）、`-race` 三包 exit=0、`make verify` rc=0；Q1（TTFB/E2E/断流）门同 HEAD 复跑无回退；SC-005 出口：Append p50 0.57/p95 0.98ms、Load p50 1.41/p95 2.17ms、窗口基数 10/16（SCOPE-EXIT.json）；relock v1.2.0 后双模块 build/verify 复绿 |
+| known_limitation | live 证据 N/A（§12-4 A 延续，本包全为本地/真 Redis 非生产）；**行为变更声明**：admin=true+非法 context 由 v1"忽略 context"变拒绝（InvalidArgument）；多字节 session_id 截断口径 byte→rune（turn/scope/feedback 三径统一，声明语义）；旧历史键一次性作废=用户可感知的上下文丢失悬崖（Q5=a 已裁决，切换排空为操作约束）；Eino `WithSessionValues` 未接入（R-9 定级修正为阶段 5 D5 样板，零工具读者时注入即死代码——CODE-REVIEW MN-3 判定 YAGNI 收敛）；外部预注入存量幽灵的正向 purge 独立用例留阶段 4 补强（防御层已由自净循环覆盖）；`AI_RUNTIME_NS` 生产部署值未定（默认 d） |
+| rollback | 排空后整版本回退（`contracts/ai v1.2.0` tag 不可变，与 v1.1.0/v1.0.0 并存）；旧代码回退后 `ai:sess:v2:*` 不可见=对称一次性作废（新历史随 TTL 蒸发）；turn/action/hitl/usage 键跨版本连续；无 DB 迁移；`AI_RUNTIME_NS` 回滚不改键；重新发布需重新 human gate |
+
+> 过程诚实记录：contracts 切片首次合并因分支失误成为 self-merge no-op（push 未含 main），当场发现并以真实 merge commit 17525f2 修正后推送；tag v1.2.0 指向契约内容 commit febda8c，可达性已核。

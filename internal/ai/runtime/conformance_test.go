@@ -125,14 +125,19 @@ func TestConformanceMaxIterations(t *testing.T) {
 // TestConformanceInterruptCheckpoint verifies the runtime exposes the existing
 // deterministic interrupt/checkpoint lifecycle through the neutral store seam.
 func TestConformanceInterruptCheckpoint(t *testing.T) {
+	// SPEC-0045: the neutral interrupt/checkpoint lifecycle seam now runs on
+	// the model-driven ReviewFlow (deterministic driver retired in the same
+	// commit as its deletion).
 	store := &memCheckPointStore{values: map[string][]byte{}}
-	if err := StartReviewCheckpoint(context.Background(), "cp-conformance", []byte(`{"draft":true}`), store); err != nil {
+	flow, _ := reviewFlow(t, store, nil, reviewResponses()...)
+	if _, err := flow.Start(context.Background(), "cp-conformance",
+		contract.ReviewBinding{CheckpointID: "cp-conformance", DraftHash: "h"}, `{"draft":true}`); err != nil {
 		t.Fatalf("start review checkpoint: %v", err)
 	}
 	if len(store.values) == 0 {
 		t.Fatal("checkpoint was not persisted")
 	}
-	if err := ResumeReviewCheckpoint(context.Background(), "cp-conformance", store); err != nil {
+	if err := flow.Resume(context.Background(), "cp-conformance"); err != nil {
 		t.Fatalf("resume review checkpoint: %v", err)
 	}
 }

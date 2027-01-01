@@ -22,3 +22,19 @@
 | 计划正式版本（历史行） | contracts/ai **v1.2.0**（C-A additive minor：仅 AIFeedbackRequest +optional admin(5)/context(6)；既有字段/消息/stub 零变更，grpc.pb 未随本地插件版本漂移重生成） |
 | 消费方 | mall-ai feedback 实现（T014）；gin 无必须跟进（字段 optional；BFF 填充属可选后续 change） |
 | 状态 | **已随 SPEC-0043 契约切片合 main 并打 tag**；mall-ai go.mod 已 relock v1.2.0（去 replace） |
+
+## SPEC-0045 增补（2027-01-02，additive minor → `contracts/ai/v1.3.0`）
+
+| 项 | 值 |
+|---|---|
+| 变更性质 | C-B additive：①chat envelope 结构不变，`interrupt` 分支撤销 payload placeholder、保留 `x-reserved`（语义改述为 **聊天流禁发**，SPEC-0045 R5）；②新增**审核运行观测面工件** `cb/review/interrupt-event.schema.json` + 场景 `cb/review/interrupt-review-run.yaml`（provider 观测面，非 SSE；无 turn_id 为语义正确）；③`wire-mapping.md` interrupt 行改述。无新事件类型/无字段删除/无既有类型语义变化 → minor。 |
+| 形式版本 | tag `contracts/ai/v1.3.0` @ 契约提交（human T027 前由本会话自携，登记于此） |
+| 消费端影响 | **零必须跟进**：gin 既有"已知类型解析+warn+不向 SSE 转发+不断流"策略对 v1.1.0 冻结集行为逐字不变；review 工件不在其消费路径。gin 锁版升级属后续 change。 |
+| 主模块 require | mall-ai go.mod 维持 `contracts/ai v1.2.0`——**本次为 schema/docs 内容变更，Go 包不变**（MN-07 防漂移误读；require 升级随未来需要时另行锁定+重测）。 |
+| 执行义务 | `internal/services/ai/hitl_v2_review_scenario_test.go::TestHitlV2ReviewScenarioReplay` 对 review 工件做真重放校验（contracts README §6 可执行义务）；`scenarios/` 顶层 frozen set（count==7）与 loader 未触碰。 |
+
+> **NEW-03 登记（收口批注）**：tag `contracts/ai/v1.3.0` 锚定 `bd23e3b`；其后的
+> `interrupt-reserved-negative.yaml` **措辞改述**（聊天面零漂移守卫语义，零结构/零计数变更）
+> 落在分支后续 commit——发布快照与分支现文存在**纯注释性差异**，按纪律**不回改已推 tag**；
+> 该差异随 0045 合入 main 后由下一次契约 tag（未来 v1.3.1+）自然吸收，消费端零影响
+> （场景 yaml 非 Go 包内容，gin 绑定行为不变）。

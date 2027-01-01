@@ -8,7 +8,7 @@
   "properties": {
     "type": {
       "enum": ["delta", "tool_call", "tool_result", "interrupt", "draft", "attribution", "usage", "done", "error"],
-      "x-reserved-emitters": {"interrupt": "stage-4 (vocabulary-now, emitter-later; stage 2 MUST NOT emit)"},
+      "x-reserved-emitters": {"interrupt": "chat SSE: MUST NOT emit (SPEC-0045 R5); review-run observation surface emits per cb/review/interrupt-event.schema.json (SPEC-0045 AI-HV)"},
       "x-retired": {"tool": "v1 legacy type, never emitted after stage-2 cutover; tolerated on historical reads only"}
     },
     "turn_id": {"type": "string", "minLength": 1, "description": "server-issued; identical on every event of one turn (AI-TA-01)"},
@@ -49,7 +49,7 @@
      "then": {"required": ["error"]}},
     {"if": {"properties": {"type": {"const": "interrupt"}}},
      "then": {"required": ["payload"], "x-reserved": true, "properties": {"payload": {
-       "type": "object", "description": "placeholder; semantics defined by stage-4 spec before any emission"}}}},
+       "type": "object", "description": "chat-stream MUST NOT emit interrupt (SPEC-0045 R5; stage-4+). The review-run interrupt surface has its own artifact at ../review/interrupt-event.schema.json (SPEC-0045 carrier ruling); no turn_id rides the chat envelope for that surface."}}}},
     {"if": {"properties": {"type": {"const": "done"}}},
      "then": {"description": "terminal marker; turn had non-empty answer else error is emitted instead (AC-AIC-06 replacement)"}}
   ]

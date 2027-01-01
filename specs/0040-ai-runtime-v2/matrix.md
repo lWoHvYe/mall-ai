@@ -11,7 +11,7 @@
 | 流 chunk 归一化：累计/增量内容、并行/乱序/跳号 tool_calls、args 合并 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceScenarios`：cumulative-content、parallel-tool-calls、out-of-order-index、skipped-index、incremental-args、malformed-args、stream-break |
 | 未知工具失败关闭 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceUnknownTool`（ADK ToolNode / UnknownToolsHandler） |
 | MaxIterations 逃逸有界失败 | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestConformanceMaxIterations`（MaxIterations=2，已知工具循环） |
-| interrupt / checkpoint / resume（确定性 review agent） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestDraftReviewAgentInterruptsAndResumes`、`TestConformanceInterruptCheckpoint`、真实 Redis 服务测试 |
+| interrupt / checkpoint / resume（模型驱动审核运行；SPEC-0045 换代，确定性 review agent 已退役） | `schema.Message` | 支持未验证（本地测试通过；**验证面=R2 实际面**：interrupt 产生、checkpoint 持久化/恢复、resume 状态终结与输出抑制；模型审核判断质量与 live provider 不在宣称内） | N/A（live 未运行；§12-4 A） | lead | 阶段出口 + 季度 | runtime `TestReviewFlow*`（含 GetInterruptState 重放首个本仓实证）；services `TestReviewAssemblySentinel`（产品装配+单挂）、`TestHitlV2ResumeSuppression`（四观察点）、`TestReplayCounterIdempotence`（重放不重复计数，实测 delta=0）、`TestHitlV2AbortSemantics`/`TestHitlV2AdversarialRows`/`TestHitlV2DuplicateConfirmConvergence`（真 Redis 6380）；旧确定性用例覆盖义务已同 commit 迁移（T017 注记在 adk_hitl_test.go） |
 | `AgenticMessage` 内容块/事件路径 | `AgenticMessage` | 支持未用（阶段 1 未接入） | N/A | lead | 阶段出口 + 季度 | 阶段 1 保持 `schema.Message` 路径；v0.9 两路径并存；后续阶段评估 |
 | v0.8 callback → Middleware / `AgentMiddleware` 迁移面 | `schema.Message` | 支持未用（阶段 1 未使用这些扩展） | N/A | lead | 阶段出口 + 季度 | 破坏面已记录；阶段 1 代码不依赖 callback/AgentMiddleware；后续引入 middleware 时再验证 |
 | `WrapModel`/checkpoint/resume 工具列表继承 | `schema.Message` | 支持未验证（风险已列） | N/A | lead | 阶段出口 + 季度 | 提案已列 v0.9 破坏面（`WrapModel.WithTools` 不被 checkpoint/resume 继承）；阶段 1 保持现有 `toolAwareModel` 包装与确定性 checkpoint；需后续阶段性验证 |
@@ -26,7 +26,7 @@
 | WrapModel×工具列表 checkpoint/resume 继承面（§12 破坏面 #2 定稿） | `schema.Message` | 已定稿：框架按调用重绑工具列表（options），包装层本地 tool 状态**不继承亦不可依赖**；工具权威=ToolsConfig+`BeforeModelRewriteState.ToolInfos` | N/A（用例为本地 ADK，非 live） | lead | 阶段 4 前复验一次 | `TestCheckpointToolInheritance` 双形态（构造丢弃式 wrapper / Handlers 链）均断言 per-call 重绑；**并含真 checkpoint 写→Resume 往返用例 `TestCheckpointResumeToolSurface`（护栏链挂载下中断落盘、恢复后重执行与逐调用工具面断言）**；本仓设计不触该破坏面 |
 
 | 会话 scope 键族（服务端派生、16 窗 LRU、by-sid/smap 共命运、旧键零跨读） | N/A（存储层） | 支持未验证（本地/真 Redis 通过） | N/A | lead | 阶段出口 + 季度 | SPEC-0043 T016：真 Redis seam 162 PASS/0 FAIL ×2 + race；`TestScopeLRUBound`/`TestCutoverOldKeyVoid`/`TestScopeRollbackSymmetry`/`TestScopePerfBaseline`（Append/Load p95 ≤1.8ms，SCOPE-EXIT.json） |
-| interrupt 事件（v2 词汇入，产生端=阶段 4） | SSE/`schema.Message` | 支持未用（产生端=阶段 4；阶段 2 词汇-now、语义-then） | N/A | lead | 阶段 4 出口 + 季度 | 阶段 2 不产生 interrupt；负例守卫 `TestV2InterruptNeverEmitted` + `TestCbScenariosProviderCDC/cb-interrupt-reserved-negative`；scenarios 仅 schema 级断言（ADR-0004 决策1） |
+| interrupt 事件（SPEC-0045 兑现：审核运行观测面真实产生；聊天 SSE 恒不产生） | provider 观测面工件/`schema.Message` | 支持未验证（本地测试通过；**聊天面产生=禁止且已负例守卫**，审核面产生=真实产生并场景可重放） | N/A | lead | 阶段出口 + 季度 | `contracts/ai/cb/review/{interrupt-event.schema.json,interrupt-review-run.yaml}`（tag `contracts/ai/v1.3.0`）；`TestHitlV2ReviewScenarioReplay`（重放+schema 校验）、`TestHitlV2InterruptObservability`（审计引用面、不落草案正文）、`TestV2InterruptNeverEmitted` + `cb-interrupt-reserved-negative`（聊天流零 interrupt，R5 改述版） |
 
 ## v0.8 / v0.9 破坏面清单（v0）
 

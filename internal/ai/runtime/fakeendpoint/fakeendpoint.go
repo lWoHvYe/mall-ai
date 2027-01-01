@@ -13,6 +13,7 @@ package fakeendpoint
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -121,7 +122,10 @@ type Request struct {
 	Model         string
 	Stream        bool
 	ChunksWritten int
-	Broken        bool
+	// Body is the raw JSON request body (SPEC-0045: framing/observability
+	// assertions need the exact model input at the wire boundary).
+	Body   string
+	Broken bool
 }
 
 // New starts a fake endpoint serving script. The caller must Close it.
@@ -178,7 +182,8 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		Model  string `json:"model"`
 		Stream bool   `json:"stream"`
 	}
-	_ = json.NewDecoder(r.Body).Decode(&in)
+	rawBody, _ := io.ReadAll(r.Body)
+	_ = json.Unmarshal(rawBody, &in)
 
 	s.mu.Lock()
 	if len(s.responses) == 0 {
@@ -190,6 +195,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	resp := s.responses[idx]
 	rec := Request{
 		Path:          r.URL.Path,
+		Body:          string(rawBody),
 		Method:        r.Method,
 		Authorization: r.Header.Get("Authorization"),
 		Model:         in.Model,
@@ -213,9 +219,16 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	if !resp.Streaming {
+	if !resp.Streaming || !in.Stream {
+		// Non-stream client honesty: aggregate the SSE script into a single
+		// chat.completion (SPEC-0045: adk.Runner dispatches Generate when the
+		// graph node is non-streaming).
+		out := resp
+		if resp.Streaming {
+			out = aggregateChunks(resp)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(s.completionBody(idx, resp))
+		_ = json.NewEncoder(w).Encode(s.completionBody(idx, out))
 		return
 	}
 
@@ -300,6 +313,47 @@ func (s *Server) destroy(w http.ResponseWriter) {
 	if err == nil && conn != nil {
 		_ = conn.Close()
 	}
+}
+
+// aggregateChunks collapses a streaming script into the single-message shape.
+func aggregateChunks(resp Response) Response {
+	var content strings.Builder
+	var order []int
+	merged := map[int]ToolCallDelta{}
+	var usage *Usage
+	finish := ""
+	for _, c := range resp.Chunks {
+		content.WriteString(c.Content)
+		if c.ToolCall != nil {
+			cur := ToolCallDelta{Index: c.ToolCall.Index, ID: c.ToolCall.ID, Type: c.ToolCall.Type, Name: c.ToolCall.Name, ArgsDelta: c.ToolCall.ArgsDelta}
+			if prev, ok := merged[c.ToolCall.Index]; ok {
+				cur.ArgsDelta = prev.ArgsDelta + cur.ArgsDelta
+				if cur.ID == "" {
+					cur.ID = prev.ID
+				}
+				if cur.Type == "" {
+					cur.Type = prev.Type
+				}
+				if cur.Name == "" {
+					cur.Name = prev.Name
+				}
+			} else {
+				order = append(order, c.ToolCall.Index)
+			}
+			merged[c.ToolCall.Index] = cur
+		}
+		if c.Finish != "" {
+			finish = c.Finish
+		}
+		if c.Usage != nil {
+			usage = c.Usage
+		}
+	}
+	var calls []ToolCallDelta
+	for _, i := range order {
+		calls = append(calls, merged[i])
+	}
+	return Response{ToolCalls: calls, Content: content.String(), Finish: finish, Usage: usage}
 }
 
 func (s *Server) completionBody(reqIdx int, resp Response) map[string]any {

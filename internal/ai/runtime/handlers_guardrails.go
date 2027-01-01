@@ -130,16 +130,10 @@ func (h *inputGuardHandler) BeforeModelRewriteState(ctx context.Context, state *
 			continue // idempotent: already framed; marker unforgeable (escape below)
 		}
 		label := "tool"
-		inner := escapeFences(msg.Content)
-		hits := guardrails.DetectInjections(inner)
-		msg.Content = "<untrusted-content source=\"" + label + "\" guarded=\"1\">\n" +
-			inner + "\n</untrusted-content>\n" + fenceRule
+		framed, hits := frameUntrusted(ctx, h.log, label, msg.Content)
+		msg.Content = framed
 		if len(hits) > 0 {
 			anyHit = true
-			for _, id := range hits {
-				metrics.GuardrailInputAnnotations.WithLabelValues(id).Inc()
-			}
-			h.log.Info("guardrail input framed", "rules", strings.Join(hits, ","), "turn", contract.AuditID(ctx))
 		}
 	}
 	if !anyHit {
@@ -175,6 +169,24 @@ func fnv32a(s string) uint32 {
 		h = (h ^ uint32(s[i])) * prime
 	}
 	return h
+}
+
+// frameUntrusted is THE framing implementation (SPEC-0044 FR-003 single
+// point; SPEC-0045 US1#4 reuses the same source for review-run draft
+// injection — no second framing implementation may exist). It escapes the
+// fence markers, annotates the boundary sentence and records hit metrics.
+func frameUntrusted(ctx context.Context, log *slog.Logger, label, content string) (string, []string) {
+	inner := escapeFences(content)
+	hits := guardrails.DetectInjections(inner)
+	for _, id := range hits {
+		metrics.GuardrailInputAnnotations.WithLabelValues(id).Inc()
+	}
+	if len(hits) > 0 {
+		log.Info("guardrail input framed", "rules", strings.Join(hits, ","), "turn", contract.AuditID(ctx))
+	}
+	framed := "<untrusted-content source=\"" + label + "\" guarded=\"1\">\n" +
+		inner + "\n</untrusted-content>\n" + fenceRule
+	return framed, hits
 }
 
 // ------------------------------------------------------------- output guard

@@ -29,12 +29,14 @@ func newRedisTurnTestService(t *testing.T) (*Service, *redis.Client) {
 	}
 	client := redis.NewClient(&redis.Options{Addr: addr})
 	t.Cleanup(func() { _ = client.Close() })
-	return &Service{
+	svc := &Service{
 		cfg:   Config{Enabled: true, Timeout: 2 * time.Second},
 		cache: client, turns: newRedisTurnStore(client), actions: newRedisTurnActionStore(client),
 		sessions: &fakeSessions{}, limiter: fakeLimiter{allowed: true},
 		breaker: newCircuitBreaker(5, time.Minute), log: testLogger(),
-	}, client
+	}
+	attachReviewAssembly(t, svc) // SPEC-0045 T017: model-driven Start needs the assembly
+	return svc, client
 }
 
 type blockingTurnAgent struct {

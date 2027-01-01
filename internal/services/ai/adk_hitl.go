@@ -13,8 +13,10 @@ import (
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/lWoHvYe/mall-ai/internal/platform/apperr"
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
+	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -112,19 +114,35 @@ func (s *Service) StartCampaignDraft(ctx context.Context, req *aiv1.StartCampaig
 		return nil, apperr.Conflict("campaign draft action was already used")
 	}
 	checkpointID := fmt.Sprintf("%d-%s", uid, id.Event())
-	store := &redisCheckpointStore{cache: s.cache}
-	if err := runtime.StartReviewCheckpoint(ctx, checkpointID, rec.Payload, store); err != nil {
-		if errors.Is(err, runtime.ErrNoInterrupt) {
-			return nil, apperr.Internal("campaign draft did not interrupt", err)
-		}
-		return nil, apperr.Unavailable("start campaign draft checkpoint state", err)
+	// SPEC-0045 R1: model-driven review run through the retained production
+	// assembly (provider + admin allowlist + guardrail settings captured by
+	// NewService). Subject/audit ride the context for the gate & observability.
+	flow, ferr := s.buildReviewFlow()
+	if ferr != nil {
+		return nil, apperr.Unavailable("build campaign draft review flow", ferr)
 	}
+	rctx := contract.WithSubject(contract.WithAuditID(ctx, turnID), uid)
+	reason, rerr := flow.Start(rctx, checkpointID,
+		contract.ReviewBinding{CheckpointID: checkpointID, DraftHash: rec.DraftHash}, string(rec.Payload))
+	if rerr != nil {
+		switch {
+		case errors.Is(rerr, runtime.ErrNoInterrupt):
+			return nil, apperr.Internal("campaign draft did not interrupt", rerr)
+		case errors.Is(rerr, runtime.ErrOversizeCheckpoint):
+			metrics.HitlValidationRejections.WithLabelValues("oversize").Inc()
+			return nil, apperr.Unavailable("campaign draft review state exceeds cap", rerr)
+		default:
+			return nil, apperr.Unavailable("start campaign draft checkpoint state", rerr)
+		}
+	}
+	s.log.Info("hitl review interrupted", "checkpoint", checkpointID, "reason", reason, "turn", turnID)
 	if err := s.cache.Set(ctx, "ai:hitl:owner:"+checkpointID, uid, hitlTTL).Err(); err != nil {
 		return nil, apperr.Unavailable("store hitl owner", err)
 	}
 	meta, _ := json.Marshal(map[string]string{
 		"campaign_code": out.Campaign.Code, "rule_code": out.Rule.Code, "state": "INTERRUPTED",
 		"draft_hash": rec.DraftHash, "turn_id": turnID, "action_id": actionID,
+		"review_version": "v2", "reason_code": reason,
 	})
 	if err := s.cache.Set(ctx, "ai:hitl:meta:"+checkpointID, meta, hitlTTL).Err(); err != nil {
 		return nil, apperr.Unavailable("store hitl draft binding", err)
@@ -162,20 +180,24 @@ func hashDraftBinding(c campaignDraft, r promotionRuleDraft) string {
 
 func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkpointID, campaignCode, ruleCode string, draftHash string) error {
 	if !strings.HasPrefix(checkpointID, strconv.FormatInt(uid, 10)+"-") {
+		metrics.HitlValidationRejections.WithLabelValues("owner").Inc()
 		return apperr.Forbidden("checkpoint belongs to another admin")
 	}
 	owner, err := s.cache.Get(ctx, "ai:hitl:owner:"+checkpointID).Int64()
 	if errors.Is(err, redis.Nil) {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("checkpoint not found or expired")
 	}
 	if err != nil {
 		return apperr.Unavailable("read hitl owner", err)
 	}
 	if owner != uid {
+		metrics.HitlValidationRejections.WithLabelValues("owner").Inc()
 		return apperr.Forbidden("checkpoint belongs to another admin")
 	}
 	raw, err := s.cache.Get(ctx, "ai:hitl:meta:"+checkpointID).Bytes()
 	if errors.Is(err, redis.Nil) {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("reviewed draft binding not found or expired")
 	}
 	if err != nil {
@@ -183,9 +205,11 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 	}
 	var binding map[string]string
 	if err := json.Unmarshal(raw, &binding); err != nil || binding["draft_hash"] == "" || binding["campaign_code"] == "" || binding["rule_code"] == "" {
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("reviewed draft binding is invalid; restart the draft")
 	}
 	if campaignCode != binding["campaign_code"] || ruleCode != binding["rule_code"] || draftHash != binding["draft_hash"] {
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("confirm payload does not match the reviewed draft")
 	}
 	if binding["state"] == "SAVED" {
@@ -197,6 +221,7 @@ func (s *Service) validateDraftCheckpoint(ctx context.Context, uid int64, checkp
 	if exists, err := s.cache.Exists(ctx, "ai:hitl:cp:"+checkpointID).Result(); err != nil {
 		return apperr.Unavailable("read hitl checkpoint", err)
 	} else if exists == 0 {
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("checkpoint not found or expired")
 	}
 	return nil
@@ -264,10 +289,13 @@ func (s *Service) transitionDraftState(ctx context.Context, checkpointID, from, 
 	case 0, 1:
 		return nil
 	case -1:
+		metrics.HitlValidationRejections.WithLabelValues("missing").Inc()
 		return apperr.NotFound("reviewed draft binding not found or expired")
 	case -2:
+		metrics.HitlValidationRejections.WithLabelValues("corrupt").Inc()
 		return apperr.Conflict("reviewed draft binding is invalid; restart the draft")
 	default:
+		metrics.HitlValidationRejections.WithLabelValues("state").Inc()
 		return apperr.Conflict("checkpoint is not awaiting confirmation")
 	}
 }
@@ -316,14 +344,27 @@ func (s *Service) ResumeCampaignDraft(ctx context.Context, req *aiv1.ResumeCampa
 	if err := s.transitionDraftState(ctx, checkpointID, "CONFIRMING", "CONFIRMING", ""); err != nil {
 		return nil, err
 	}
-	store := &redisCheckpointStore{cache: s.cache}
-	err = runtime.ResumeReviewCheckpoint(ctx, checkpointID, store)
+	// R4 cliff primary judge (data-model §1): review_version must be v2 on
+	// the effective CONFIRMING path. SAVED short-circuit above is untouched
+	// (MJ-03 order: no-op idempotency has priority).
+	if meta["review_version"] != "v2" {
+		metrics.HitlValidationRejections.WithLabelValues("version").Inc()
+		return nil, apperr.Conflict("checkpoint review form is not supported; restart the draft")
+	}
+	flow, ferr := s.buildReviewFlow()
+	if ferr != nil {
+		return nil, apperr.Unavailable("build campaign draft review flow", ferr)
+	}
+	err = flow.Resume(contract.WithSubject(contract.WithAuditID(ctx, meta["turn_id"]), uid), checkpointID)
 	if err != nil {
 		// A concurrent confirm may have closed the checkpoint first; if the
 		// state is already SAVED the business write is committed, so report
 		// success instead of a misleading resume failure.
 		if current, readErr := s.readDraftState(ctx, checkpointID); readErr == nil && current["state"] == "SAVED" {
 			return &aiv1.Empty{}, s.closeDraftCheckpoint(ctx, checkpointID)
+		}
+		if errors.Is(err, runtime.ErrOversizeCheckpoint) {
+			metrics.HitlValidationRejections.WithLabelValues("oversize").Inc()
 		}
 		return nil, apperr.Unavailable("resume campaign draft checkpoint state", err)
 	}

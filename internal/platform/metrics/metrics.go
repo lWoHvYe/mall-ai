@@ -5,6 +5,23 @@ package metrics
 import "github.com/prometheus/client_golang/prometheus"
 
 var (
+	// SPEC-0045 HITL v2 observability (review-run outcomes, fail-closed validation
+	// rejections, produced interrupt notices).
+	HitlReviewRuns = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_hitl_review_runs_total",
+		Help: "Model-driven HITL review runs by outcome.",
+	}, []string{"outcome"})
+
+	HitlValidationRejections = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_hitl_validation_rejections_total",
+		Help: "HITL dual-authority validation rejections by kind.",
+	}, []string{"kind"})
+
+	HitlInterruptEvents = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mall_ai_hitl_interrupt_events_total",
+		Help: "Structured interrupt notices produced by review runs (provider observation surface).",
+	})
+
 	HTTPRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "mall_http_requests_total",
 		Help: "Total HTTP requests handled by BFFs.",
@@ -403,6 +420,7 @@ func init() {
 		AIBudgetExceeded, AICostCents, AICircuitState, AIRAGUpdates, AIRAGSearch, AIRAGEmpty,
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,
 		GuardrailInputAnnotations, GuardrailOutputInterceptions, GuardrailActionDenials,
+		HitlReviewRuns, HitlValidationRejections, HitlInterruptEvents,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,

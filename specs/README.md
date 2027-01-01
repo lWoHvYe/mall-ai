@@ -22,6 +22,7 @@
 | [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已合入；`AC-AIC-10` 由 `AI-TA-11` 替代；admin Chat UI 随 change 记录保留 |
 | [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 已入 SPEC-0006 |
 | [SPEC-0041](0041-ai-stream-v2/spec.md) | SPEC-0007/0009/0040（+gin 0021/0022 同步） | **merged 2027-01-01** | Release `AI-STREAM-V2-01-R1`；真流式+事件协议 v2（AI-ST-01..03）+C-B 契约 `contracts/ai v1.1.0`（Q7 additive `payload_json`）+默认 mock 场景化（AC-AIP-07）+C4 并行解锁；限制披露见包内 Release record |
+| [SPEC-0043](0043-session-scope-v2/spec.md) | SPEC-0007（gap #2/#3/#6 + AC-AIC-13/14 目标态；ADR-0002 AI-CSB 承接） | **draft 0.1.0** | lead | 阶段 3 `AI-SESSION-SCOPE-V2-01`：服务端会话 scope 键迁移（D3 表定死 + Q1–Q5 逐项裁决中）；单仓路由（pilot §10.24），PRE-REVIEW 无豁免 |
 
 ## 跨仓指针（正文不在本仓）
 

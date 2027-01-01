@@ -1,0 +1,140 @@
+---
+id: SPEC-0043
+title: AI Runtime v2 阶段 3：服务端会话 scope 与键迁移
+status: draft
+version: 0.1.0
+updated_at: 2027-01-01
+owner: lead
+approved_by: null
+approved_at: null
+change_id: AI-SESSION-SCOPE-V2-01
+domain: ai
+supersedes: ["SPEC-0007 AC-AIC-13", "SPEC-0007 AC-AIC-14", "SPEC-0007 §9 gap #2", "SPEC-0007 §9 gap #3", "SPEC-0007 §9 gap #6"]
+superseded_by: null
+adr: ["ADR-0002（阶段 3 承接承诺，本包兑现）"]
+---
+
+# Feature Specification: AI Runtime v2 阶段 3：服务端会话 scope 与键迁移
+
+**Feature Branch**: `0043-session-scope-v2`（起点 `origin/main@514ae19`，声明于 `.tmp/review/AI-SESSION-SCOPE-V2-01/START.md`）
+**Created**: 2027-01-01
+**Status**: Draft（待 clarify → plan/checklist/tasks/analyze → human 批准 → PRE-REVIEW）
+**Risk class**: **高**（状态悬崖=AI 服务会话状态键迁移；提案 §6 行 3、§10.24 硬要求）。完整原生路径 + 实施前独立 PRE-REVIEW（**无豁免**）+ 实施后独立 CODE-REVIEW。首个真破坏性状态悬崖：旧键不迁移、切换即失效。
+**路由**: **mall-ai 单仓**（键权威在本仓；gin/BFF 请求形状不变，SPEC-0021/0022 无必须跟进；不拉 root 控制面，人类裁决与出口记录留治理位——pilot §10.24）。
+**Input**: 提案 §4-D3（键决策表**原样定死**）、§4-C7（悬崖披露）、§6 在途状态处置表、§5-4/§5-5（出口量化口径）；ADR-0002 AI-CSB-01..06 承接表；SPEC-0007 §9 gap #2/#3/#6（expiry=本 Release）；SPEC-0040/0041 Release 基座；SPEC-0032 FR-011 与 SPEC-0039 FR-009 披露措辞先例。
+
+## Change delta（阶段 3 计划；结果列随 human 批准/Release 更新）
+
+| operation | canonical / 契约 reference | 变化 | 结果 |
+|---|---|---|---|
+| MODIFIED | SPEC-0007 §3/§6 AC-AIC-13/14（历史装载与延续） | 历史装载键由 `(user, client session_id)` 改为**服务端派生 scope**；同 scope 连续性、跨 scope 隔离、校验 fail-closed 进入新条款族 `AI-SS-01..06`（承接 AI-CSB-01..06，AI-ST/SSE v2 语义不动） | pending |
+| ADDED | SPEC-0007（新条款） | scope 模型定义（D3）：`scope = (user_id, surface, context_kind?, context_ref?, runtime_ns)`，客户端 `session_id` 保留为 scope 输入之一（"用户开新对话"语义与 AC-AIC-18 域不移除）；per-user 历史驻留总量上界新条款 | pending |
+| CLOSED | SPEC-0007 §9 gap #6（session-reuse residual） | 服务端按 context 强制派生 scope 即本包交付面 | pending |
+| MODIFIED | SPEC-0007 §9 gap #2（偏好加载失败静默） | 处置定稿为显式契约（选项待 clarify） | pending |
+| MODIFIED | SPEC-0007 §9 gap #3（usage 日切/全局并发口径） | 口径定稿写入条款 | pending |
+| UNCHANGED | `contracts/ai` v1.1.0（C-A/C-B）、turn/lease 键 `(user, client session)`（AI-TA-02）、draft/action 键与 claim（AI-TA-05）、BFF 铸造 session_id（SPEC-0021）、SSE v2 事件、Redis 非会话键（`ai:action`/`ai:hitl:*`/`ai:cart:*` 语义） | 零契约/键语义变更；scope 为 mall-ai 内部派生 | pending |
+| DISCLOSED | Release record（本包 + SPEC-0007 §4.1 映射） | 切换悬崖一次性作废披露、在途状态处置表逐项定稿 | pending |
+
+> scope 键本身不是对外契约（客户端不可指定 scope 内容，`session_id` 仍由 BFF 铸造并透传）；本包无 C-A/C-B 变更，不触发契约工作流 §5。破坏性面是**存储态悬崖**，按 §6 直接切换 + fail-closed + 排空披露处置。
+
+## D3 键决策表（提案 §4-D3 原样定死，不留开放——§10.24 硬要求）
+
+| 键/记录 | v2 权威（本包定稿） | 触及已批 AC |
+|---|---|---|
+| history 装载 | 服务端 scope | AC-AIC-13/14 → 本包 `AI-SS-01/02`；吸收 SPEC-0039（ADR-0002：AI-CSB-01..04/06 承接） |
+| active-turn lease | 维持 `(user, client session)`（粗粒度超集，不外溢） | AI-TA-02 不变 |
+| draft/action 绑定 | 维持 owner/turn/action 现键 | AI-TA-05 不变 |
+| preference 使用记录 | **[NEEDS CLARIFICATION #1：随 history 迁入 scope，或保持现键（sessionID）？二选一并写理由]** | AC-AIC-09 行为回归 |
+| feedback 条目 | 增记 scope 维度，保留 client session_id 字段 | 无既有 AC 破坏 |
+| BFF 铸造 session_id | 不变 | SPEC-0021 不变 |
+| per-user 历史驻留总量 | **[NEEDS CLARIFICATION #2：给出数值上限（含 TTL/条数/并存 scope 窗口的乘积口径），或声明不设限的理由]** | 新增条款 `AI-SS-06` |
+
+scope 组件取值（非开放项，本包定死）：`surface ∈ {storefront, admin}`（由请求 admin 标志派生，客户端不可越指）；`context_kind/context_ref` 来自既有请求 context 提示字段（ADR-0001：context 是提示不是授权，身份仍只来自令牌/user_id）；`runtime_ns` 取部署级配置 `AI_RUNTIME_NS`（空=默认命名空间），仅作结构位支持未来多代并存，本阶段单值。
+
+## Clarify decisions（待 human 逐项 ask-question 裁决，不捆绑）
+
+| # | 问题 | 裁决 |
+|---|---|---|
+| Q1 | preference 使用记录键迁移取舍（D3 行 4） | 待定 |
+| Q2 | per-user 历史驻留总量上界（D3 行 7） | 待定 |
+| Q3 | gap #2 偏好加载失败处置（静默继续=fail-open 契约化，还是显式降级/报错） | 待定 |
+| Q4 | gap #3 usage 日切/全局并发口径定稿 | 待定 |
+| Q5 | 切换窗在途状态逐项处置（§6 表：`ai:action` 未 claim 提案、`draft_cart` 草案、HITL checkpoint 跨切可用 vs fail-closed 重生成+披露；history 已定=一次性作废） | 待定 |
+
+## User Scenarios & Testing
+
+### US1 - 同 scope 会话连续性（P1，AI-CSB-01）
+同一用户在同一 surface、同一上下文（含客户端 `session_id` 输入）内继续对话时，历史连续装载；开新对话（新 `session_id`）历史重新开始。
+
+**Acceptance Scenarios**:
+1. Given 用户在 storefront 会话 A 完成两轮对话，When 同 (user, surface, context, session) 再发起，Then 服务端装载到前轮历史（≤20 条既有上限不变）。
+2. Given 同用户开新 `session_id`，Then 历史为空、行为等价新会话（AC-AIC-18 语义保持）。
+
+### US2 - 跨上下文/跨面隔离与 fail-closed（P1，AI-CSB-02/03）
+不同 scope 的历史互不可见；scope 输入非法/越界时不静默跨界读写。
+
+**Acceptance Scenarios**:
+1. Given 同用户先后以 context X 与无 context 请求（admin=false），Then 两者历史相互不可见（服务端按派生 scope 强制重键，客户端 session_id 相同也隔离）。
+2. Given storefront 请求声称 admin scope 输入（越指），Then 以令牌身份为准/拒绝（AI-3 身份边界，不产生跨面读写）。
+3. Given 派生 scope 组件非法（超长/非法字符），Then fail-closed 返回既有 InvalidArgument 语义、无副作用（0 写入）。
+
+### US3 - 切换悬崖与在途状态处置（P2，AI-CSB-06/C7/§6 表）
+v2 scope 命名空间上线即一次性作废旧历史键（不迁移、不双读）；在途状态按 Q5 定稿处置并披露。
+
+**Acceptance Scenarios**:
+1. Given 部署切换完成，When 老用户携旧会话续聊，Then 装载空历史继续服务（无报错、无跨读旧键），Release record 披露一次性作废。
+2. Given 切换时刻存在各在途态（turn/draft/action/checkpoint），Then 行为=Q5 定稿逐项，且任一态不产生跨用户/跨 scope 泄漏（负例断言 0 副作用）。
+3. Given 旧键已过期/被外部注入，Then 新实现绝不读取旧键（键空间完全分离）。
+
+### US4 - 旁路记录随 scope 一致（P2，D3 行 4/5 + gap #2）
+preference 使用记录与 feedback 的 scope 维度按 Q1/定稿形状落地；偏好加载失败处置=Q3 定稿。
+
+**Acceptance Scenarios**:
+1. Given 偏好档案生效的对话，Then 使用记录与 attribution 事件行为不回退（AC-AIC-09 回归）。
+2. Given 偏好存储读取失败，Then 行为=Q3 定稿（契约化，不再"未定"）。
+3. Given feedback 提交，Then 条目含 scope 维度且保留原 session_id 字段（旧字段语义不破坏）。
+
+### US5 - usage 口径定稿（P3，gap #3）
+usage 日切（本地/UTC、跨日竞态）与全局并发计数口径写入条款并有测试锚点。
+
+**Acceptance Scenarios**:
+1. Given 日切时刻并发写入，Then 计数归属=Q4 定稿口径且无丢失/双计（测试锚点）。
+
+## Requirements
+
+- **FR-001**: MUST 以服务端派生 scope 为历史唯一装载键：`scope = (user_id, surface, context_kind?, context_ref?, runtime_ns)` + 客户端 `session_id` 输入；键格式/哈希规则在 plan 定稿并写入条款，客户端不可指定 scope 本体。
+- **FR-002**: MUST 保持 turn/lease、draft/action、feedback 之外的既有键语义零改动（D3 表）；不新增业务写 RPC；身份仍只来自 user_id（ADR-0001）。
+- **FR-003**: MUST 跨 scope 隔离为机制化断言：真 Redis seam 下跨用户/跨 surface/跨 context 负例（读写不可见、0 副作用），非仅文档。
+- **FR-004**: MUST 直接切换 + fail-closed：旧 `(user, session)` 历史键不迁移不双读；切换披露（一次性作废）入 Release record，措辞对齐 SPEC-0032 FR-011 / SPEC-0039 FR-009 先例。
+- **FR-005**: 在途状态处置表（turn/draft_cart/action/checkpoint/history）逐项定稿"跨切可用"或"fail-closed 重生成+披露"（Q5），无遗留开放格。
+- **FR-006**: per-user 历史驻留总量上界按 Q2 定稿（数值或无理由不得通过）；超限行为（LRU 淘汰窗口 or 拒绝）写成可判定条款。
+- **FR-007**: gap #2（Q3）与 gap #3（Q4）定稿为 canonical 条款文本并各带测试锚点；SPEC-0007 §9 三行（#2/#3/#6）随本 Release 关闭。
+- **FR-008**: 行为变更测试齐全：核心 seam 红测试先行；负例断言错误分类/状态不变/0 副作用；真实 Redis seam 同 head ×2 + race；`make verify`；无 live 凭据（§12-4 A 维持）。
+- **FR-009**: 证据入 `.tmp/review/AI-SESSION-SCOPE-V2-01/` 不提交；PRE-REVIEW/CODE-REVIEW 双独立审查硬门（无豁免）；出口含量化口径（§5-4：会话状态读写延迟分位/键基数变化 + 既有 TTFB 门不回退）。
+- **FR-010**: 环境纪律：seam 测试复用既有 redis-stack 实例（约定口优先，端口探测先行），禁止共享实例 FLUSHALL，测试键自清理，不新起容器。
+
+## Success Criteria
+
+- **SC-001**: US1–US5 全部 AC 在本地/fake/真 Redis seam 下确定性通过（同 head ×2、race 绿）。
+- **SC-002**: 旧键零跨读、新键零泄漏有机制断言（负例 + guard 测试），切换披露完整。
+- **SC-003**: SPEC-0007 §9 #2/#3/#6 关闭 + AI-SS 族/映射写入 §4.1/§8（Release 合并回 canonical，ADR-0002 承接承诺兑现清单逐项）。
+- **SC-004**: 双独立审查无未关闭 blocker；human Release record 含悬崖披露、Q1–Q5 裁决结果、known limitations。
+- **SC-005**: 出口量化：会话状态读写分位基线与切换前后键基数记录在案；TTFB/端到端既有门不回退。
+
+## Edge Cases
+
+- 同用户极多并存 scope（Q2 上界触发）：淘汰/拒绝行为与既有 20 条/TTL 的关系。
+- context 提示字段值碰撞（kind 相同 ref 不同 / ref 超长截断后碰撞）：派生规则必须无歧义。
+- admin↔storefront 同 session_id：必须互不可见（surface 进键）。
+- 部署回滚：v2 新键在旧版本代码下为未知前缀——回滚=再次作废新键（与悬崖对称，披露）。
+- 切换窗口进行中的 turn（lease 键未变）：完成/中断行为按 Q5 定稿。
+- `runtime_ns` 空值与配置变更：视为不同 scope（一次性作废语义，披露）。
+
+## Out of Scope
+
+D4 HITL 模型驱动化（阶段 4）、子 agent/事件透出（阶段 5）、RAG 管线（阶段 6）、`runtime_ns` 多代并存运营、客户端可见 scope API、旧键数据迁移/双读、跨仓契约变更（无）。
+
+## Assumptions
+
+- 键格式与哈希策略（含截断长度、命名空间前缀 `ai:sess:v2:`）由 plan 定稿后写入 AC；本 spec 锁定语义面。
+- 20 条上限/30 分钟 TTL 维持现值（SPEC-0041 T020 已闭环），Q2 只定"并存窗口总量"新维度。

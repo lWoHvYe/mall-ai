@@ -21,6 +21,7 @@
 |---|---|---|---|
 | [SPEC-0032](0032-ai-turn-action-protocol/spec.md) | SPEC-0007 + SPEC-0006 | **merged 2026-12-20** | Release `AI-TURN-ACTION-01-R1`；`AI-TA-01..12` 已合入；`AC-AIC-10` 由 `AI-TA-11` 替代；admin Chat UI 随 change 记录保留 |
 | [SPEC-0038](0038-ai-draft-cart-timeout/spec.md) | SPEC-0006 §3.1/§4/§9 | **merged 2026-12-31** | Release `AI-DRAFT-CART-TIMEOUT-01-R1`；`draft_cart` 同受 5 秒工具预算；超时/依赖失败不返回成功草案或发布提案；AI-DCT-01..04 已入 SPEC-0006 |
+| [SPEC-0041](0041-ai-stream-v2/spec.md) | SPEC-0007/0009/0040（+gin 0021/0022 同步） | **approved 1.0.0（human 2027-01-01，T009；implementing）** | 阶段 2 `AI-STREAM-V2-01`：真流式+事件协议 v2+C-B 契约 v1.1.0（Q7 additive `payload_json`）；PRE-REVIEW/re-check 记录见包内 checklists |
 
 ## 跨仓指针（正文不在本仓）
 

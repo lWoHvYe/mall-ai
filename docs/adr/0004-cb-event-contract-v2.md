@@ -2,7 +2,7 @@
 
 | 项 | 值 |
 |---|---|
-| Status | Proposed（草拟 2027-01-01；PRE-REVIEW BL-1 后经 human Q7 裁决补充传输映射节；待 T035 复核与 T009 批准生效） |
+| Status | **Accepted**（human 2027-01-01 随 SPEC-0041 T009 批准；草拟同日经 PRE-REVIEW BLOCK→Q7 裁决→T035 复核 PASS） |
 | Change ID | `AI-STREAM-V2-01`（SPEC-0041） |
 | Date | 2027-01-01 |
 | Deciders | human（Contract DRI，最终批准）；lead（作者/Orchestrator） |

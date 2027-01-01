@@ -20,8 +20,8 @@
 - [x] T006 [root] 草拟 mall-ai `docs/adr/0004-cb-event-contract-v2.md`（Status Proposed）：v2 事件词汇（9 类+turn_id）、additive-only 纪律、未知事件降级策略、interrupt 词汇-now/语义-then、EMC N/A 维持及理由、降级补偿机制清单。**补节（BL-1）：Q7 裁决后写"v2 payload→AIChatEvent 传输映射"节，含双侧场景断言层。**
 - [x] T007 [root] tasks/analyze 完成自检（见 `.tmp/.../ANALYZE.md`），补 converge 前置；更新 plan 链接一致性。
 - [x] T008 [human→独立 reviewer] **PRE-REVIEW（硬门，无豁免）**：独立上下文只读审 spec/plan/tasks/ADR-0004/checklists/基线数值；报告 `.tmp/review/AI-STREAM-V2-01/PRE-REVIEW.md`；blocker 清零或 human 书面豁免方可继续。**首轮完成（pre-reviewer-0041b）：verdict=BLOCK，BL-1 升 Q7，MJ/MN findings 已修入 v0.2.0；T035 复核。**
-- [ ] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。
-- [ ] T009 [human] 批准 SPEC-0041（v≥0.2.1）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。前置=T035 复核通过。
+- [x] T035 [root] v0.2.0 + Q7 裁决结果送 pre-reviewer-0041b 复核（重点：BL-1 落地、MJ-1/2/3、MN 项）；复核通过 + checklist 遗留 3 项由 reviewer 更新后，才可进 T009。**✅ PASS（c03f3df）；18/18 归档于 738ece8；残留两处修入 1c2d415。**
+- [x] T009 [human] 批准 SPEC-0041（v≥0.2.1）+ ADR-0004 → Accepted；specs/README change-packet 行登记（draft→approved）。前置=T035 复核通过。**✅ human 2027-01-01 批准；SPEC→approved 1.0.0，ADR-0004→Accepted，README 已登记。**
 - [ ] T010 [mall-ai] C-B v2 契约草稿：`contracts/ai/` 事件 schema（JSON Schema/YAML，Q4 词汇）+ scenarios 文件（9 类，interrupt 仅 schema 断言；每条可追溯 canonical AC/supersession ID）；按 Q7/FR-011 落传输映射（`ai.proto` 为 `AIChatEvent` 新增 optional `payload_json` 并重生成 `api/gen`，含 proto 注释更新与双侧断言场景）；更新 contracts/ai/README 的 C-B 段与版本说明；跑 schema 自检；提交 feature 分支，登记草稿 SHA。
 - [ ] T011 [human] C-B 草稿语义裁决（Contract DRI）→ 冻结 SHA；绑定登记初始化（mall-ai provider 绑定；gin 消费绑定占位）。brief 定稿持久化（spec 同步清单节 + 通知 gin 侧引用同一 SHA）。
 

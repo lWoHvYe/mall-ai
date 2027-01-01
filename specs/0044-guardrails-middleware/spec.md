@@ -16,7 +16,7 @@ adr: []
 
 # Feature Specification: Guardrails on Eino v0.9 Middleware 扩展点（AI-GUARDRAILS-01）
 
-**Feature Branch**: `0044-guardrails-middleware`（起点 `origin/main@e5a9dc4`，声明于 `.tmp/review/AI-GUARDRAILS-01/START.md`）
+**Feature Branch**: `0044-guardrails-middleware`（起点 `origin/main@e5a9dc4`；起点声明与评审证据曾存 `.tmp/review/AI-GUARDRAILS-01/`，已按 AGENTS §7 于 Release 后清理，关键结论均折叠于本 Release record 与代码/测试注释）
 **Created**: 2027-01-01
 **Status**: **Released — `AI-GUARDRAILS-01-R1`（human 批准合入+发布 2027-01-01，T017）**。Release record 见文末；clarify Q1–Q6 全部裁决；双审（PRE-REVIEW/CODE-REVIEW）无豁免、findings 全关闭。
 **Risk class**: **中高**（安全入口：注入检测/输出拦截/动作前置 gate；AGENTS §4"工具/权限/身份边界、模型/工具/检索安全入口"）。**PRE-REVIEW 无豁免** + 实施后独立 CODE-REVIEW。

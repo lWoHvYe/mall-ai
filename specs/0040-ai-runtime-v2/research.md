@@ -15,9 +15,11 @@
 - **Finding**: With only the Eino bump, `go test ./internal/services/ai` fails:
   - `TestGoldenAssistantTurns` subtests `knowledge`, `orders`, `policy`, `after-sales`, `admin-sales`, `admin-stock`, `admin-refunds`, `admin-campaign`
   - Error: `[NodeRunError] failed to stream tool call mock-call-1: unknown tool` (ToolNode path).
-- **Interpretation**: The existing v0.7.13 tool/model wiring is not behavior-equivalent under v0.9.24; this is the confirmed implementation target for the runtime adapter work (and exactly why stage 1 must run existing tests as a gate).
-- **Other packages**: platform tests in the scratch run passed (config, consumer, grpcx, id, metrics, mq, redis, runtime, tracing).
-- **Risk**: root cause must be isolated without changing external tool/draft/stream semantics; if it requires unapproved external behavior change, stop and return to human per spec FR-001.
+- **Root cause found (2027-01-01)**: Eino v0.9 ChatModelAgent passes the tool list as a call-time `model.WithTools(...)` option; the old `mockModel` only read tools set by its `WithTools` method, so its tool list was empty under v0.9. ADK's `ToolsNode` then rejected the fallback tool name (customer requests behaved as `search_products`; admin requests failed as unknown tool).
+- **Fix applied**: `internal/services/ai/provider.go` `mockModel.Generate` now reads `model.GetCommonOptions(&model.Options{}, opts...).Tools` when present, falling back to the old `WithTools` field for compatibility with both old/new call paths. No external behavior change; internal tool routing restored.
+- **Verification after fix**: `TestGoldenAssistantTurns` all 9 subtests PASS under eino v0.9.24; `make verify` OK; real Redis Stack (`TEST_REDIS_ADDR=127.0.0.1:16379`) tests for `./internal/services/ai` and `./internal/platform/...` pass (exit 0). This supports strategy A; eino-ext v0.1.13 remains via MVS (real-provider live evidence not available; known limitation A).
+- **Other packages**: platform tests passed (config, consumer, grpcx, id, metrics, mq, redis, runtime, tracing).
+- **Risk**: remaining v0.9 behavior surfaces (v0.8 callbacks/Middleware, AgenticMessage, eino-ext tool/stream path under v0.9) still require targeted conformance/tests during T013/T018-T020; if external behavior would change, stop and return to human per FR-001.
 
 ## 3. eino-ext/openai compatibility and capability surface
 

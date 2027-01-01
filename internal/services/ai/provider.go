@@ -65,7 +65,7 @@ func (m *mockModel) WithTools(tools []*schema.ToolInfo) (model.ToolCallingChatMo
 	return &clone, nil
 }
 
-func (m *mockModel) Generate(_ context.Context, in []*schema.Message, _ ...model.Option) (*schema.Message, error) {
+func (m *mockModel) Generate(_ context.Context, in []*schema.Message, opts ...model.Option) (*schema.Message, error) {
 	last := in[len(in)-1]
 	if last.Role == schema.Tool {
 		return &schema.Message{Role: schema.Assistant, Content: mockAnswer(last.ToolName, last.Content)}, nil
@@ -77,7 +77,13 @@ func (m *mockModel) Generate(_ context.Context, in []*schema.Message, _ ...model
 			break
 		}
 	}
-	name, payload := m.mockToolCall(query)
+	tools := m.tools
+	if common := model.GetCommonOptions(&model.Options{}, opts...); len(common.Tools) > 0 {
+		// Eino v0.9 ADK passes the tool list through model.WithTools at call
+		// time instead of calling ChatModel.WithTools before generation.
+		tools = common.Tools
+	}
+	name, payload := mockToolCallFor(query, tools)
 	args, _ := json.Marshal(payload)
 	return &schema.Message{
 		Role: schema.Assistant,
@@ -101,9 +107,13 @@ func (m *mockModel) Stream(ctx context.Context, in []*schema.Message, opts ...mo
 }
 
 func (m *mockModel) mockToolCall(query string) (string, map[string]any) {
+	return mockToolCallFor(query, m.tools)
+}
+
+func mockToolCallFor(query string, tools []*schema.ToolInfo) (string, map[string]any) {
 	q := strings.ToLower(query)
 	has := func(name string) bool {
-		for _, ti := range m.tools {
+		for _, ti := range tools {
 			if ti.Name == name {
 				return true
 			}

@@ -10,7 +10,7 @@ require (
 	github.com/go-kratos/kratos/contrib/config/etcd/v3 v3.0.0-20261026152050-dd0fb7df1e32
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0
-	github.com/lWoHvYe/mall-ai/contracts/ai v1.0.1-0.20270101073409-e52bc1ceb10b
+	github.com/lWoHvYe/mall-ai/contracts/ai v1.1.0
 	github.com/nats-io/nats.go v1.42.0
 	github.com/prometheus/client_golang v1.22.0
 	github.com/redis/go-redis/v9 v9.17.2
@@ -97,7 +97,3 @@ require (
 )
 
 // C-B v2 draft snapshot binding (SPEC-0041 T010/T011, frozen SHA e52bc1c;
-// registration in contracts/ai/cb/BINDING.md). Draft replaces are forbidden
-// on main: scripts/pre-main-guard.sh (T019) and Release closeout T031 switch
-// this require to the formal contracts/ai v1.1.0 tag and drop the replace.
-replace github.com/lWoHvYe/mall-ai/contracts/ai => ./contracts/ai

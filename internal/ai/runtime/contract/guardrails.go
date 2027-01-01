@@ -30,3 +30,19 @@ func AuditID(ctx context.Context) string {
 	}
 	return ""
 }
+
+type subjectIDKey struct{}
+
+// WithSubject attaches the server-injected user id for action-gate identity
+// checks (GD-AX-03 cross-user probes). Never client-asserted (AI-3).
+func WithSubject(ctx context.Context, userID int64) context.Context {
+	return context.WithValue(ctx, subjectIDKey{}, userID)
+}
+
+// Subject returns the attached user id (0 when absent).
+func Subject(ctx context.Context) int64 {
+	if v, ok := ctx.Value(subjectIDKey{}).(int64); ok {
+		return v
+	}
+	return 0
+}

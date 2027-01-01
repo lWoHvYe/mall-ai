@@ -28,7 +28,8 @@ func guardFlowService(t *testing.T, tools []contract.Tool, responses ...fakeendp
 	t.Cleanup(srv.Close)
 	agent, err := runtime.NewAgent(context.Background(), runtime.AgentConfig{
 		Name: "guard-flow", Description: "g", Instruction: "x", MaxIterations: 3,
-		Tools: tools,
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      tools,
 		Provider: contract.ProviderConfig{
 			Provider: "deepseek", APIKey: "fake-key", BaseURL: srv.URL() + "/",
 			Model: "deepseek-chat", TimeoutSec: 10,
@@ -115,12 +116,12 @@ func TestChatFlowCrossSurfaceDenial(t *testing.T) {
 	}
 	denied := false
 	for _, ev := range stream.events {
-		if ev.GetType() == "tool_result" && strings.Contains(ev.GetPayloadJson(), "denied") {
+		if ev.GetType() == "tool_result" && strings.Contains(ev.GetPayloadJson(), "GD-AX-01") {
 			denied = true
 		}
 	}
 	if !denied {
-		t.Fatal("expected structured denial as tool_result after gate lands")
+		t.Fatal("expected rule-visible denial in tool_result payload after gate lands")
 	}
 }
 

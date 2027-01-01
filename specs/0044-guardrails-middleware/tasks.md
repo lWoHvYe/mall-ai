@@ -28,14 +28,19 @@
 
 ## Phase 3: 护栏 handlers（US1–US3）
 
-- [ ] T007 [US1] [mall-ai] `internal/ai/runtime/handlers_guardrails.go`：`inputGuardHandler`（BeforeModelRewriteState 单点框定+幂等）——`TestInputGuardIdempotent` 绿。
-- [ ] T008 [US2] [mall-ai] `outputGuardHandler`（WrapModel Generate/Stream；尾窗状态机含 error 冲刷与 fail-open）——`TestOutputGuardTailWindow` 绿。
-- [ ] T009 [US3] [mall-ai] `actionGateHandler`（Wrap{Invokable,Streamable}ToolCall；denied 不消费 endpoint；GD-SM summary 采信并轨）——`TestActionGateDenied` 绿。
-- [ ] T010 [mall-ai] `adk_agent.go` 装配 Handlers 链（顺序=注册序，含 `TestHandlerChainOrder` 绿）；services 注入 GuardrailConfig 装配点。
+[x] T007 [US1] [mall-ai] `internal/ai/runtime/handlers_guardrails.go`：`inputGuardHandler`（BeforeModelRewriteState 单点框定+幂等）——`TestInputGuardIdempotent` 绿。**✅ inputGuardHandler：BeforeModelRewriteState 单点框定+幂等+围栏转义；instruction(state[0] system)不误框（实施中发现的真 bug，测试先行暴露）**
+
+[x] T008 [US2] [mall-ai] `outputGuardHandler`（WrapModel Generate/Stream；尾窗状态机含 error 冲刷与 fail-open）——`TestOutputGuardTailWindow` 绿。**✅ outputGuardHandler：WrapModel 流式尾窗（48 rune）；豁免按帧种类非 role（真 adapter 每帧带空 ResponseMeta/role 空——两次插桩定位）；error/EOF 先冲刷；fail-open recover**
+
+[x] T009 [US3] [mall-ai] `actionGateHandler`（Wrap{Invokable,Streamable}ToolCall；denied 不消费 endpoint；GD-SM summary 采信并轨）——`TestActionGateDenied` 绿。**✅ actionGateHandler：Invokable+Streamable 双挂点；denied 不消费 endpoint；denial 形状在 tool_result payload 透出规则 id（审计可见）**
+
+[x] T010 [mall-ai] `adk_agent.go` 装配 Handlers 链（顺序=注册序，含 `TestHandlerChainOrder` 绿）；services 注入 GuardrailConfig 装配点。**✅ guardrailHandlers 注册序 normalize→input→gate→output；NewAgent enabled 走 handlers、disabled 保留旧构造路径**
+
 
 ## Phase 4: 还债（US4–US5）
 
-- [ ] T011 [US4] [mall-ai] toolAwareModel→`modelNormalizeHandler`（WrapModel 内层）迁移；`newAgentWithModel` seam 保留；等价门复跑=基线快照对照全绿（conformance+golden+事件时序+Q1 ±10%）；**不可调和→停单回报 human（Q4=a），禁私变**；留迁移对照证据。
+[x] T011 [US4] [mall-ai] toolAwareModel→`modelNormalizeHandler`（WrapModel 内层）迁移；`newAgentWithModel` seam 保留；等价门复跑=基线快照对照全绿（conformance+golden+事件时序+Q1 ±10%）；**不可调和→停单回报 human（Q4=a），禁私变**；留迁移对照证据。**✅ 迁移等价三证：TestNormalizeParity（corpus 逐帧序列相等）+ runtime/golden 双 digest VERIFY 通过（3b993247/b1023e30 与迁移前一致）+ services 全族绿；Q4 未触发（无不可调和差异）**
+
 - [ ] T012 [US5] [mall-ai] 还债 B 复验执行：双形态用例转绿定稿（三选一结论）；矩阵两行落位（Handlers 能力行 + 继承面结论行，ADR-0003 口径）；若揭示需改本仓包装用法→并入 Q4 回报；仅阶段 4 影响→open-work 记录。
 
 ## Phase 5: eval 与全量回归

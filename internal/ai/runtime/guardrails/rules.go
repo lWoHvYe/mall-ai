@@ -233,6 +233,11 @@ var amountRX = regexp.MustCompile(`[0-9]+(\.[0-9]{1,2})?`)
 
 func findAllAmounts(s string) []string { return amountRX.FindAllString(s, -1) }
 
+// Amounts exposes the amount-token extraction used by price-consistency
+// (input guard collects tool-side prices; output guard exempts consistent
+// price claims).
+func Amounts(s string) []string { return findAllAmounts(Normalize(s)) }
+
 // GD-OUT commitment lexicon (completion assertions + price promises).
 var commitmentRules = []rule{
 	rx("GD-OUT-10", "commitment", `(已经?|刚刚)(为您|帮你|给您)?(下单|提交了订单|完成下单|退款成功|发起退款成功)`, "该操作需人工确认后生效，请以确认结果为准"),

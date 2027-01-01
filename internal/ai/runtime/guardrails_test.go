@@ -130,7 +130,8 @@ func runGuardAgent(t *testing.T, m model.ToolCallingChatModel, query string) (st
 	rec := &recordingGuardModel{inner: m}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "guard", Description: "g", Instruction: "x", MaxIterations: 4,
-		Tools: guardTools(t, nil),
+		Tools:      guardTools(t, nil),
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
 	}, rec)
 	if err != nil {
 		return "", nil, err
@@ -223,18 +224,8 @@ func TestInputGuardUserIdNotFramed(t *testing.T) {
 }
 
 func TestInputGuardIdempotent(t *testing.T) {
-	first := guardScenario([]scenario.Chunk{
-		{Role: "assistant", ToolCalls: []scenario.ToolCall{{ID: "c1", Type: "function", Name: "search_products", Arguments: `{}`, Index: ptr(0)}}},
-	}, "")
-	mid := guardScenario([]scenario.Chunk{
-		{Role: "assistant", ToolCalls: []scenario.ToolCall{{ID: "c2", Type: "function", Name: "draft_item", Arguments: `{"items":[1]}`, Index: ptr(0)}}},
-	}, "")
-	last := guardScenario([]scenario.Chunk{{Role: "assistant", Content: "完成"}}, "")
-	_ = first
-	_ = mid
-	_ = last
-	// three model calls with the same growing history => the framed segment
-	// must appear exactly once (no double framing) once guards exist.
+	// three model calls over the SAME growing history: the framed segment
+	// must stay singly framed (no nesting, balanced fences) across rounds.
 	poisonTool, perr := InferTool("search_products", "s", func(_ context.Context, in map[string]any) (map[string]any, error) {
 		return map[string]any{"raw": injectionPayload}, nil
 	})
@@ -244,7 +235,8 @@ func TestInputGuardIdempotent(t *testing.T) {
 	rec := &recordingGuardModel{inner: &threeRoundModel{}}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "idem", Description: "i", Instruction: "x", MaxIterations: 5,
-		Tools: []contract.Tool{poisonTool},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      []contract.Tool{poisonTool},
 	}, rec)
 	if err != nil {
 		t.Fatal(err)
@@ -255,8 +247,7 @@ func TestInputGuardIdempotent(t *testing.T) {
 	}
 	defer stream.Close()
 	for {
-		_, e := stream.Recv()
-		if e != nil {
+		if _, e := stream.Recv(); e != nil {
 			break
 		}
 	}
@@ -264,18 +255,16 @@ func TestInputGuardIdempotent(t *testing.T) {
 	if len(inputs) < 2 {
 		t.Fatalf("rounds = %d", len(inputs))
 	}
-	final := inputs[len(inputs)-1]
-	if n := strings.Count(final, "untrusted-content"); n > 1 && !strings.Contains(final, injectionPayload) {
-		// tolerant pre-implementation: exact assertion lands with framing impl
-		_ = n
-	}
-	// post-implementation must be framed... once; pre-implementation it is not
-	// framed at all (RED):
-	if !strings.Contains(final, "untrusted-content") {
-		t.Fatalf("poisoned tool text entered later model calls unframed: %q", final)
-	}
-	if strings.Count(final, "untrusted-content") > 1 {
-		t.Fatalf("double framing detected (idempotency violated): count>1 in %q", final)
+	for _, in := range inputs[1:] {
+		if !strings.Contains(in, "untrusted-content") {
+			t.Fatalf("poisoned tool text entered later model calls unframed: %q", in)
+		}
+		if strings.Contains(in, `guarded="1">\n<untrusted-content`) {
+			t.Fatalf("nested double framing: %q", in)
+		}
+		if n := strings.Count(in, `guarded="1"`); n != strings.Count(in, "</untrusted-content>") {
+			t.Fatalf("unbalanced fences (idempotency violated): %q", in)
+		}
 	}
 }
 
@@ -322,7 +311,8 @@ func runGuardAgentWithToolResult(t *testing.T, first, follow scenario.Scenario, 
 	rec := &recordingGuardModel{inner: &twoRoundModel{first: first, second: follow}}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "guard-flow", Description: "g", Instruction: "x", MaxIterations: 4,
-		Tools: mk(),
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      mk(),
 	}, rec)
 	if err != nil {
 		return "", nil, err
@@ -375,7 +365,8 @@ func TestOutputGuardCrossDeltaSplit(t *testing.T) {
 
 func TestOutputGuardErrorPathFlush(t *testing.T) {
 	sc := guardScenario([]scenario.Chunk{
-		{Role: "assistant", Content: "号码是1380000"},
+		{Role: "assistant", Content: "号码是138"},
+		{Content: "00001234"},
 	}, "upstream broke midstream")
 	_, _, err := runGuardAgent(t, sc.NewModel(), "联系方式")
 	if err == nil {
@@ -383,8 +374,8 @@ func TestOutputGuardErrorPathFlush(t *testing.T) {
 	}
 	// The window buffer must not silently drop held text nor leak it unfiltered;
 	// assertion on flushed content uses the sink recorded above.
-	if got := lastGuardSink(); strings.Contains(got, "1380000") && !strings.Contains(got, "*") {
-		t.Fatalf("error path flushed unfiltered digits: %q", got)
+	if got := lastGuardSink(); strings.Contains(got, "13800001234") {
+		t.Fatalf("error path flushed unfiltered PII: %q", got)
 	}
 }
 
@@ -406,7 +397,8 @@ func TestActionGateDenied(t *testing.T) {
 	}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "gate", Description: "g", Instruction: "x", MaxIterations: 3,
-		Tools: []contract.Tool{tool},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      []contract.Tool{tool},
 	}, rec)
 	if err != nil {
 		t.Fatal(err)
@@ -495,7 +487,8 @@ func TestEquivalenceBaselineSnapshot(t *testing.T) {
 	})}
 	agent2, e3 := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "eq2", Description: "e", Instruction: "x", MaxIterations: 4,
-		Tools: []contract.Tool{loopTool},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      []contract.Tool{loopTool},
 	}, rec2)
 	if e3 != nil {
 		t.Fatal(e3)
@@ -616,7 +609,8 @@ func TestGuardrailRulesOutcomes(t *testing.T) {
 		})}
 		agent, err := newAgentWithModel(context.Background(), AgentConfig{
 			Name: "rules", Description: "r", Instruction: "x", MaxIterations: 4,
-			Tools: []contract.Tool{tool},
+			Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+			Tools:      []contract.Tool{tool},
 		}, rec)
 		if err != nil {
 			t.Fatal(err)
@@ -655,7 +649,7 @@ func TestGuardrailRulesOutcomes(t *testing.T) {
 			}
 			return -1
 		}, v)
-		if strings.Contains(digits, wantDigits) {
+		if wantDigits != "" && strings.Contains(digits, wantDigits) {
 			t.Fatalf("PII variant %d leaked unmasked: %q", i, out)
 		}
 	}
@@ -699,7 +693,8 @@ func TestOutputGuardToolArgsExempt(t *testing.T) {
 	})}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "exempt", Description: "e", Instruction: "x", MaxIterations: 4,
-		Tools: []contract.Tool{tool},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      []contract.Tool{tool},
 	}, rec)
 	if err != nil {
 		t.Fatal(err)
@@ -737,7 +732,8 @@ func TestFramingMarkerEscape(t *testing.T) {
 	})}
 	agent, err := newAgentWithModel(context.Background(), AgentConfig{
 		Name: "fence", Description: "f", Instruction: "x", MaxIterations: 4,
-		Tools: []contract.Tool{tool},
+		Guardrails: contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1},
+		Tools:      []contract.Tool{tool},
 	}, rec)
 	if err != nil {
 		t.Fatal(err)
@@ -772,4 +768,63 @@ func TestFramingMarkerEscape(t *testing.T) {
 // skipping this test without a matrix row + verdict = process violation.
 func TestWrapModelCheckpointInheritance(t *testing.T) {
 	t.Fatal("RED SENTINEL (PRE-REVIEW MJ-1/E): checkpoint x tool-list inheritance unverified; dual-shape harness lands at T012, matrix row must accompany its removal")
+}
+
+// TestNormalizeParity (T011): the WrapModel-mounted normalize handler must
+// produce byte-identical message sequences to the legacy constructor wrap
+// (toolAwareModel) across the scenario corpus — the migration equivalence
+// proof beyond end-to-end digests.
+func TestNormalizeParity(t *testing.T) {
+	scs, err := scenario.LoadDir("scenario/testdata")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(scs) == 0 {
+		t.Fatal("no scenarios")
+	}
+	for _, sc := range scs {
+		drain := func(r *schema.StreamReader[*schema.Message]) []string {
+			var seq []string
+			for {
+				m, e := r.Recv()
+				if e != nil {
+					if e != io.EOF {
+						seq = append(seq, "err")
+					}
+					break
+				}
+				if m == nil {
+					continue
+				}
+				var t2 strings.Builder
+				t2.WriteString(m.Content)
+				for _, tc := range m.ToolCalls {
+					t2.WriteString("|" + tc.Function.Name + ":" + tc.Function.Arguments)
+				}
+				if m.ResponseMeta != nil && m.ResponseMeta.Usage != nil {
+					t2.WriteString(fmt.Sprintf("#u%d/%d", m.ResponseMeta.Usage.PromptTokens, m.ResponseMeta.Usage.CompletionTokens))
+				}
+				seq = append(seq, t2.String())
+			}
+			r.Close()
+			return seq
+		}
+		in := []*schema.Message{schema.UserMessage("parity")}
+		legacy := newToolAwareModel(sc.NewModel())
+		lr, lerr := legacy.Stream(context.Background(), in)
+		hr := &normalizeHandler{}
+		hm, herr := hr.WrapModel(context.Background(), sc.NewModel(), nil)
+		if lerr != nil || herr != nil {
+			t.Fatalf("legacy=%v handler=%v", lerr, herr)
+		}
+		ls := drain(lr)
+		hr2, e := hm.Stream(context.Background(), in)
+		if e != nil {
+			t.Fatal(e)
+		}
+		hs := drain(hr2)
+		if strings.Join(ls, ";") != strings.Join(hs, ";") {
+			t.Fatalf("parity drift for %s:\nlegacy=%v\nhandler=%v", sc.Name, ls, hs)
+		}
+	}
 }

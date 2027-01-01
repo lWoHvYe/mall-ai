@@ -4,6 +4,7 @@ package runtime
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 )
@@ -19,6 +20,8 @@ type AgentConfig struct {
 	Admin         bool
 	// Guardrails carries the neutral guardrail policy (SPEC-0044).
 	Guardrails contract.GuardrailConfig
+	// Logger for guardrail audit lines (nil-safe default applied inside).
+	Logger *slog.Logger
 }
 
 // Agent is a neutral runtime agent factory surface used by service code.

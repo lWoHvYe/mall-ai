@@ -96,7 +96,30 @@ func toolCallPayload(toolName, arguments string) string {
 
 // toolResultPayload is the cb tool_result envelope:
 // {"name","ok","summary","truncated"}.
+// denialNotice recognizes the gate's structured denial payload so the
+// tool_result event exposes the rule (audit visibility, SPEC-0044 FR-005/006);
+// ok is forced false for denial shapes.
+func denialNotice(raw string) (string, bool) {
+	var d struct {
+		Denied bool   `json:"denied"`
+		Rule   string `json:"rule"`
+	}
+	if err := json.Unmarshal([]byte(raw), &d); err != nil || !d.Denied {
+		return "", false
+	}
+	return d.Rule, true
+}
+
 func toolResultPayload(name string, ok bool, raw string) string {
+	if rule, denied := denialNotice(raw); denied {
+		encoded, err := json.Marshal(map[string]any{
+			"name": name, "ok": false,
+			"summary": "策略拒绝(" + rule + ")", "truncated": false,
+		})
+		if err == nil {
+			return string(encoded)
+		}
+	}
 	summary, truncated := toolResultSummary(name, raw)
 	encoded, err := json.Marshal(map[string]any{
 		"name": name, "ok": ok, "summary": summary, "truncated": truncated,

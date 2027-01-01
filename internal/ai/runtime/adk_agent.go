@@ -102,12 +102,24 @@ func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Guardrails.Enabled {
+		// SPEC-0044: framework-mounted chain replaces the constructor-level
+		// toolAwareModel wrap (normalize runs via WrapModel handler); the
+		// legacy path stays intact when guardrails are off.
+		return newAgentWithModel(ctx, cfg, cm, guardrailHandlers(cfg.Guardrails, cfg.Admin, cfg.Logger)...)
+	}
 	return newAgentWithModel(ctx, cfg, newToolAwareModel(cm))
 }
 
 // newAgentWithModel is the internal seam used by conformance tests to inject a
 // scripted model while still exercising the real ADK agent wiring.
-func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel) (contract.Agent, error) {
+func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel, handlers ...adk.ChatModelAgentMiddleware) (contract.Agent, error) {
+	if cfg.Guardrails.Enabled {
+		// SPEC-0044: guardrail chain mounts at the SAME seam the product
+		// builder uses (single assembly point; conformance harnesses opt in
+		// via cfg.Guardrails exactly like services wiring).
+		handlers = append(handlers, guardrailHandlers(cfg.Guardrails, cfg.Admin, cfg.Logger)...)
+	}
 	einoTools, err := toEinoTools(cfg.Tools)
 	if err != nil {
 		return nil, err
@@ -136,6 +148,7 @@ func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallin
 			},
 		},
 		MaxIterations: maxIterations,
+		Handlers:      handlers,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build adk agent: %w", err)

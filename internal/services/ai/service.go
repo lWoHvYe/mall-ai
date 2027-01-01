@@ -256,6 +256,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	ctx, draftSink := withDraftSink(ctx)
 	ctx = withTurnID(ctx, turnID)
 	ctx = contract.WithAuditID(ctx, turnID)
+	ctx = contract.WithSubject(ctx, req.GetUserId())
 	ctx = withTurnActionStore(ctx, s.actions)
 
 	var contextPrompt string

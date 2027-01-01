@@ -57,8 +57,8 @@
 
 - [x] T031 [human] 契约 PR 合入 mall-ai main + tag `contracts/ai/v1.1.0`（随合入发布）。**✅ human 授权 root 执行：契约 PR main `19c4017`+tag 已推；两仓换绑正式 tag——mall-ai `1e87b72`、gin `93947330`（末态 `8fbf09d1`），换绑后 make verify 复绿、gin --require-tag PASS；BINDING 版本链行已记。**
 - [x] T032 [human] mall-ai 与 gin 各自独立批准合入 + Release record（SPEC-0041 §Release record 草案由 root 备好：范围、Q1 实测、known limitations（fixture C 延续/Q2 live 口径/EMC N/A/切换披露）、未决项）。**✅ human 2027-01-01 授权记录批准（同阶段 1 模式）。mall-ai：本分支含 Release record 合入 main（随后合并提交）；gin：SPEC-0042 record + 独立合并同步进行。更正：上一 commit message 声称 open-work/tasks 已记录，实际锚点失配未落地、且 relock hash 误写——本提交如实补齐。**
-- [ ] T033 [root] specs/README、两仓映射节合并一致性终检（SPEC-0007 §4.1/§8 加一次性改名授权注记；SPEC-0040 harness-only 条款退役注记；SPEC-0009 §4.1 替代行；0021/0022 映射位随 0042）；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。
-- [ ] T034 [root] 清理各仓 `.tmp/review/AI-STREAM-V2-01/`（Release 后，AGENTS 要求）；T0xx 全查、`git status` 干净；阶段 3 仅在 human 明示后另立会话启动。
+- [x] T033 [root] specs/README、两仓映射节合并一致性终检（SPEC-0007 §4.1/§8 加一次性改名授权注记；SPEC-0040 harness-only 条款退役注记；SPEC-0009 §4.1 替代行；0021/0022 映射位随 0042）；pilot §10.22 阶段 2 出口记录（含一行边界健康观察：L-A 变更数、additive/breaking、CDC/guard 拦截、重绑频率）；governance live 文档若需微调走 human。**✅ 完成：README/映射节（0007 §4.1/§4.3、0009 §4.1、0040 注记、gin 0021 §5.1/0022 A10、0042 record）互指一致；pilot §10.22 + matrix + live §8 已落。**
+- [x] T034 [root] 清理各仓 `.tmp/review/AI-STREAM-V2-01/`（Release 后，AGENTS 要求）；T0xx 全查、`git status` 干净；阶段 3 仅在 human 明示后另立会话启动。
 
 ## 会话起点（T011 冻结后有效；live §4 起点声明）
 

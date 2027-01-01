@@ -5,7 +5,7 @@
 > 数据集锚：`../baselines/eval-datasets.sha256`（8 文件摘要，改动即失配）。
 > 实测环境：本机 compose 真栈（mall-ai main + gin main 重建镜像；真 deepseek +
 > qwen3.7-text-embedding(dim=1024) 实测注入；seed 目录 25 SKU；RUNBOOK 环境契约）。
-> **数字批准位：待 human（§10.29 要求）；批准前本包不生效、阶段 5 不启动。**
+> **数字批准：human 批准 2027-01-02（ask-question 记录，闸①容差全案通过）——本包生效，作为阶段 5 出口判据。**
 
 ## 1. 三面真栈指标（2027-01-02 实测）
 

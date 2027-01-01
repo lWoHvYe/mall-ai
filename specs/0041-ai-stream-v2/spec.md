@@ -1,0 +1,119 @@
+---
+id: SPEC-0041
+title: AI Runtime v2 阶段 2：真流式与事件协议 v2
+status: draft
+version: 0.1.0
+updated_at: 2027-01-01
+owner: lead
+approved_by: null
+approved_at: null
+change_id: AI-STREAM-V2-01
+domain: ai
+supersedes: ["SPEC-0007 AC-AIC-06", "SPEC-0009 AC-AIP-02"]
+superseded_by: null
+adr: []
+---
+
+# Feature Specification: AI Runtime v2 阶段 2：真流式与事件协议 v2
+
+**Feature Branch**: `0041-ai-stream-v2`
+**Created**: 2027-01-01
+**Status**: Draft（待 clarify/plan/checklist/tasks/analyze → human 批准）
+**Risk class**: **高**（SSE 对外契约变更 + action 判定面；提案 §6 行 2）。完整原生路径 + **实施前独立 PRE-REVIEW（本次无豁免）** + 实施后独立 CODE-REVIEW。
+**Input**: 提案 rev 0.5 §4-D2/C2/C4、§5-2/§5-4、§6 行 2、§8 行 1/行 3/行 6、§11 风险 2/3；§12-4 A（live known limitation）、§12-5（RAG 属阶段 6）；mall-ai `AI-RUNTIME-V2-01-R1` Release（阶段 1 基座）；governance live 文档 §2.1 L-A/§2.2 契约切片/§3 机制清单；pilot §10.20/§10.21（C-B 增量演进纪律、机制门最小集）。
+
+## Change delta（阶段 2 计划；结果列随 human 批准/Release 更新）
+
+| operation | canonical / 契约 reference | 变化 | 结果 |
+|---|---|---|---|
+| ADDED | mall-ai `contracts/ai/`（C-B 事件契约 v2） | 事件 schema 本体 + scenarios/CDC 文件（双侧共用），按契约工作流 §5 草稿→正式→tag | pending |
+| MODIFIED | SPEC-0007 §3.2/§6、AC-AIC-06 | 事件集 `delta/tool/draft/attribution/error/done` → v2 事件集（Q4 定词汇范围）；turn_id 全事件不变（AI-TA-01 回归）；真流式时序/断流/mid-stream error 语义定稿 | pending |
+| MODIFIED | SPEC-0007 §4.2 AI-TA-07/12 相关条款 | 新事件集下兼容与 admin Chat UI 流式显示断言更新（additive 原则不变） | pending |
+| MODIFIED | SPEC-0009 §3.1、AC-AIP-02 | 固定剧本 → 新默认 mock（Q5 定形态）；对外可观察行为变化 + UAT 执行形态影响声明；从 canonical 起步写 supersession 映射 | pending |
+| SYNC（gin 仓权威，跨仓清单） | gin SPEC-0021 §4/§6、SPEC-0022 | BFF SSE 转发 v2、未知事件降级、admin Chat UI 路由；随本 change 同步升版（合并时由 gin 仓写各自 §4.1 映射） | pending |
+| UNCHANGED | SPEC-0006/0008/0010/0011、C-A RPC、Redis 键/TTL | 写边界、RAG、OpsBrief、`ai:*` 键语义不变；不新增业务写 RPC | pending |
+
+> 承接提案 §8 行 6（纯实现替换回归既有 AC）与行 1/行 3（行为 AC 变更）。`supersedes` 仅列 mall-ai 权威 AC；gin 侧条款按 live 规则 §3 的同步清单执行，不在本仓复制正文。
+
+## 待裁决 Clarify decisions（Q1–Q6，human 逐项裁决后写回本表并回写正文）
+
+| # | 问题 | 选项与推荐 | 裁决 |
+|---|---|---|---|
+| Q1 | TTFB/端到端分位目标数值如何定 | (a) **推荐**：A2 期先测基线（本地 fake endpoint + 场景 mock；live deepseek 数字不入库，按 §12-4 A），PRE-REVIEW 终稿前把绝对数值写死，验收 = 相对基线改善 + 绝对上限双卡；(b) 现在直接拍绝对值（无基线，风险：目标失真） | pending |
+| Q2 | 每配置端点形态 fixture 的录制来源 | (a) **推荐**：本地 fake OpenAI-compatible 端点录制形态 fixture（确定性、可进 `deploy/eval/fixtures/`，按 §5-2 脱敏规则；deepseek 真形态标注 live known limitation）；(b) 真实 provider 录制（需凭据授权 + 脱敏复核，与 §12-4 A 口径冲突需另批） | pending |
+| Q3 | contracts/ai 版本策略 | (a) **推荐**：minor bump **v1.1.0**，C-A 不动、C-B 为新增段（additive；消费方锁版重测）；(b) major v2（不必要，无破坏 C-A） | pending |
+| Q4 | v2 事件词汇范围（interrupt 是否本期入契约） | (a) **推荐**：按提案 §8 行 1，**9 类事件一次入 v2 词汇**（`delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error` + turn_id）；阶段 2 不产生 interrupt（保留语义归阶段 4 自身 spec），scenarios 对 interrupt 仅做 schema 级断言；避免第二次契约变更波 | (b) interrupt 延到阶段 4 作 additive minor；两者都兼容 §10.21 只增不改，(a) 换契约一次到位 | pending |
+| Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | (a) **推荐**：mock 改**场景文件驱动**（复用阶段 1 scenario 引擎进 runtime），默认剧本为旧 golden 剧本的增强版（覆盖 tool_call 决策路径与并行形态），UAT 执行形态随新剧本切换并在 AC 中声明；(b) 仅换一份新的固定剧本（决策路径覆盖不增） | pending |
+| Q6 | 阶段 2 known gaps 承接判定（§12-6） | **推荐**：SPEC-0007 #1（timeout/长度/TTL/20 边界覆盖）继承（真流式改超时/断流语义相关）；#2（偏好加载失败契约）、#3（usage 日切口径）顺延阶段 3；SPEC-0009/0006/0008 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks | pending |
+
+## User Scenarios & Testing
+
+### US1 - 真流式交付与可量化延迟（P1）
+首 token 前不再全量聚合，delta/tool_call/tool_result/usage 按实际时序流出；TTFB 与端到端分位达 Q1 目标；断流/超时的 error 语义与 AI-TA-04（失败不追加历史）保持。
+
+**Acceptance Scenarios**:
+1. Given 每配置端点形态 fixture（Q2），When 走 runtime→SSE 全链，Then 事件按时序出现，TTFB ≤ Q1 目标，断言含首 delta 前无整段聚合。
+2. Given 流中断/超时，Then error 事件语义与 mid-stream error 合成规则不变量保持（AI-TA-01 turn_id 同值），无部分成功状态入库。
+
+### US2 - 事件协议 v2 唯一真相（P1）
+SSE 转发、metrics、usage 记账、history append、draft/action 发布同源于 v2 事件流；未知事件降级策略（Q4/§10.21）进入契约与双侧 scenarios。
+
+**Acceptance Scenarios**:
+1. Given v2 事件集（Q4 裁决范围），Then `contracts/ai` schema 与 mall-ai 产出、gin BFF 转发、前端消费三方断言同源，CDC 双侧绿。
+2. Given consumer 收到未知事件类型，Then 按降级策略跳过+告警、不断流（具体行为写 AC）。
+3. Given 阶段 2 出口，Then delta→v2 的 supersession 映射已写入 SPEC-0007/0009（及 gin 侧）§4.1，无第二事实源。
+
+### US3 - 并行 tool_calls 解锁（P2，C4 完整前置条件）
+`ExecuteSequentially` 解除当且仅当提案 C4 前置全部满足：C1 按端点形态修好；FR-012 单 action 在并行交错下以 sink 计数有 conformance 用例；工具 5s 预算与 Chat 总时限**并发计时口径**定稿；tool/delta 交错顺序入 v2 契约并有断言；usage 归因顺序定稿。
+
+**Acceptance Scenarios**:
+1. Given 并行 tool_calls 场景（fixture + YAML 场景），Then 交错顺序符合契约断言，单 action 判定与预算口径按定稿执行，负例 0 副作用。
+2. Given 前置任一未满足，Then 保持顺序执行并记录为出口缺口，不部分解锁。
+
+### US4 - 默认 mock 剧本替换（P2，UAT 执行形态）
+按 Q5 裁决替换默认 mock；AC-AIP-02 显式 supersede；golden-turn 类回归以新剧本重定基线，不放宽断言。
+
+### US5 - 前端消费同步切换（P2，gin 仓执行）
+storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可漏项），未知事件降级生效；与 BFF 同仓切片，在冻结 SHA 后执行。
+
+## Requirements
+
+- **FR-001**: MUST 在 `contracts/ai/` 落地 C-B v2 事件 schema + scenarios（Q3/Q4），走草稿 SHA→绑定登记→human→正式 tag；C-A 语义不变。
+- **FR-002**: MUST 实现真流式并满足 Q1 目标；测量口径（分位、环境、数据源）写入 AC/证据任务。
+- **FR-003**: 事件产出、metrics、usage、history、draft 发布 MUST 同源 v2 流；AI-TA-01/07/12 回归。
+- **FR-004**: 并行解锁 MUST 满足 C4 全前置（US3），否则显式保持顺序并记录。
+- **FR-005**: 默认 mock MUST 按 Q5 替换，AC-AIP-02 supersession 显式经 human；UAT 执行形态影响在 AC/Release record 声明。
+- **FR-006**: 消费侧 MUST 实现未知事件降级（不静默断流），gin BFF + 两前端同步切换（§10.21 设计强制项）。
+- **FR-007**: MUST 落地 §10.20 机制门最小集：pre-main 草稿/预发布 guard、双侧 CDC、Draft SHA 绑定登记；`cross-check` 按 §10.21 延后不预设。
+- **FR-008**: MUST NOT 改变 Redis 键/TTL、写边界、RAG 行为；不新增业务写 RPC；EMC 维持 N/A+既有理由，代价由 FR-001/006/007 机制承接。
+- **FR-009**: 行为变更测试齐全（red seam、负例 0 副作用、真实 seam E2E 同 head 两次、race）；PRE-REVIEW/CODE-REVIEW 两次独立审查为门；证据入 `.tmp/review/AI-STREAM-V2-01/` 不提交。
+- **FR-010**: 跨仓执行按 live 规则：契约切片（本包 A 段）→ mall-ai/gin 并行实现切片 → root 联合收口；brief 持久化在本包 cross-repo 节。
+
+## Success Criteria
+
+- **SC-001**: v2 全链在 fixture 与本地 fake 端点下确定性通过（双侧 CDC、conformance、UAT mock 回归）；live provider 数字按 §12-4 A 记 known limitation，不冒充。
+- **SC-002**: Q1 目标数值达基线记录与出口测量（mock/fake 环境）。
+- **SC-003**: supersession 映射完备：SPEC-0007/0009（+gin 侧 0021/0022）§4.1 与 `contracts/ai` v1.1.0（或 Q3 裁决版本）互指，无第二权威。
+- **SC-004**: 机制门就位且被调用过（guard 测试、CDC 双向、绑定登记记录）；阶段出口记录一行边界健康观察（§10.21）。
+- **SC-005**: 高风险双审查（PRE/CODE）无未关闭 blocker；human 两仓独立合入 + Release record 完成，悬崖/切换披露入 record。
+
+## Edge Cases
+
+- 切换窗口内新 BFF 对旧 mall-ai 事件（或反向）：按直接切换策略，排空窗口 + fail-closed/降级披露，不假设互读。
+- usage 事件与 done 的时序、并行交错的 tool_result 归因顺序：随 Q4/C4 定稿写入 AC。
+- 断流后 turn 终态：沿用 AI-TA-03/04 语义，v2 error 事件承载。
+- 新默认 mock 改变历史 UAT 断言：golden/eval 基线重定并记录，不放宽。
+
+## Out of Scope
+
+阶段 3 scope 键迁移（SPEC-0007 #2/#3 顺延对象）、阶段 4 模型驱动 interrupt 的**产生端语义**（词汇入契约见 Q4）、阶段 5 子 agent、阶段 6 RAG 管线、生产放量、真实 provider live 验证（known limitation）、`cross-check` 脚本（§10.21 延后）。
+
+## Cross-repo 同步清单（brief 草稿骨架，A2 完成后定稿持久化）
+
+1. `mall-ai contracts/ai/`：C-B schema + scenarios（草稿 SHA → v1.1.0 tag，Q3）——**先行**；
+2. `mall-ai specs/0007`、`specs/0009`：事件/AC-AIP-02 supersession 映射（Release 合并）；
+3. `mall-ai runtime/service`：真流式、并行解锁（C4）、mock 替换、provider CDC、guard；
+4. `gin specs/0021`、`specs/0022`：BFF 转发/降级/admin UI 条款升版（gin 侧映射）；
+5. `gin internal/services/gateway|admin + platform/bff + frontend(storefront/admin-web)`：consumer 切片，锁 `contracts/ai v1.1.0` 后合 main；
+6. `mall-governance`：阶段裁决与出口记录（无实现）。
+合入顺序：**1 → (3 ∥ 5) → 2/4 随各仓 Release → root 联合验证 → 独立 human 合门/Release**。

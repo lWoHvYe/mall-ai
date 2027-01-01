@@ -118,6 +118,19 @@ func NewAgent(ctx context.Context, cfg AgentConfig) (contract.Agent, error) {
 // newAgentWithModel is the internal seam used by conformance tests to inject a
 // scripted model while still exercising the real ADK agent wiring.
 func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel, handlers ...adk.ChatModelAgentMiddleware) (contract.Agent, error) {
+	agent, err := buildChatModelAgent(ctx, cfg, cm, handlers...)
+	if err != nil {
+		return nil, err
+	}
+	return newADKStreamRunner(agent), nil
+}
+
+// buildChatModelAgent is the SINGLE agent-assembly point shared by the chat
+// surface (newAgentWithModel) and the SPEC-0045 review flow (ReviewFlow):
+// guardrail chain mounting, tool conversion and iteration defaults exist
+// exactly once (CODE-REVIEW BL-01/BL-02 lesson: one assembly path, no
+// second constructor that could silently drop settings).
+func buildChatModelAgent(ctx context.Context, cfg AgentConfig, cm model.ToolCallingChatModel, handlers ...adk.ChatModelAgentMiddleware) (*adk.ChatModelAgent, error) {
 	if cfg.Guardrails.Enabled {
 		// SPEC-0044: guardrail chain mounts at the SAME seam the product
 		// builder uses (single assembly point; conformance harnesses opt in
@@ -157,7 +170,7 @@ func newAgentWithModel(ctx context.Context, cfg AgentConfig, cm model.ToolCallin
 	if err != nil {
 		return nil, fmt.Errorf("build adk agent: %w", err)
 	}
-	return newADKStreamRunner(agent), nil
+	return agent, nil
 }
 
 type einoToolProvider interface {

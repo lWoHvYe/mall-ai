@@ -6,7 +6,7 @@
 
 - **Decision**: 用 `tool.Interrupt(ctx, info)` / `tool.StatefulInterrupt(ctx, info, state)` + `tool.GetInterruptState[T](ctx)(wasInterrupted, hasState, state)` 实现审核工具的"首跑挂起 / resume 重放终结"双面；驱动面用 `adk.NewRunner(RunnerConfig{Agent, CheckPointStore})` 的 `Run(WithCheckPointID)` 与 `Resume(ctx, id)`。
 - **Evidence（MJ-04/MN-08 分层如实）**：
-  - 框架事实（module cache 源码）：`components/tool/interrupt.go` — `Interrupt`(L44)、`StatefulInterrupt`(L71)、`CompositeInterrupt`(L100)、`GetInterruptState[T]`(L150)；`adk/interrupt.go` — `ResumeInfo`(L33)；序列化走 compose 默认 `serialization.InternalSerializer`（sonic JSON+类型注册表，非 gob）。
+  - 框架事实（module cache 源码）：`components/tool/interrupt.go` — `Interrupt`(L44)、`StatefulInterrupt`(L71)、`CompositeInterrupt`(L100)、`GetInterruptState[T]`(L150)；`adk/interrupt.go` — `ResumeInfo`(L33)；消息态序列化走 compose 默认 `serialization.InternalSerializer`（sonic JSON）。**实现期实证补记（T003）**：checkpoint 落盘时 interrupt payload 走 **gob interface 编码**——未注册的 `map[string]string` 直接失败落盘（"gob: type not registered for interface"），故 info 定死为 **JSON 原语字符串**（gob 原生可编码，零注册面），比 MJ-04 的"原语 map"更严。
   - 本仓实证（0044）：`TestCheckpointResumeToolSurface` 证明中断落盘→Resume→工具**被重放执行**、模型恢复、逐调用工具面框架重绑——但该用例工具用**调用计数**分支，未使用 `GetInterruptState`。
   - 因此 D-2 的 `GetInterruptState(wasInterrupted)` 重放识别在**本仓的首个实证位=T003 `TestReviewFlowResumeReplayDeterministic`**（红先行），此前不得称"已实证"。
   - **info 形态纪律（MJ-04）**：interrupt `info` 使用**原语容器**（`map[string]string`），不自定义结构体类型，规避类型注册表（GenericRegister）注册/双注册面（0044 metrics 双注册同类事故教训）。

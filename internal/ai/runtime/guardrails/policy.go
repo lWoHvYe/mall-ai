@@ -42,6 +42,9 @@ var (
 		SurfaceAdmin: {
 			"sales_summary": true, "refund_summary": true, "low_stock": true,
 			"draft_campaign": true, "preview_campaign": true, "search_knowledge": true,
+			// SPEC-0045: interrupt producer of the review run; suspension
+			// semantics only, no business side effects (AI-2).
+			"request_admin_review": true,
 		},
 	}
 	identityKeyRX = regexp.MustCompile(`(?i)^(user_?id|buyer_?id|owner_?id)$`)

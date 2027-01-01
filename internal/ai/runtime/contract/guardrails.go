@@ -46,3 +46,26 @@ func Subject(ctx context.Context) int64 {
 	}
 	return 0
 }
+
+type reviewBindingKey struct{}
+
+// ReviewBinding carries the checkpoint identity through the neutral boundary
+// so the review-interrupt tool can emit reference-only interrupt info (no
+// draft body; SPEC-0045 FR-002/US1, contracts/cb-interrupt.md 载体裁决).
+type ReviewBinding struct {
+	CheckpointID string
+	DraftHash    string
+}
+
+// WithReviewBinding attaches the binding to ctx for the review run.
+func WithReviewBinding(ctx context.Context, b ReviewBinding) context.Context {
+	return context.WithValue(ctx, reviewBindingKey{}, b)
+}
+
+// ReviewBindingFrom returns the attached binding (zero when absent).
+func ReviewBindingFrom(ctx context.Context) ReviewBinding {
+	if v, ok := ctx.Value(reviewBindingKey{}).(ReviewBinding); ok {
+		return v
+	}
+	return ReviewBinding{}
+}

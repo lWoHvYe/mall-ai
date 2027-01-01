@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — Q1–Q6 以裁决表行呈现待逐项 ask-question（本包无正文内 marker，开放面集中在 Q 表，进入 clarify 后必须清零方可 plan）
+- [x] No [NEEDS CLARIFICATION] markers remain — clarify 会话完成（2027-01-01，5 问额度）：Q1–Q4/Q6 逐项 ask-question 裁决（全 a 家族），Q5 按 FR-008 默认口径定稿；裁决全部折叠回 spec v0.2.0，Q 表无"待定"残留
 - [x] Requirements are testable and unambiguous — FR-001..011 可判定（Q 项为决策位非含糊措辞）
 - [x] Success criteria are measurable — SC-001..005（样本集率值/等价门/矩阵行/回写逐项）
 - [x] Success criteria are technology-agnostic — 判定面=行为与证据，挂点选择归 plan 层（且已受 B4 指令约束）

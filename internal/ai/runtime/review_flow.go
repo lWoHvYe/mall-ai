@@ -38,9 +38,14 @@ const (
 // ErrOversizeCheckpoint fail-closes Start/Resume on cap violation (V5).
 var ErrOversizeCheckpoint = errors.New("hitl checkpoint exceeds size cap")
 
-const reviewInstruction = "你是活动草案审核助手。依据平台政策审核给定草案数据；" +
-	"需要人工批准时调用 request_admin_review 工具并给出理由码；不要执行任何其他操作。" +
-	"审核运行不产生对外文本。"
+// Product semantics (SPEC-0045 R1, real-stack correction): entering Start IS
+// the human-review request — the model's discretion is over the REASON and
+// any read-tool investigation, never over WHETHER to suspend. A run that
+// finishes without suspending stays fail-closed (US1#2) as defense-in-depth.
+const reviewInstruction = "你是活动草案审核助手。对给定草案做政策审核，" +
+	"随后必须调用 request_admin_review 工具挂起本审核（这是本运行的唯一终局动作）。" +
+	"理由码从 policy/pricing/identity/other 中选择最主要的一项。" +
+	"可以先调用只读工具核对数据；不要输出批准或拒绝结论，不要执行任何其他操作。"
 
 type ReviewConfig struct {
 	Provider      contract.ProviderConfig

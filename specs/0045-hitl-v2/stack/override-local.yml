@@ -1,0 +1,50 @@
+# SPEC-0045 阶段5前置闸②：本机真栈端口避让 override（仅重映射"发布端口"，
+# compose 内部服务 DNS/端口不变，业务配置零改动）。
+# 冲突来源：既有他项目容器 mysql-unicorn(3306)/redis-unicorn(6379)/
+# seckill-bug-nats(4222)/prometheus(9090)。不触碰他仓容器（纪律）。
+# 用法见同目录 RUNBOOK.md。
+services:
+  mysql:
+    ports: !override
+      - "13306:3306"
+  redis:
+    ports: !override
+      - "16379:6379"
+  nats:
+    ports: !override
+      - "14222:4222"
+      - "18222:8222"
+  prometheus:
+    ports: !override
+      - "19090:9090"
+
+  # HTTP 接入正路（2027-01-02 实测登记）：services.yml 发布的 8080/8081 实为
+  # gRPC 语义位，BFF HTTP 在容器内 9100（gateway/admin 皆然；容器内 wget 实证）。
+  # 本机 macOS 无法直连 bridge 段，历史 18080/18081 属 VM 隧道口径——本机以
+  # 下列映射直接对齐该口径，不引入任何临时容器。
+  gateway:
+    ports: !override
+      - "8080:8080"
+      - "18080:9100"
+    environment:
+      # 18083 浏览器直连 18080 需白名单（18082 走同源 nginx 代理不需要）
+      CORS_ALLOWED_ORIGINS: "http://localhost:18083,http://localhost:18082,http://localhost:3000,http://localhost:5173"
+  admin:
+    ports: !override
+      - "8081:8081"
+      - "18081:9100"
+    environment:
+      CORS_ALLOWED_ORIGINS: "http://localhost:18083,http://localhost:18082,http://localhost:3000,http://localhost:5173"
+
+  # 评测窗口内限流放开（默认 20/10m 会把 30 turn 的 eval 尾段打成 429 假象；
+  # 仅本机评测栈口径，非产品默认变更）
+  ai:
+    ports: !override
+      - "9011:9011"
+      - "9111:9111"
+    environment:
+      AI_RATE_LIMIT: "500"
+      AI_RATE_WINDOW: 10m
+      # 尾段 429 实为 AI_DAILY_TOKEN_BUDGET=200000 撞线（评测 30+ turn 真实用量）；
+      # 评测窗口提高预算，非产品默认变更
+      AI_DAILY_TOKEN_BUDGET: "5000000"

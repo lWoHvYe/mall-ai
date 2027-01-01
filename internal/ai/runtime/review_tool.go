@@ -38,7 +38,7 @@ var reviewReasons = map[string]bool{"policy": true, "pricing": true, "identity":
 // draft body, no custom registered struct type.
 func NewReviewInterruptTool() (contract.Tool, error) {
 	it, err := toolutils.InferTool(ReviewToolName,
-		"Request suspension of this draft for human review. Call when the draft requires admin approval before taking effect; provide the reason code only.",
+		"Suspend this draft for human review. The review run MUST end with this call; provide the primary reason code only.",
 		func(ctx context.Context, in struct {
 			Reason     string `json:"reason" jsonschema:"description=policy or pricing or identity or other"`
 			SummaryRef string `json:"summary_ref,omitempty" jsonschema:"description=optional short reference to the draft under review"`

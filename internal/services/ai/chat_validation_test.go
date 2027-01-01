@@ -24,16 +24,23 @@ func TestChatRejectsTooLongMessage(t *testing.T) {
 }
 
 func TestSessionKeyIsScopedAndStable(t *testing.T) {
-	a := sessionKey(7, "s1")
-	b := sessionKey(7, "s1")
-	c := sessionKey(8, "s1")
+	derive := func(uid int64, sid string) string {
+		sc, err := deriveSessionScope(uid, false, nil, "", sid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sc.windowKey()
+	}
+	a := derive(7, "s1")
+	b := derive(7, "s1")
+	c := derive(8, "s1")
 	if a != b {
-		t.Fatal("session key not stable")
+		t.Fatalf("scope key unstable: %q vs %q", a, b)
 	}
 	if a == c {
-		t.Fatal("session key not user-scoped")
+		t.Fatal("scope key not user-scoped")
 	}
-	if !strings.HasPrefix(a, "ai:sess:7:") {
-		t.Fatalf("key = %s", a)
+	if !strings.HasPrefix(a, "ai:sess:v2:{7}:") {
+		t.Fatalf("window key outside v2 namespace: %q", a)
 	}
 }

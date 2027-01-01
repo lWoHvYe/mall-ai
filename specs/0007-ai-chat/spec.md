@@ -2,8 +2,8 @@
 id: SPEC-0007
 title: ai-chat
 status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.2.2
-updated_at: 2027-01-01
+version: 1.4.0
+updated_at: 2027-01-01   # 头版本随 v1.3.0/v1.4.0 合并修正（此前滞留 1.2.2，正文 delta 行为准）
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
@@ -24,6 +24,8 @@ adr: [0001, 0020, 0050]
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 AI Turn / turn-scoped Action v1 合入本 canonical 的 §3、§4.1–§4.2、§5–§8。旧 `AC-AIC-10` 已由 `AI-TA-11` 替代（映射见 supersession history）；新增 `AI-TA-01..12`。
 
 > **2027-01-01 governance delta（ADR-0002 / SPEC-0040 阶段 1）**：按已批准的 §7a 完整包，SPEC-0039 停止后的 pending supersession 行已从 §4.1 移除，AC-AIC-18/20 恢复为完整 current；session-reuse residual 重登记于 §9（owner lead / expiry 阶段 3 Release）。不改变既有 AC 行为文本。
+
+> **2027-01-01 v1.4.0 delta merge（Release `AI-SESSION-V2-01-R1`，SPEC-0043）**：新增 §4.4 `AI-SS-01..06`（服务端会话 scope 键族：连续性/隔离/fail-closed/驻留上限/切换悬崖）；§6 补历史键与 feedback scope 记录；§8 补切换/回滚对称条款；§9 #2/#3/#6 关闭；`AC-AIC-14` 经 §4.1 映射由 `AI-SS-01/02` 承接，`AC-AIC-13` 保持并声明 sid 归一化口径（byte→rune，声明语义）；C-A `contracts/ai v1.2.0`（`AIFeedbackRequest` optional `admin`/`context`，SPEC-0041 Q6=B 授权）。
 
 > **2027-01-01 v1.3.0 delta merge（Release `AI-STREAM-V2-01-R1`，SPEC-0041）**：§3.2/§6 事件文本升级到 v2 词汇（`AI-ST-01..03`，§4.3），`AC-AIC-06` 进 §4.1 历史映射；v1 `tool`→`tool_call`/`tool_result` 为经授权的一次性改名（此后 ADR-0004 增量纪律生效）。gap #1 关闭，#2/#3 expiry 收敛阶段 3。
 
@@ -103,6 +105,8 @@ adr: [0001, 0020, 0050]
 |---|---|---|
 | AC-AIC-10 | AI-TA-11 | AI-TURN-ACTION-01-R1 |
 | AC-AIC-06 | AI-ST-01..03（v2 事件词汇产生/真流式/终态与 action 判定面） | AI-STREAM-V2-01-R1 |
+| AC-AIC-14 | AI-SS-01/02（历史装载键 (user, session_id) → 服务端派生 scope；用户隔离并入 scope 定义） | AI-SESSION-V2-01-R1 |
+| AC-AIC-13 | AC-AIC-13'（保持："新对话"语义与 default/64 截断；归一化口径声明为 rune，进入 `SessionScope.ClientSessionID` 定义） | AI-SESSION-V2-01-R1 |
 
 `AC-AIC-10` 的“sink 或 PopRecent、drafts=nil 转发 tool JSON”已被 `AI-TA-11` 的“只发当前 turn sink 产出、无 sink 不发、PopRecent 退役”替代；旧原文保留在上一表。
 
@@ -134,6 +138,19 @@ adr: [0001, 0020, 0050]
 | AI-ST-03 | 并行 action 判定面：每 turn 至多 1 个 `draft` 事件；并行交错下以 sink 计数判定，超限整 turn 失败（对齐 AI-TA-05..07 且断言不放宽）；TTFB/端到端数值验收仅在 SPEC-0041 冻结校准口径判定，全链层断言时序与非聚合 |
 
 `AC-AIC-06` 的"delta/tool/error/done；空答案 error"由 `AI-ST-01..03` 整体替代（`tool`→`tool_call`/`tool_result` 为经授权的一次性改名；此后事件面变更遵循 ADR-0004 增量纪律）。
+
+### 4.4 会话 scope AC（合入自 SPEC-0043，Release `AI-SESSION-V2-01-R1`）
+
+| AC | 验收标准 |
+|---|---|
+| AI-SS-01 | 同 scope `(user_id, surface, context_kind?, context_ref?, runtime_ns) + client session_id` 会话历史连续装载（单窗 ≤20 条/30min TTL 语义不变；写续 TTL，读仅 LRU touch 不续窗） |
+| AI-SS-02 | 跨 scope 互不可见：surface（服务端由 admin 标志派生）、context kind/ref、runtime_ns、client session_id 任一不同即异窗；同 (uid,sid) 跨面/跨上下文装载零泄漏（内容级断言） |
+| AI-SS-03 | scope 输入非法 fail-closed：未知 context kind 维持既有 `InvalidArgument`（"invalid chat context"），0 键写入；归一化（控制字符剥离、ref 128-rune/sid 64-rune 截断）后同串=同窗为声明语义；身份仍只来自 user_id（hint 非授权） |
+| AI-SS-04 | client `session_id` 保留为 scope 输入之一（BFF 铸造不变，AC-AIC-18 "开新对话"语义保持）；preference 使用记录与 feedback 随 scope 归因（`ai:prefs:applied:<uid>:<ScopeID>`；feedback 值 +`feedback_scope{surface,scope_id|candidates+ambiguous|unresolved,conflict,source}`，`session_id` 字段不动） |
+| AI-SS-05 | turn/lease、draft/action、checkpoint、usage/rate 键语义与格式零改动（粗粒度 `(user, client session)` lease 为有意超集）；feedback 判定序=请求显式字段→by-sid 一等索引（存活校验）→unresolved，冲突记 `scope_conflict` 不静默 |
+| AI-SS-06 | 每用户并存窗口 ≤16（LRU 单 Lua 原子：窗口键/idx/smap/by-sid 同灭，ms 评分）；切换悬崖：历史键一次性作废不迁移不双读，旧代码回滚对称作废，披露入 Release record |
+
+配套机制权威：键族/归一化/判定序细节 = SPEC-0043 包 `contracts/state-keys.md` + `data-model.md`（§4.1 映射不复制正文）。
 
 ### 4.3 客户记录上下文 AC（合入自 SPEC-0035）
 
@@ -193,6 +210,7 @@ adr: [0001, 0020, 0050]
 - session key hash；client session_id 变化即新会话。
 - 升级后旧 unbound `draft_cart`/HITL checkpoint 一律 fail-closed，必须重新生成；已确认旧记录的既有 done 幂等读取可返回原确认，不产生新写入。`PopRecent` 重放不再存在。
 - 回滚：关闭 AI/停止 chat；不写业务状态；turn/action/hitl key 自然过期；不得恢复旧无 turn Start/PopRecent 旧路径，不写 DB。
+- 会话 scope 切换（`AI-SESSION-V2-01-R1`）：历史键切至 `ai:sess:v2:*` 命名空间，旧 `ai:sess:<uid>:*` 不迁移/不双读/不删除（TTL 蒸发）；老用户续聊=空历史继续（无错误）；切换时刻在途未完成 turn 正常收尾、其 done 追加落新窗首条（该 turn 早先历史随作废蒸发，机制上不可区分旧新 turn）；回滚=新键对旧代码不可见，对称作废；`AI_RUNTIME_NS` 变更视同再切换。`AIFeedbackRequest` field 5/6 为 optional additive，旧调用方走服务端 by-sid 索引归因（unresolved/ambiguous 诚实标记）。
 - `AIChatContext`/BFF context additive；旧客户端不设置 field 5 保持原行为。回滚可移除 context 输入/服务端快照注入/storefront 入口/前端 episode，不改既有 chat/session；无数据迁移或业务状态清理。
 
 ## 9. Known gaps
@@ -203,6 +221,8 @@ adr: [0001, 0020, 0050]
 | 3 | usage 日切/全局并发口径未定义 | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
 | 5 | 真实模型 live context eval、真实模型手工 UAT、第二客户 live 越权未运行（UAT `AI_PROVIDER=mock`；human 2026-12-30 按当前证据 Release，live 保留为 known limitation）；F3 live eval 断言由 human 接受为 follow-up | lead / follow-up（§12-4 A：live 为 known limitation） |
 | 6 | session-reuse residual：服务端尚未按 context 强制重键 session（SPEC-0039 已停止/由 ADR-0002 supersede；D3 阶段 3 将承接 scope 模型） | lead / 阶段 3 Release（AI-SESSION-SCOPE-V2-01） |
+
+> **2027-01-01 v1.4.0 closure（阶段 3，Release `AI-SESSION-V2-01-R1`）**：#2 关闭——偏好加载失败=fail-open 契约（继续无偏好 + warn + `mall_ai_preference_load_failures_total`；WRONGTYPE 注入测试）；#3 关闭——usage=UTC 自然日切 + 软限额 + turn-start 日归属（`TestUsageDayAttribution`）；#6 关闭——服务端 scope 强制重键（`AI-SS-01..06` 全链，真 Redis seam 169 PASS ×2/race）。live/UAT known limitation 与 §12-4 A 延续不变。
 
 > **2027-01-01 v1.3.0 closure（阶段 2）**：原 gap #1（timeout/长度/session TTL/20 边界覆盖）已在 Release `AI-STREAM-V2-01-R1` 关闭（SPEC-0041 T020 边界覆盖负例 + T017 并发计时口径测试；本地/fake 环境，非 live）。#2/#3 expiry 由"阶段 2/3"收敛为阶段 3。
 

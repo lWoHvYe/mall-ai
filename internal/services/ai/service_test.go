@@ -38,11 +38,11 @@ type fakeSessions struct {
 	loads    int
 }
 
-func (f *fakeSessions) Load(context.Context, int64, string) ([]*contract.Message, error) {
+func (f *fakeSessions) Load(context.Context, SessionScope) ([]*contract.Message, error) {
 	f.loads++
 	return nil, nil
 }
-func (f *fakeSessions) Append(_ context.Context, _ int64, _ string, msgs ...*contract.Message) error {
+func (f *fakeSessions) Append(_ context.Context, _ SessionScope, msgs ...*contract.Message) error {
 	f.appended = append(f.appended, msgs...)
 	return nil
 }
@@ -143,12 +143,13 @@ type fakeUsage struct {
 }
 
 func (f *fakeUsage) Load(context.Context, int64) (int64, error) { return f.used, nil }
-func (f *fakeUsage) Add(_ context.Context, _, prompt, completion, _ int64) error {
+func (f *fakeUsage) Add(_ context.Context, _ string, _, prompt, completion, _ int64) error {
 	f.added += prompt + completion
 	return nil
 }
-func (f *fakeUsage) LoadGlobal(context.Context) (int64, error)            { return f.global, nil }
-func (f *fakeUsage) AddGlobal(context.Context, int64, int64, int64) error { return nil }
+func (f *fakeUsage) LoadGlobal(context.Context) (int64, error)                    { return f.global, nil }
+func (f *fakeUsage) AddGlobal(context.Context, string, int64, int64, int64) error { return nil }
+func (f *fakeUsage) CurrentDay() string                                           { return "" }
 
 func TestChatRejectsExhaustedTokenBudget(t *testing.T) {
 	svc := newTestService(t, fakeAgent{chunks: []*contract.Message{{Role: contract.RoleAssistant, Content: "hi"}}}, &fakeSessions{}, fakeLimiter{allowed: true})

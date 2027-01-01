@@ -2,9 +2,6 @@ package ai
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"fmt"
 	"strings"
 	"time"
 
@@ -12,16 +9,84 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-// sessionStore keeps a bounded conversation window per user and session.
+// sessionStore keeps a bounded conversation window per SERVER SCOPE
+// (SPEC-0043; the legacy (user, sessionID) form is retired — P-1/P-2: no
+// wrapper, no dual read). Append additionally maintains the three same-slot
+// index structures atomically (research R-3):
+//
+//	idx  zset   windowKey -> last-used unix seconds (LRU order, cap 16)
+//	smap hash   windowKey -> "sidSHA\x1FsidecarTuple" (co-fate locator)
+//	by-sid set  sidSHA    -> sidecarTuple members (feedback reverse index)
 type sessionStore interface {
-	Load(ctx context.Context, userID int64, sessionID string) ([]*contract.Message, error)
-	Append(ctx context.Context, userID int64, sessionID string, msgs ...*contract.Message) error
+	Load(ctx context.Context, scope SessionScope) ([]*contract.Message, error)
+	Append(ctx context.Context, scope SessionScope, msgs ...*contract.Message) error
 }
 
 const (
-	sessionTTL     = 30 * time.Minute
-	sessionMaxMsgs = 20
+	sessionTTL   = 30 * time.Minute
+	scopeIdxTTL  = 31 * time.Minute
+	scopeMaxMsgs = 20
+
+	// entrySep separates role from content inside a window entry (same
+	// physical encoding the legacy store used; the KEY namespace changed).
+	entrySep = "\x00"
+	// sidSHAChars is the fixed hex length of SidSHA12() (data-model §1 pin);
+	// the eviction Lua slices smap values by this constant — no delimiter.
+	sidSHAChars = 12
 )
+
+// scopeAppendScript: RPUSH values + LTRIM cap + window TTL; ZADD touch; HSET
+// smap; SADD by-sid; idx/smap/by-sid TTLs; then evict least-recently-used
+// windows beyond scopeResidencyMax, removing their window key, smap entry and
+// by-sid member in the SAME script (atomic co-fate, MJ-3).
+//
+// KEYS: window, idx, smap, bysid  (all share the {uid} hash tag)
+// ARGV: 1 now(unix sec) | 2 n | 3..2+n values | 3+n windowTTL(ms) |
+//
+//	4+n idxTTL(ms) | 5+n cap(20) | 6+n residency(16) | 7+n sidsha+tuple |
+//	8+n bysidPrefix | 9+n tuple
+var scopeAppendScript = redis.NewScript(`
+local now = tonumber(ARGV[1])
+local n = tonumber(ARGV[2])
+local base = 2 + n
+for i = 3, base do
+  redis.call('RPUSH', KEYS[1], ARGV[i])
+end
+redis.call('LTRIM', KEYS[1], -tonumber(ARGV[base + 3]), -1)
+redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[base + 1]))
+redis.call('ZADD', KEYS[2], now, KEYS[1])
+redis.call('HSET', KEYS[3], KEYS[1], ARGV[base + 5])
+redis.call('SADD', KEYS[4], ARGV[base + 7])
+redis.call('PEXPIRE', KEYS[2], tonumber(ARGV[base + 2]))
+redis.call('PEXPIRE', KEYS[3], tonumber(ARGV[base + 2]))
+redis.call('PEXPIRE', KEYS[4], tonumber(ARGV[base + 2]))
+local keep = tonumber(ARGV[base + 4])
+-- self-healing residency purge (CODE-REVIEW MJ-2): drop ghost index members
+-- (windows vanished via TTL/explicit DEL) FIRST so the count bounds only live
+-- windows; a historical ghost can no longer push a live window out early.
+local ghosts = redis.call('ZRANGE', KEYS[2], 0, -1)
+for _, w in ipairs(ghosts) do
+  if redis.call('EXISTS', w) == 0 then
+    redis.call('ZREM', KEYS[2], w)
+  end
+end
+local over = redis.call('ZCARD', KEYS[2]) - keep
+if over > 0 then
+  local victims = redis.call('ZRANGE', KEYS[2], 0, over - 1)
+  for _, w in ipairs(victims) do
+    local meta = redis.call('HGET', KEYS[3], w)
+    if meta then
+      local sidsha = string.sub(meta, 1, 12)
+      local tuple = string.sub(meta, 13)
+      redis.call('SREM', ARGV[base + 6] .. sidsha, tuple)
+      redis.call('HDEL', KEYS[3], w)
+    end
+    redis.call('DEL', w)
+    redis.call('ZREM', KEYS[2], w)
+  end
+end
+return 1
+`)
 
 type redisSessionStore struct {
 	client redis.UniversalClient
@@ -34,24 +99,22 @@ func newSessionStore(client redis.UniversalClient) sessionStore {
 	return &redisSessionStore{client: client}
 }
 
-// sessionKey hashes the client-supplied id so a hostile value cannot grow keys
-// or collide with other Redis users.
-func sessionKey(userID int64, sessionID string) string {
-	sum := sha256.Sum256([]byte(strings.TrimSpace(sessionID)))
-	return fmt.Sprintf("ai:sess:%d:%s", userID, hex.EncodeToString(sum[:12]))
-}
-
-func (s *redisSessionStore) Load(ctx context.Context, userID int64, sessionID string) ([]*contract.Message, error) {
-	if userID <= 0 {
-		return nil, fmt.Errorf("user id is required")
-	}
-	raw, err := s.client.LRange(ctx, sessionKey(userID, sessionID), 0, sessionMaxMsgs-1).Result()
+func (s *redisSessionStore) Load(ctx context.Context, scope SessionScope) ([]*contract.Message, error) {
+	raw, err := s.client.LRange(ctx, scope.windowKey(), 0, int64(scopeMaxMsgs-1)).Result()
 	if err != nil {
 		return nil, err
 	}
+	// LRU touch on read (R-3) ONLY for existing windows (CODE-REVIEW MJ-2):
+	// ghost members (Load on absent window) would poison residency counting
+	// and refresh stale ranks. EXISTS+ZADD is non-atomic by design — a window
+	// evicted between the two calls merely loses its touch (recency drift),
+	// never a wrong eviction. Failures never affect the answer path (AI-1).
+	if ok, err := s.client.Exists(ctx, scope.windowKey()).Result(); err == nil && ok == 1 {
+		_ = s.client.ZAdd(ctx, scope.idxKey(), redis.Z{Score: float64(time.Now().UnixMilli()), Member: scope.windowKey()}).Err()
+	}
 	msgs := make([]*contract.Message, 0, len(raw))
 	for _, item := range raw {
-		role, content, ok := strings.Cut(item, "\x00")
+		role, content, ok := cutScopeEntry(item)
 		if !ok {
 			continue
 		}
@@ -60,36 +123,52 @@ func (s *redisSessionStore) Load(ctx context.Context, userID int64, sessionID st
 	return msgs, nil
 }
 
-func (s *redisSessionStore) Append(ctx context.Context, userID int64, sessionID string, msgs ...*contract.Message) error {
-	if len(msgs) == 0 {
-		return nil
-	}
-	key := sessionKey(userID, sessionID)
-	values := make([]interface{}, 0, len(msgs))
+func (s *redisSessionStore) Append(ctx context.Context, scope SessionScope, msgs ...*contract.Message) error {
+	values := make([]string, 0, len(msgs))
 	for _, m := range msgs {
 		if m == nil {
 			continue
 		}
-		values = append(values, string(m.Role)+"\x00"+m.Content)
+		values = append(values, string(m.Role)+entrySep+m.Content)
 	}
 	if len(values) == 0 {
 		return nil
 	}
-	pipe := s.client.TxPipeline()
-	pipe.RPush(ctx, key, values...)
-	pipe.LTrim(ctx, key, -sessionMaxMsgs, -1)
-	pipe.Expire(ctx, key, sessionTTL)
-	_, err := pipe.Exec(ctx)
+	tuple := scope.SidecarTuple()
+	argv := make([]any, 0, len(values)+9)
+	// LRU scores use MILLISECOND precision: second-level ties inside tight
+	// loops would fall back to member lexicographic order and evict the
+	// wrong window (test-caught). Ties within one ms are recency-equivalent.
+	argv = append(argv, time.Now().UnixMilli(), len(values))
+	for _, v := range values {
+		argv = append(argv, v)
+	}
+	argv = append(argv,
+		sessionTTL.Milliseconds(),
+		scopeIdxTTL.Milliseconds(),
+		scopeMaxMsgs,
+		scopeResidencyMax,
+		scope.SidSHA12()+tuple,
+		scope.sidecarPrefix(),
+		tuple,
+	)
+	keys := []string{scope.windowKey(), scope.idxKey(), scope.smapKey(), scope.bySidKey()}
+	_, err := scopeAppendScript.Run(ctx, s.client, keys, argv...).Result()
 	return err
 }
 
-// memorySessionStore is the nil-Redis fallback for tests. It keeps the same
-// bounded-window semantics without persistence.
+func cutScopeEntry(item string) (role, content string, ok bool) {
+	return strings.Cut(item, entrySep)
+}
+
+// memorySessionStore is the nil-Redis fallback for tests/dev. It keeps the
+// same bounded-window semantics without persistence (no LRU index needed —
+// nothing is shared across processes).
 type memorySessionStore struct{}
 
-func (memorySessionStore) Load(context.Context, int64, string) ([]*contract.Message, error) {
+func (memorySessionStore) Load(context.Context, SessionScope) ([]*contract.Message, error) {
 	return nil, nil
 }
-func (memorySessionStore) Append(context.Context, int64, string, ...*contract.Message) error {
+func (memorySessionStore) Append(context.Context, SessionScope, ...*contract.Message) error {
 	return nil
 }

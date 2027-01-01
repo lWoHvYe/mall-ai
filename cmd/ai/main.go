@@ -218,6 +218,7 @@ func runService(cfg *config.Config, logger *slog.Logger) {
 		PricePromptPer1K:       cfg.AIPricePromptPer1K,
 		PriceCompletionPer1K:   cfg.AIPriceCompletionPer1K,
 		CircuitFailures:        cfg.AICircuitFailures,
+		RuntimeNS:              cfg.AIRuntimeNS,
 		CircuitCooldown:        cfg.AICircuitCooldown,
 	}, ai.ProviderConfig{
 		Provider:   cfg.AIProvider,

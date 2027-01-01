@@ -33,11 +33,11 @@ type faultSessions struct {
 	appends int
 }
 
-func (f *faultSessions) Load(context.Context, int64, string) ([]*contract.Message, error) {
+func (f *faultSessions) Load(context.Context, SessionScope) ([]*contract.Message, error) {
 	f.loads++
 	return nil, f.loadErr
 }
-func (f *faultSessions) Append(_ context.Context, _ int64, _ string, _ ...*contract.Message) error {
+func (f *faultSessions) Append(_ context.Context, _ SessionScope, _ ...*contract.Message) error {
 	f.appends++
 	return nil
 }
@@ -57,12 +57,12 @@ func (f *faultUsage) Load(context.Context, int64) (int64, error) {
 	}
 	return 0, nil
 }
-func (f *faultUsage) Add(context.Context, int64, int64, int64, int64) error {
+func (f *faultUsage) Add(context.Context, string, int64, int64, int64, int64) error {
 	f.adds++
 	return f.addErr
 }
 func (f *faultUsage) LoadGlobal(context.Context) (int64, error) { return 0, nil }
-func (f *faultUsage) AddGlobal(context.Context, int64, int64, int64) error {
+func (f *faultUsage) AddGlobal(context.Context, string, int64, int64, int64) error {
 	f.globalAdds++
 	return nil
 }
@@ -155,3 +155,5 @@ func TestChatUsageWriteFailureDoesNotBreakTurn(t *testing.T) {
 		t.Fatalf("session appended = %d, want 2", len(sessions.appended))
 	}
 }
+
+func (f *faultUsage) CurrentDay() string { return "" }

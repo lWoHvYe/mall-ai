@@ -125,6 +125,8 @@ github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0 h1:iR48+ukD633faob5G67qVpCGljVw
 github.com/lWoHvYe/gin-kratos-gorm/api/v2 v2.0.0/go.mod h1:tVzZEMXxq0gv4Dk00qH3W72F4S5OXX1Hpq4F9yDalEk=
 github.com/lWoHvYe/mall-ai/contracts/ai v1.1.0 h1:53VyKC9oVkhOdAexbSuZhkv8FkGI0xAHlpsrEgS7ia0=
 github.com/lWoHvYe/mall-ai/contracts/ai v1.1.0/go.mod h1:UZsFj+pjpcF21DzNtALfaM0qEHCV2+7eT1ukSwZ3GH0=
+github.com/lWoHvYe/mall-ai/contracts/ai v1.2.0 h1:MkzJ28QYElVx6sZLwbNPKteNSCSo558Xpuj7PaBfdC8=
+github.com/lWoHvYe/mall-ai/contracts/ai v1.2.0/go.mod h1:UZsFj+pjpcF21DzNtALfaM0qEHCV2+7eT1ukSwZ3GH0=
 github.com/mailru/easyjson v0.7.7 h1:UGYAvKxe3sBsEDzO8ZeWOSlIQfWFlxbzLZe7hwFURr0=
 github.com/mailru/easyjson v0.7.7/go.mod h1:xzfreul335JAWq5oZzymOObrkdz5UnU4kGfJJLY9Nlc=
 github.com/mattn/go-colorable v0.1.2 h1:/bC9yWikZXAL9uJdulbSfyVNIR3n3trXl+v8+1sx8mU=

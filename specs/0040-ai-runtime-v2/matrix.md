@@ -22,6 +22,7 @@
 | v2 事件 usage 归因 + done 时序（usage-before-done） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestV2SingleToolRoundtrip`（cost 同源）+ `TestCbScenariosProviderCDC`（usage-before-done 不变量） |
 | 并行 tool_calls 解锁（ExecuteSequentially=false） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestC4ParallelTimingConvention`（红先行顺序 503ms→绿）、`TestC4TurnDeadlineWinsOverToolBudget`、`TestV2TwoActionsConcurrentInterleave`(-race)；对应 SPEC-0041 US3/C4 |
 | 默认 mock 场景引擎（内嵌 mockdata 三形态、确定性） | `schema.Message` | 支持未验证（本地测试通过） | N/A | lead | 阶段出口 + 季度 | `TestMockShape{DirectAnswer,SingleToolRoundtrip,ParallelToolCalls}`/`TestMockDeterminism`/`TestMockCartDraftShape`/`TestGoldenAssistantTurns` 9/9；harness 注入路径与生产默认路径分离（`TestProductionMockEngineBoundaries`） |
+| 会话 scope 键族（服务端派生、16 窗 LRU、by-sid/smap 共命运、旧键零跨读） | N/A（存储层） | 支持未验证（本地/真 Redis 通过） | N/A | lead | 阶段出口 + 季度 | SPEC-0043 T016：真 Redis seam 162 PASS/0 FAIL ×2 + race；`TestScopeLRUBound`/`TestCutoverOldKeyVoid`/`TestScopeRollbackSymmetry`/`TestScopePerfBaseline`（Append/Load p95 ≤1.8ms，SCOPE-EXIT.json） |
 | interrupt 事件（v2 词汇入，产生端=阶段 4） | SSE/`schema.Message` | 支持未用（产生端=阶段 4；阶段 2 词汇-now、语义-then） | N/A | lead | 阶段 4 出口 + 季度 | 阶段 2 不产生 interrupt；负例守卫 `TestV2InterruptNeverEmitted` + `TestCbScenariosProviderCDC/cb-interrupt-reserved-negative`；scenarios 仅 schema 级断言（ADR-0004 决策1） |
 
 ## v0.8 / v0.9 破坏面清单（v0）

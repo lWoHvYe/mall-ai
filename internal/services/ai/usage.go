@@ -11,9 +11,14 @@ import (
 // store disables budget checks.
 type usageStore interface {
 	Load(ctx context.Context, userID int64) (int64, error)
-	Add(ctx context.Context, userID, prompt, completion, costCents int64) error
+	// Add/AddGlobal attribute to the EXPLICIT day (SPEC-0043 Q4=a: usage is
+	// booked to the UTC day the turn started, never re-derived after a
+	// midnight crossing — recordUsage passes the day captured at turn start).
+	Add(ctx context.Context, day string, userID, prompt, completion, costCents int64) error
 	LoadGlobal(ctx context.Context) (int64, error)
-	AddGlobal(ctx context.Context, prompt, completion, costCents int64) error
+	AddGlobal(ctx context.Context, day string, prompt, completion, costCents int64) error
+	// CurrentDay snapshots the attribution day at turn start.
+	CurrentDay() string
 }
 
 type redisUsageStore struct {
@@ -51,13 +56,21 @@ func (s *redisUsageStore) load(ctx context.Context, key string) (int64, error) {
 	return n, err
 }
 
-func (s *redisUsageStore) Add(ctx context.Context, userID, prompt, completion, costCents int64) error {
-	return s.add(ctx, usageKey(userID, s.day()), prompt, completion, costCents)
+func (s *redisUsageStore) Add(ctx context.Context, day string, userID, prompt, completion, costCents int64) error {
+	if day == "" {
+		day = s.day()
+	}
+	return s.add(ctx, usageKey(userID, day), prompt, completion, costCents)
 }
 
-func (s *redisUsageStore) AddGlobal(ctx context.Context, prompt, completion, costCents int64) error {
-	return s.add(ctx, globalUsageKey(s.day()), prompt, completion, costCents)
+func (s *redisUsageStore) AddGlobal(ctx context.Context, day string, prompt, completion, costCents int64) error {
+	if day == "" {
+		day = s.day()
+	}
+	return s.add(ctx, globalUsageKey(day), prompt, completion, costCents)
 }
+
+func (s *redisUsageStore) CurrentDay() string { return s.day() }
 
 func (s *redisUsageStore) add(ctx context.Context, key string, prompt, completion, costCents int64) error {
 	total := prompt + completion

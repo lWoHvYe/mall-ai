@@ -18,7 +18,7 @@ func TestRedisUsageStore(t *testing.T) {
 	userID := time.Now().UnixNano()
 
 	ctx := context.Background()
-	if err := store.Add(ctx, userID, 100, 20, 0); err != nil {
+	if err := store.Add(ctx, "", userID, 100, 20, 0); err != nil {
 		t.Fatal(err)
 	}
 	used, err := store.Load(ctx, userID)
@@ -29,7 +29,7 @@ func TestRedisUsageStore(t *testing.T) {
 		t.Fatalf("used = %d, want 120", used)
 	}
 	// Same-day increments accumulate; cleanup keeps the shared Redis tidy.
-	if err := store.Add(ctx, userID, 5, 5, 0); err != nil {
+	if err := store.Add(ctx, "", userID, 5, 5, 0); err != nil {
 		t.Fatal(err)
 	}
 	if used, _ = store.Load(ctx, userID); used != 130 {
@@ -38,10 +38,10 @@ func TestRedisUsageStore(t *testing.T) {
 	rs := store.(*redisUsageStore)
 	_ = client.Del(ctx, usageKey(userID, rs.day())).Err()
 
-	if err := store.AddGlobal(ctx, 7, 3, 0); err != nil {
+	if err := store.AddGlobal(ctx, "", 7, 3, 0); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.AddGlobal(ctx, 0, 0, 0); err != nil {
+	if err := store.AddGlobal(ctx, "", 0, 0, 0); err != nil {
 		t.Fatal(err)
 	}
 	if global, err := store.LoadGlobal(ctx); err != nil || global != 10 {

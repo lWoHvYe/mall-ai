@@ -41,6 +41,9 @@ type Config struct {
 	PriceCompletionPer1K   int64
 	CircuitFailures        int
 	CircuitCooldown        time.Duration
+
+	// RuntimeNS scopes the v2 session namespace (SPEC-0043 D3; empty = "d").
+	RuntimeNS string
 }
 
 // Service streams assistant turns. It never touches business state directly:
@@ -154,8 +157,20 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	if sessionID == "" {
 		sessionID = "default"
 	}
-	if len(sessionID) > 64 {
-		sessionID = sessionID[:64]
+	// CODE-REVIEW MN-2: ONE sid normalization for BOTH key domains (turn
+	// lease and scope; rune-based ≤64 per data-model §1 — replaces the v1
+	// byte-truncation twin that could diverge on multibyte ids; declared
+	// semantic, goes to Release known limitations).
+	sessionID = normalizeClientSessionID(sessionID)
+
+	// SPEC-0043: conversation history keys on the SERVER-DERIVED scope.
+	// Derived before any state write (fail-closed: invalid scope inputs
+	// produce InvalidArgument with 0 side effects); the turn domain below
+	// intentionally keeps the coarser (user, client session) lease (D3).
+	scope, err := deriveSessionScope(req.GetUserId(), req.GetAdmin(), req.GetContext(), s.cfg.RuntimeNS, sessionID)
+	if err != nil {
+		result = "invalid"
+		return err
 	}
 
 	ctx, cancel := context.WithTimeout(stream.Context(), s.cfg.Timeout)
@@ -241,7 +256,15 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 
 	var contextPrompt string
 	if !req.GetAdmin() {
-		contextPrompt, err = s.resolveChatContext(ctx, req.GetUserId(), req.GetContext())
+		// SPEC-0043 R-2: context resolution consumes the normalized scope
+		// inputs (single source; control-char refs normalize instead of
+		// erroring, business-record validation unchanged). A request without
+		// context stays nil here (no-context semantics preserved).
+		var normalizedCtx *aiv1.AIChatContext
+		if req.GetContext() != nil {
+			normalizedCtx = &aiv1.AIChatContext{Kind: scope.ContextKind, Ref: scope.ContextRef}
+		}
+		contextPrompt, err = s.resolveChatContext(ctx, req.GetUserId(), normalizedCtx)
 		if err != nil {
 			result = "error"
 			if status.Code(err) == codes.InvalidArgument {
@@ -252,7 +275,8 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		}
 	}
 
-	history, err := s.sessions.Load(ctx, req.GetUserId(), sessionID)
+	history, loadErr := s.sessions.Load(ctx, scope)
+	err = loadErr
 	if err != nil {
 		result = "error"
 		s.log.Warn("ai session load failed", "user_id", req.GetUserId(), "error", err)
@@ -261,13 +285,20 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	turns := append(history, &contract.Message{Role: contract.RoleUser, Content: message})
 	var attribution []byte
 	if !req.GetAdmin() {
-		if prefs, err := s.loadPreferences(ctx, req.GetUserId()); err == nil {
+		prefs, prefsErr := s.loadPreferences(ctx, req.GetUserId())
+		if prefsErr != nil {
+			// Q3=a fail-open contract: an unavailable preference store must not
+			// break the assistant turn (AI-1). We continue WITHOUT
+			// preferences and make the event observable (warn + metric).
+			s.log.Warn("ai preference load failed; continuing without preferences", "user_id", req.GetUserId(), "error", prefsErr)
+			metrics.AIPreferenceLoadFailures.Inc()
+		} else {
 			if prompt := preferencePrompt(prefs); prompt != "" {
 				turns = append([]*contract.Message{{Role: contract.RoleSystem, Content: prompt}}, turns...)
 				if applied, ok := preferenceAttributionOf(prefs); ok {
 					attribution = applied.JSON()
 				}
-				s.recordPreferenceUse(ctx, req.GetUserId(), sessionID, prefs)
+				s.recordPreferenceUse(ctx, scope, prefs)
 			}
 		}
 	}
@@ -284,8 +315,15 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		return status.Error(codes.Unavailable, "assistant is not available")
 	}
 	var promptTokens, completionTokens int64
+	// Q4=a: attribution day is snapshotted when the turn starts (budget check
+	// reads the same day); the deferred accounting books THERE even if the
+	// clock crosses UTC midnight before done.
+	usageDay := ""
+	if s.usage != nil {
+		usageDay = s.usage.CurrentDay()
+	}
 	defer func() {
-		s.recordUsage(ctx, req.GetUserId(), promptTokens, completionTokens)
+		s.recordUsage(ctx, usageDay, req.GetUserId(), promptTokens, completionTokens)
 	}()
 	out, err := runner.Stream(ctx, turns)
 	if err != nil {
@@ -405,7 +443,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	}
 	s.breaker.Success()
 	appendCtx, appendCancel := context.WithTimeout(cleanupBase, 3*time.Second)
-	appendErr := s.sessions.Append(appendCtx, req.GetUserId(), sessionID,
+	appendErr := s.sessions.Append(appendCtx, scope,
 		&contract.Message{Role: contract.RoleUser, Content: message},
 		&contract.Message{Role: contract.RoleAssistant, Content: answer.String()})
 	appendCancel()
@@ -432,7 +470,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 
 // recordUsage persists the token counters and exposes metrics. It runs after a
 // provider stream, whether the answer completed or failed mid-stream.
-func (s *Service) recordUsage(ctx context.Context, userID int64, prompt, completion int64) {
+func (s *Service) recordUsage(ctx context.Context, day string, userID int64, prompt, completion int64) {
 	if prompt <= 0 && completion <= 0 {
 		return
 	}
@@ -446,11 +484,11 @@ func (s *Service) recordUsage(ctx context.Context, userID int64, prompt, complet
 	if s.usage == nil {
 		return
 	}
-	if err := s.usage.Add(ctx, userID, prompt, completion, costCents); err != nil {
+	if err := s.usage.Add(ctx, day, userID, prompt, completion, costCents); err != nil {
 		s.log.Warn("ai usage add failed", "user_id", userID, "error", err)
 	}
 	if s.globalBudget > 0 {
-		if err := s.usage.AddGlobal(ctx, prompt, completion, costCents); err != nil {
+		if err := s.usage.AddGlobal(ctx, day, prompt, completion, costCents); err != nil {
 			s.log.Warn("ai global usage add failed", "error", err)
 		}
 	}

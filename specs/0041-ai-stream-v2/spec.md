@@ -2,7 +2,7 @@
 id: SPEC-0041
 title: AI Runtime v2 阶段 2：真流式与事件协议 v2
 status: draft
-version: 0.1.0
+version: 0.1.1
 updated_at: 2027-01-01
 owner: lead
 approved_by: null
@@ -18,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0041-ai-stream-v2`
 **Created**: 2027-01-01
-**Status**: Draft（待 clarify/plan/checklist/tasks/analyze → human 批准）
+**Status**: Draft（clarify 已完成 2027-01-01；待 plan/checklist/tasks/analyze → human 批准 → PRE-REVIEW）
 **Risk class**: **高**（SSE 对外契约变更 + action 判定面；提案 §6 行 2）。完整原生路径 + **实施前独立 PRE-REVIEW（本次无豁免）** + 实施后独立 CODE-REVIEW。
 **Input**: 提案 rev 0.5 §4-D2/C2/C4、§5-2/§5-4、§6 行 2、§8 行 1/行 3/行 6、§11 风险 2/3；§12-4 A（live known limitation）、§12-5（RAG 属阶段 6）；mall-ai `AI-RUNTIME-V2-01-R1` Release（阶段 1 基座）；governance live 文档 §2.1 L-A/§2.2 契约切片/§3 机制清单；pilot §10.20/§10.21（C-B 增量演进纪律、机制门最小集）。
 
@@ -35,16 +35,24 @@ adr: []
 
 > 承接提案 §8 行 6（纯实现替换回归既有 AC）与行 1/行 3（行为 AC 变更）。`supersedes` 仅列 mall-ai 权威 AC；gin 侧条款按 live 规则 §3 的同步清单执行，不在本仓复制正文。
 
-## 待裁决 Clarify decisions（Q1–Q6，human 逐项裁决后写回本表并回写正文）
+## Clarify decisions（2027-01-01，human ask-question 逐项裁决，不捆绑）
 
-| # | 问题 | 选项与推荐 | 裁决 |
-|---|---|---|---|
-| Q1 | TTFB/端到端分位目标数值如何定 | (a) **推荐**：A2 期先测基线（本地 fake endpoint + 场景 mock；live deepseek 数字不入库，按 §12-4 A），PRE-REVIEW 终稿前把绝对数值写死，验收 = 相对基线改善 + 绝对上限双卡；(b) 现在直接拍绝对值（无基线，风险：目标失真） | pending |
-| Q2 | 每配置端点形态 fixture 的录制来源 | (a) **推荐**：本地 fake OpenAI-compatible 端点录制形态 fixture（确定性、可进 `deploy/eval/fixtures/`，按 §5-2 脱敏规则；deepseek 真形态标注 live known limitation）；(b) 真实 provider 录制（需凭据授权 + 脱敏复核，与 §12-4 A 口径冲突需另批） | pending |
-| Q3 | contracts/ai 版本策略 | (a) **推荐**：minor bump **v1.1.0**，C-A 不动、C-B 为新增段（additive；消费方锁版重测）；(b) major v2（不必要，无破坏 C-A） | pending |
-| Q4 | v2 事件词汇范围（interrupt 是否本期入契约） | (a) **推荐**：按提案 §8 行 1，**9 类事件一次入 v2 词汇**（`delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error` + turn_id）；阶段 2 不产生 interrupt（保留语义归阶段 4 自身 spec），scenarios 对 interrupt 仅做 schema 级断言；避免第二次契约变更波 | (b) interrupt 延到阶段 4 作 additive minor；两者都兼容 §10.21 只增不改，(a) 换契约一次到位 | pending |
-| Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | (a) **推荐**：mock 改**场景文件驱动**（复用阶段 1 scenario 引擎进 runtime），默认剧本为旧 golden 剧本的增强版（覆盖 tool_call 决策路径与并行形态），UAT 执行形态随新剧本切换并在 AC 中声明；(b) 仅换一份新的固定剧本（决策路径覆盖不增） | pending |
-| Q6 | 阶段 2 known gaps 承接判定（§12-6） | **推荐**：SPEC-0007 #1（timeout/长度/TTL/20 边界覆盖）继承（真流式改超时/断流语义相关）；#2（偏好加载失败契约）、#3（usage 日切口径）顺延阶段 3；SPEC-0009/0006/0008 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks | pending |
+| # | 问题 | 裁决 |
+|---|---|---|
+| Q1 | TTFB/端到端分位目标数值如何定 | ✅ **(a) 先测基线再定数**：A2/B 期在本地 fake endpoint + 场景 mock 测基线（live deepseek 数字不入库，§12-4 A）；验收=相对基线改善+绝对上限双卡；**目标数值在 PRE-REVIEW 终稿前写死进下方占位区，不得带开放数字过门** |
+| Q2 | 每配置端点形态 fixture 的录制来源 | ✅ **(a) 本地 fake 端点录制**：fixture 入 `deploy/eval/fixtures/`，按 §5-2 脱敏规则（demo 种子环境、system prompt 版本占位、工具结果掩码/哈希、user 文本不落盘）；deepseek 真实形态在 Release record 记 live known limitation |
+| Q3 | contracts/ai 版本策略 | ✅ **(a) minor v1.1.0**：C-A 不动、C-B 为新增段（纯 additive）；gin 锁版重测后独立合 main |
+| Q4 | v2 事件词汇范围 | ✅ **(a) 9 类一次入词汇**：`delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error` + 全事件 turn_id（提案 §8 行 1）；阶段 2 不产生 interrupt（产生端语义归阶段 4 自身 spec，届时只增不改），scenarios 对 interrupt 仅 schema 级断言 |
+| Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | ✅ **(a) 场景文件驱动 + 增强默认剧本**：scenario 引擎从 test/eval harness 进 runtime provider 选择（生产化边界与阶段 1 harness-only guard 的调整见 plan，Eino 边界纪律不变）；默认剧本=旧 golden 增强版（覆盖 tool_call 决策路径与并行形态）；UAT 执行形态随新剧本切换并在 AC-AIP-02' 声明 |
+| Q6 | 阶段 2 known gaps 承接（§12-6） | ✅ **继承 SPEC-0007 #1**（timeout/长度/TTL/20 边界覆盖，入 tasks）；#2/#3 顺延阶段 3；SPEC-0009/0006/0008/0010/0011 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks |
+
+**Q1 目标数值占位（基线测量后、PRE-REVIEW 终稿前必须填死，否则不得进入实现门）**：
+
+| 指标 | 基线（待测） | 目标（待定死） |
+|---|---|---|
+| TTFB p50（fake endpoint，场景 mock） | _ | 相对改善 ≥30% 且 ≤ _ ms |
+| 端到端 p95 | _ | 相对劣化 ≤5% 且 ≤ _ ms |
+| 断流→error 事件延迟 | _ | ≤ _ ms |
 
 ## User Scenarios & Testing
 
@@ -82,7 +90,7 @@ storefront/admin-web 的 SSE 解析按 v2 重做（提案 §11 风险 2：不可
 - **FR-002**: MUST 实现真流式并满足 Q1 目标；测量口径（分位、环境、数据源）写入 AC/证据任务。
 - **FR-003**: 事件产出、metrics、usage、history、draft 发布 MUST 同源 v2 流；AI-TA-01/07/12 回归。
 - **FR-004**: 并行解锁 MUST 满足 C4 全前置（US3），否则显式保持顺序并记录。
-- **FR-005**: 默认 mock MUST 按 Q5 替换，AC-AIP-02 supersession 显式经 human；UAT 执行形态影响在 AC/Release record 声明。
+- **FR-005**: 默认 mock MUST 为场景文件驱动（Q5 已裁决 (a)），AC-AIP-02 supersession 显式经 human；UAT 执行形态影响在 AC/Release record 声明；scenario 引擎生产化必须保持阶段 1 边界纪律（Eino 类型不出 runtime、contract 包 Eino-free、生产默认路径与 harness 注入路径区分且各有测试）。
 - **FR-006**: 消费侧 MUST 实现未知事件降级（不静默断流），gin BFF + 两前端同步切换（§10.21 设计强制项）。
 - **FR-007**: MUST 落地 §10.20 机制门最小集：pre-main 草稿/预发布 guard、双侧 CDC、Draft SHA 绑定登记；`cross-check` 按 §10.21 延后不预设。
 - **FR-008**: MUST NOT 改变 Redis 键/TTL、写边界、RAG 行为；不新增业务写 RPC；EMC 维持 N/A+既有理由，代价由 FR-001/006/007 机制承接。

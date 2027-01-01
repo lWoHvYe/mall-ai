@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — 有意保留 2 个（D3 行 4/7 原提案即标注 spec 定稿项）+ Clarify 表 Q1–Q5 待逐项裁决
+- [x] No [NEEDS CLARIFICATION] markers remain — clarify Q1–Q5 已由 human 逐项 ask-question 裁决（2027-01-01）并折叠回 spec（0.2.0）
 - [x] Requirements are testable and unambiguous — FR-001..010 均可判定；待裁决项以占位标记而非含糊措辞
 - [x] Success criteria are measurable — SC-001..005（含 ×2/race/键基数/分位口径）
 - [x] Success criteria are technology-agnostic — 判定面为行为与记录，Redis 仅作为既有环境事实出现在证据纪律（FR-010 运维约束，非验收）
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- 两处 [NEEDS CLARIFICATION] 为**纪律要求的开放面显式化**（§10.24：Q 逐项 ask-question 不捆绑；D3 表这两行提案原文即"spec 定夺"），进入 /speckit-clarify 后必须清零方可 plan。
-- Q3–Q5 在 spec 的 Clarify decisions 表中以待裁决行呈现（不计入 marker 上限）。
+- 原两处 [NEEDS CLARIFICATION]（D3 行 4/7）已随 clarify 清零；裁决记录在 spec《Clarify decisions》表。
+- Q3–Q5（gap #2/#3 契约、在途状态处置）同批裁决完毕（全部选项 a 家族：单一真相源/现状键跨切/观测机制化）。
 - 项标不完整者需在 clarify 后更新 spec，再进 plan。

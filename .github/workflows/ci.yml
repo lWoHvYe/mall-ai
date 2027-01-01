@@ -35,3 +35,32 @@ jobs:
       # Offline runtime boundary + YAML conformance + v2/CDC/fixture tests.
       - name: Runtime conformance
         run: make runtime-conformance
+
+  redis-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:8.10.3-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      # Real-Redis regression for SPEC-0043: session scope keys, LRU bound,
+      # sidecar co-expiry, cutover voiding, feedback attribution. Uses plain
+      # Redis (the targeted tests do not need Redis Search/JSON).
+      - name: Redis session-scope tests
+        env:
+          TEST_REDIS_ADDR: 127.0.0.1:6379
+        run: make redis-scope-test

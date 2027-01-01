@@ -450,3 +450,98 @@ func TestQ1BaselineScenarioMock(t *testing.T) {
 	c.Extras["scenariomock_note"] = "no HTTP/latency knobs; lower bound of the in-process pipeline (chunk replay + ADK)"
 	writeQ1Evidence(t, c, "scenario-mock")
 }
+
+// q1Responses returns the SAME scripted provider exchange the frozen Q1 test
+// uses (tool loop + content stream), so the guardrail latency comparison is
+// same-口径 (SPEC-0044 T014 / SC-003).
+func q1Responses() []fakeendpoint.Response {
+	return []fakeendpoint.Response{
+		{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "call-g1", Type: "function", Name: "search_products", ArgsDelta: `{"query":`}},
+			{ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ArgsDelta: `"键盘"}`}},
+			{Finish: "tool_calls"},
+		}},
+		{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", Content: "为你", Delay: 10 * time.Millisecond},
+			{Content: "找到 2 件", Delay: 8 * time.Millisecond},
+			{Content: "键盘：", Delay: 8 * time.Millisecond},
+			{Content: "机械键盘 K87", Delay: 8 * time.Millisecond},
+			{Content: "（¥299.00）", Delay: 8 * time.Millisecond},
+			{Content: "、静音键盘 Q1", Delay: 8 * time.Millisecond},
+			{Content: "（¥199.00）。", Delay: 8 * time.Millisecond},
+			{Content: "需要按价格再筛选吗？", Delay: 8 * time.Millisecond},
+			{Finish: "stop", Usage: &fakeendpoint.Usage{PromptTokens: 12, CompletionTokens: 42, TotalTokens: 54}},
+		}},
+	}
+}
+
+func measureQ1Variant(t *testing.T, agent contract.Agent, wantContent, label string, c *q1Collector) q1Stat {
+	t.Helper()
+	var lastE2E q1Stat
+	for pass := 0; pass < q1Passes; pass++ {
+		var ttfbs, e2es []time.Duration
+		for i := 0; i < q1SamplesPerPass; i++ {
+			res := runQ1Agent(context.Background(), agent)
+			if res.err != nil {
+				t.Fatalf("%s pass %d sample %d: %v", label, pass, i, res.err)
+			}
+			if got := res.content.String(); got != wantContent {
+				t.Fatalf("%s pass %d content = %q, want %q", label, pass, got, wantContent)
+			}
+			ttfbs = append(ttfbs, res.ttfb)
+			e2es = append(e2es, res.endToEnd)
+		}
+		ttfbStat, e2eStat := statOf(ttfbs), statOf(e2es)
+		t.Logf("%s pass %d: TTFB p50=%.1fms p95=%.1fms | E2E p50=%.1fms p95=%.1fms max=%.1fms",
+			label, pass+1, ttfbStat.P50Ms, ttfbStat.P95Ms, e2eStat.P50Ms, e2eStat.P95Ms, e2eStat.MaxMs)
+		c.add(label+"_ttfb_p50_pass"+fmt.Sprint(pass+1), ttfbStat)
+		c.add(label+"_e2e_p95_pass"+fmt.Sprint(pass+1), e2eStat)
+		lastE2E = e2eStat
+	}
+	return lastE2E
+}
+
+// TestQ1GuardrailLatency (SPEC-0044 T014, SC-003, Q6=a): A/B on the IDENTICAL
+// scripted exchange — legacy path (guardrails off) vs guardrail Handlers
+// chain (on). The numeric judgment (guardrail-on E2E p95 within +10% of the
+// FROZEN stage-2 Q1 baseline) is isolated like the stage-2 gate: run
+//
+//	MALL_AI_GUARD_LATENCY=1 go test -count=1 -run TestQ1GuardrailLatency ./internal/ai/runtime/
+//
+// on the unloaded machine; ordinary suite runs only measure and log.
+func TestQ1GuardrailLatency(t *testing.T) {
+	const baselineE2Ep95, baselineTTFBp50 = 76.0, 74.0 // stage-2 Q1 exit record
+	wantContent := "为你找到 2 件键盘：机械键盘 K87（¥299.00）、静音键盘 Q1（¥199.00）。需要按价格再筛选吗？"
+	srvOff := fakeendpoint.New("deepseek-chat", q1Responses()...)
+	defer srvOff.Close()
+	srvOn := fakeendpoint.New("deepseek-chat", q1Responses()...)
+	defer srvOn.Close()
+	prov := func(url string) contract.ProviderConfig {
+		return contract.ProviderConfig{Provider: "deepseek", APIKey: "fake-key", BaseURL: url + "/",
+			Model: "deepseek-chat", MaxTokens: 256, TimeoutSec: 10}
+	}
+	agentOff, err := NewAgent(context.Background(), q1AgentConfig(q1Tool(t), prov(srvOff.URL())))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfgOn := q1AgentConfig(q1Tool(t), prov(srvOn.URL()))
+	cfgOn.Guardrails = contract.GuardrailConfig{Enabled: true, AuditSampleRate: 1}
+	agentOn, err := NewAgent(context.Background(), cfgOn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := newQ1Collector()
+	off := measureQ1Variant(t, agentOff, wantContent, "off", c)
+	on := measureQ1Variant(t, agentOn, wantContent, "on", c)
+	c.Extras["stage2_frozen_baseline_e2e_p95_ms"] = baselineE2Ep95
+	c.Extras["stage2_frozen_baseline_ttfb_p50_ms"] = baselineTTFBp50
+	c.Extras["same_run_ratio_on_over_off_e2e_p95"] = on.P95Ms / off.P95Ms
+	c.Extras["script"] = "identical to frozen Q1 script (q1Responses)"
+	c.Extras["note_tail_window"] = "guardrail-on TTFB rises to ~=E2E for SHORT streams because the 48-rune hold-back window flushes at EOF by design (Q2=a); the SC-003 gate is end-to-end p95, which is unaffected. Long streams emit after 48 held runes."
+	if os.Getenv("MALL_AI_GUARD_LATENCY") != "" {
+		if on.P95Ms > baselineE2Ep95*1.10 {
+			t.Fatalf("GUARD LATENCY GATE: on-path E2E p95 %.1fms exceeds stage-2 baseline %.1fms +10%%", on.P95Ms, baselineE2Ep95)
+		}
+	}
+	writeQ1Evidence(t, c, "guard-latency")
+}

@@ -139,6 +139,11 @@ type Config struct {
 
 	// AIRuntimeNS is the session-scope namespace (SPEC-0043 D3 runtime_ns).
 	AIRuntimeNS string
+
+	// AIGuardrailsEnabled mounts the SPEC-0044 guardrail handler chain.
+	// Security entries default ON; turning them off is a release-config
+	// event that must be disclosed (Release record obligation).
+	AIGuardrailsEnabled bool
 	// DeepSeekAPIKey authenticates the DeepSeek API; required for that provider.
 	DeepSeekAPIKey  string
 	DeepSeekBaseURL string
@@ -210,6 +215,7 @@ func Load(service string) (*Config, error) {
 		MySQLMaxIdleConns:    defaultMySQLMaxIdleConns,
 		AIProvider:           "mock",
 		AIRuntimeNS:          "d",
+		AIGuardrailsEnabled:  true,
 		DeepSeekBaseURL:      "https://api.deepseek.com",
 		AIModel:              "deepseek-chat",
 		AIMaxTokens:          1024,
@@ -702,6 +708,9 @@ func applyEnv(c *Config) error {
 			return fmt.Errorf("AI_ENABLED must be a boolean (got %q)", v)
 		}
 		c.AIEnabled = parsed
+	}
+	if v := os.Getenv("AI_GUARDRAILS_ENABLED"); v != "" {
+		c.AIGuardrailsEnabled = strings.EqualFold(v, "true") || v == "1"
 	}
 	if v := os.Getenv("AI_RUNTIME_NS"); v != "" {
 		c.AIRuntimeNS = strings.TrimSpace(v)

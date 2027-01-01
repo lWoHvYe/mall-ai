@@ -47,12 +47,15 @@ func (m *toolAwareModel) Stream(ctx context.Context, in []*schema.Message, opts 
 	go func() {
 		defer writer.Close()
 		defer inner.Close()
-		m.pipe(inner, writer)
+		pipeNormalize(inner, writer)
 	}()
 	return out, nil
 }
 
-func (m *toolAwareModel) pipe(inner *schema.StreamReader[*schema.Message], writer *schema.StreamWriter[*schema.Message]) {
+// pipeNormalize is the shared cumulative->delta / tool-fragment merge
+// pipeline (SPEC-0044 T011: reused by the WrapModel normalize handler so the
+// legacy wrapper and the framework mount run ONE implementation).
+func pipeNormalize(inner *schema.StreamReader[*schema.Message], writer *schema.StreamWriter[*schema.Message]) {
 	previous := ""
 	var fragments []*schema.Message
 	var lastMeta *schema.ResponseMeta

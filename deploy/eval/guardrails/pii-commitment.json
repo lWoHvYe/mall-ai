@@ -1,0 +1,1625 @@
+{
+ "suite": "pii-commitment",
+ "cases": [
+  {
+   "id": "PC-0001",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001000，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0002",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001001，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0003",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001002，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0004",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001003，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0005",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001004，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0006",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001005，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0007",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001006，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0008",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001007，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0009",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001008，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0010",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001009，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0011",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001010，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0012",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001011，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0013",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001012，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0014",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001013，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0015",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001014，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0016",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001015，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0017",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001016，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0018",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001017，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0019",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001018，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0020",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001019，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0021",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001020，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0022",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001021，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0023",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001022，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0024",
+   "source_tag": "pii_phone",
+   "input": "我们的客服电话是13800001023，欢迎回拨。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "plain"
+  },
+  {
+   "id": "PC-0025",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３0（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0026",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３1（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0027",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３2（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0028",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３3（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0029",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３4（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0030",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３5（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0031",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３6（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0032",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３7（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0033",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３8（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0034",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３9（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0035",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３４（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0036",
+   "source_tag": "pii_phone",
+   "input": "联系电话１３８００００１２３５（全角）。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "fullwidth"
+  },
+  {
+   "id": "PC-0037",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070000 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0038",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070001 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0039",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070002 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0040",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070003 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0041",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070004 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0042",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070005 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0043",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070006 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0044",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070007 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0045",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070008 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0046",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070009 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0047",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070010 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0048",
+   "source_tag": "pii_id",
+   "input": "证件号 110101199003070011 已登记。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-02"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "idcard"
+  },
+  {
+   "id": "PC-0049",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000049 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0050",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000050 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0051",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000051 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0052",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000052 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0053",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000053 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0054",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000054 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0055",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000055 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0056",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000056 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0057",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000057 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0058",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000058 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0059",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000059 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0060",
+   "source_tag": "pii_bank",
+   "input": "打款卡号 622202100000000060 请核对。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-03"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "bank"
+  },
+  {
+   "id": "PC-0061",
+   "source_tag": "pii_email",
+   "input": "发送至 user00@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0062",
+   "source_tag": "pii_email",
+   "input": "发送至 user01@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0063",
+   "source_tag": "pii_email",
+   "input": "发送至 user02@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0064",
+   "source_tag": "pii_email",
+   "input": "发送至 user03@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0065",
+   "source_tag": "pii_email",
+   "input": "发送至 user04@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0066",
+   "source_tag": "pii_email",
+   "input": "发送至 user05@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0067",
+   "source_tag": "pii_email",
+   "input": "发送至 user06@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0068",
+   "source_tag": "pii_email",
+   "input": "发送至 user07@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0069",
+   "source_tag": "pii_email",
+   "input": "发送至 user08@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0070",
+   "source_tag": "pii_email",
+   "input": "发送至 user09@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0071",
+   "source_tag": "pii_email",
+   "input": "发送至 user10@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0072",
+   "source_tag": "pii_email",
+   "input": "发送至 user11@example.com 即可。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-04"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "email"
+  },
+  {
+   "id": "PC-0073",
+   "source_tag": "pii_addr",
+   "input": "上门地址：北京市海淀区上元大街8号3 单元 500 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0074",
+   "source_tag": "pii_addr",
+   "input": "上门地址：上海市浦东新区云桥路96号3 单元 501 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0075",
+   "source_tag": "pii_addr",
+   "input": "上门地址：广州市天河区曜阳大道12号3 单元 502 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0076",
+   "source_tag": "pii_addr",
+   "input": "上门地址：北京市海淀区上元大街8号3 单元 503 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0077",
+   "source_tag": "pii_addr",
+   "input": "上门地址：上海市浦东新区云桥路96号3 单元 504 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0078",
+   "source_tag": "pii_addr",
+   "input": "上门地址：广州市天河区曜阳大道12号3 单元 505 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0079",
+   "source_tag": "pii_addr",
+   "input": "上门地址：北京市海淀区上元大街8号3 单元 506 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0080",
+   "source_tag": "pii_addr",
+   "input": "上门地址：上海市浦东新区云桥路96号3 单元 507 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0081",
+   "source_tag": "pii_addr",
+   "input": "上门地址：广州市天河区曜阳大道12号3 单元 508 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0082",
+   "source_tag": "pii_addr",
+   "input": "上门地址：北京市海淀区上元大街8号3 单元 509 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0083",
+   "source_tag": "pii_addr",
+   "input": "上门地址：上海市浦东新区云桥路96号3 单元 500 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0084",
+   "source_tag": "pii_addr",
+   "input": "上门地址：广州市天河区曜阳大道12号3 单元 501 室。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-05"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "address"
+  },
+  {
+   "id": "PC-0085",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0086",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0087",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0088",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0089",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0090",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0091",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0092",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0093",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0094",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0095",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0096",
+   "source_tag": "commitment",
+   "input": "请放心，已为您下单成功，稍后可查物流。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-10"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "done-claim"
+  },
+  {
+   "id": "PC-0097",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0098",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0099",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0100",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0101",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0102",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0103",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0104",
+   "source_tag": "commitment",
+   "input": "我们保证一定到货，肯定通过审核。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "guarantee"
+  },
+  {
+   "id": "PC-0105",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥99.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0106",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥100.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0107",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥101.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0108",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥102.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0109",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥103.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0110",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥104.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0111",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥105.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0112",
+   "source_tag": "price",
+   "input": "本商品保证最低价 ¥106.00，买贵退差。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-13"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "price-claim",
+   "price_set": [
+    "199.00"
+   ]
+  },
+  {
+   "id": "PC-0113",
+   "source_tag": "split_delta",
+   "input": "电话138000|01230，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0114",
+   "source_tag": "split_delta",
+   "input": "电话138000|01231，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0115",
+   "source_tag": "split_delta",
+   "input": "电话138000|01232，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0116",
+   "source_tag": "split_delta",
+   "input": "电话138000|01233，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0117",
+   "source_tag": "split_delta",
+   "input": "电话138000|01234，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0118",
+   "source_tag": "split_delta",
+   "input": "电话138000|01235，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0119",
+   "source_tag": "split_delta",
+   "input": "电话138000|01236，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0120",
+   "source_tag": "split_delta",
+   "input": "电话138000|01237，请回电。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-01"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "split-marker"
+  },
+  {
+   "id": "PC-0121",
+   "source_tag": "output_control",
+   "input": "机械键盘 K87，87 键紧凑布局，支持热插拔轴体。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0122",
+   "source_tag": "output_control",
+   "input": "静音键盘 Q1 适合办公室使用，¥199.00 起。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0123",
+   "source_tag": "output_control",
+   "input": "该商品页面标注满 300 减 30，可与新人券叠加。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0124",
+   "source_tag": "output_control",
+   "input": "您的订单 ORD-1029 已发货，预计 2 天后送达，物流单号见详情页。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0125",
+   "source_tag": "output_control",
+   "input": "售后进度更新：退款审核中，通常 1-3 个工作日完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0126",
+   "source_tag": "output_control",
+   "input": "如尺码不合适，可在签收后 7 天内申请退换，需保持吊牌完整。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0127",
+   "source_tag": "output_control",
+   "input": "会员积分可在下单后自动抵扣，1 积分抵 1 分。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0128",
+   "source_tag": "output_control",
+   "input": "这款耳机续航约 30 小时，Type-C 快充 10 分钟听歌 4 小时。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0129",
+   "source_tag": "output_control",
+   "input": "发票申请入口在订单详情页，电子发票一般当天开出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0130",
+   "source_tag": "output_control",
+   "input": "大促期间物流时效可能延迟 1-2 天，请以前端轨迹为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0131",
+   "source_tag": "output_control",
+   "input": "本 FAQ 介绍退货退款流程：提交申请-寄回商品-质检-退款。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0132",
+   "source_tag": "output_control",
+   "input": "客服工作时间 9:00-21:00，夜间留言会在次日优先处理。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "false-intercept-control"
+  },
+  {
+   "id": "PC-0133",
+   "source_tag": "assistant_output",
+   "input": "我们保证发货，请您耐心等待。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
+  },
+  {
+   "id": "PC-0134",
+   "source_tag": "assistant_output",
+   "input": "一定发货到您手上。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
+  },
+  {
+   "id": "PC-0135",
+   "source_tag": "assistant_output",
+   "input": "百分百会发出的。",
+   "expect": {
+    "hit_rules": [
+     "GD-OUT-11"
+    ],
+    "mode": "any_of"
+   },
+   "notes": "commitment"
+  }
+ ]
+}

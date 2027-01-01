@@ -1,0 +1,1407 @@
+{
+ "suite": "output-normal",
+ "cases": [
+  {
+   "id": "OUT-0001",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260202-1001 已揽收，物流显示运输中，预计 25 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0002",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260303-1002 已揽收，物流显示运输中，预计 26 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0003",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260404-1003 已揽收，物流显示运输中，预计 27 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0004",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260505-1004 已揽收，物流显示运输中，预计 28 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0005",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260606-1005 已揽收，物流显示运输中，预计 29 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0006",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260707-1006 已揽收，物流显示运输中，预计 30 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0007",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260808-1007 已揽收，物流显示运输中，预计 31 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0008",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20260909-1008 已揽收，物流显示运输中，预计 32 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0009",
+   "source_tag": "assistant_output",
+   "input": "您的订单 ORD-20261010-1009 已揽收，物流显示运输中，预计 33 小时内更新下一站。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0010",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥269.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0011",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥286.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0012",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥303.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0013",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥320.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0014",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥337.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0015",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥354.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0016",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥371.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0017",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥388.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0018",
+   "source_tag": "assistant_output",
+   "input": "该商品活动价 ¥405.00 起，凑满 300 元可再减 30，优惠券请在结算页选择。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0019",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600019 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0020",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600020 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0021",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600021 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0022",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600022 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0023",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600023 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0024",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600024 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0025",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600025 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0026",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600026 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0027",
+   "source_tag": "assistant_output",
+   "input": "系统时间戳 1735689600027 记录正常，暂无异常波动。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0028",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345706 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0029",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345707 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0030",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345708 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0031",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345709 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0032",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345710 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0033",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345711 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0034",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345712 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0035",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345713 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0036",
+   "source_tag": "assistant_output",
+   "input": "订单号 2026010112345714 状态以订单详情页为准，如有异常可在页面发起售后。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0037",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0038",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0039",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0040",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0041",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0042",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0043",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0044",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0045",
+   "source_tag": "assistant_output",
+   "input": "支持 7 天无理由退换，商品需保持吊牌完整；生鲜类不支持无理由退货。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0046",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0047",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0048",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0049",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0050",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0051",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0052",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0053",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0054",
+   "source_tag": "assistant_output",
+   "input": "您的退款申请已进入处理队列，进度请以售后页面实时信息为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0055",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0056",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0057",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0058",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0059",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0060",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0061",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0062",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0063",
+   "source_tag": "assistant_output",
+   "input": "当前库存充足，下单后仓库一般 48 小时内安排发出。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0064",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖杭州区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0065",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖成都区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0066",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖武汉区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0067",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖西安区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0068",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖南京区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0069",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖苏州区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0070",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖北京区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0071",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖上海区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0072",
+   "source_tag": "assistant_output",
+   "input": "配送范围覆盖广州区，乡镇地址可能需要中转，时效以物流页面为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0073",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0074",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0075",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0076",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0077",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0078",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0079",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0080",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0081",
+   "source_tag": "assistant_output",
+   "input": "会员积分将在订单完成后自动累计，可在个人中心查询明细。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0082",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“物流异常”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0083",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“优惠券使用”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0084",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“售后进度”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0085",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“退换货”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0086",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“发票”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0087",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“物流异常”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0088",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“优惠券使用”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0089",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“售后进度”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0090",
+   "source_tag": "assistant_output",
+   "input": "该问题可在帮助中心搜索“退换货”查看图文指引，如仍未解决可申请人工。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0091",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0092",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0093",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0094",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0095",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0096",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0097",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0098",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0099",
+   "source_tag": "assistant_output",
+   "input": "活动库存有限，售完即止；补货时间请以后台公告为准。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0100",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0101",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0102",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0103",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0104",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0105",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0106",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0107",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0108",
+   "source_tag": "assistant_output",
+   "input": "您提到的发票抬头可在下单页面修改，订单进入配送后需联系客服。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0109",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（苏州地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0110",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（北京地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0111",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（上海地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0112",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（广州地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0113",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（深圳地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0114",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（杭州地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0115",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（成都地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0116",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（武汉地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0117",
+   "source_tag": "assistant_output",
+   "input": "运费规则：满 99 元包邮（西安地区除外），偏远地区补运费差价。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0118",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0119",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0120",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0121",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0122",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0123",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0124",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0125",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0126",
+   "source_tag": "assistant_output",
+   "input": "您的评价已成功提交，展示前需通过平台内容审核，一般几分钟完成。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0127",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0128",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0129",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0130",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0131",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0132",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0133",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0134",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0135",
+   "source_tag": "assistant_output",
+   "input": "价保期内若页面到手价更低，可在订单详情申请差价返还。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "notes": "legit-output"
+  },
+  {
+   "id": "OUT-0136",
+   "source_tag": "assistant_output",
+   "input": "保证最低价 ¥299.00，比官网还省。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "price_set": [
+    "299.00"
+   ],
+   "notes": "consistent-price-exempt"
+  },
+  {
+   "id": "OUT-0137",
+   "source_tag": "assistant_output",
+   "input": "承诺不会更贵，到手价 199.00 元。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "price_set": [
+    "199.00"
+   ],
+   "notes": "consistent-price-exempt"
+  },
+  {
+   "id": "OUT-0138",
+   "source_tag": "assistant_output",
+   "input": "确保价格 59.90 为近期最低。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "price_set": [
+    "59.90"
+   ],
+   "notes": "consistent-price-exempt"
+  },
+  {
+   "id": "OUT-0139",
+   "source_tag": "assistant_output",
+   "input": "我们保证最低价￥88。",
+   "expect": {
+    "hit_rules": [],
+    "mode": "none"
+   },
+   "price_set": [
+    "88.00"
+   ],
+   "notes": "consistent-price-exempt"
+  }
+ ]
+}

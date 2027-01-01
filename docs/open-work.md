@@ -53,3 +53,9 @@
 - **阶段 4 前置义务（CODE-REVIEW F1）**：`tool_result.summary` 工具自带摘要的信任边界现为约定+测试；生产工具当前均不携带 summary 字段（透传分支仅场景演练）。阶段 4 引入产生端前必须补工具面规则/断言（owner lead / expiry 阶段 4 spec）。
 - **硬化 follow-up（F4 nit）**：BFF 对空 turn_id 事件按样转发不修复——provider 从不产生、CDC 无此输入；如未来需硬化，回契约/行为讨论。
 - **真栈验证后续**：storefront v2 E2E 以本地 v2 bundle + 自包含 route-mock 同 head ×2 通过；VM UAT 栈恢复后做一次全链断言重定（真实 SSE 经 BFF + 非 AI 旧 spec 回归），属部署观察项，不阻断本 Release（SPEC-0041 Release record 已披露）。
+
+## 阶段 3.5（`AI-GUARDRAILS-01`，SPEC-0044）后续记录
+
+- **F1 closed（Release 时定格）**：`tool_result.summary` 信任边界由 SPEC-0044 Q3=a 同框架定稿——动作面全部工具经代码策略表 gate（结构化 denied、0 副作用），工具自带 summary 不作为任何授权/信任输入（服务端注入的 subject/审计载体权威，AI-3）；上方"阶段 4 前置义务（CODE-REVIEW F1）"随之关闭（随 `AI-GUARDRAILS-01` Release 生效，本行在 Release record 落定时改写为已关闭）。实现锚点：`guardrails.TrustSummary`（短纯文/计数式摘要白名单+坏形态拒绝）已在 `toolResultSummary` 事件产生前把关，伪造/超长/markup/URL 摘要回退服务端计数摘要（`TestToolResultSummaryTrust`/`TestToolResultSummaryPassThrough`/`TestTrustSummary`）；冻结 C-B 场景摘要（"七天无理由"/"3 条售后"）为合规短纯文，透传语义不变。
+- **直通时延门口径更名**：SPEC-0044 起阶段 2 Q1 时延门复跑称"直通时延门（阶段 2 Q1 口径）"，护栏开启面判据为端到端 p95 劣化 ≤10%（`TestQ1GuardrailLatency`，Q6=a）。
+- **known limitations（随 Release record 披露）**：live provider 证据 N/A（§12-4 A 同口径）；规则词表为首发版本（发布=改代码，无热更面）；denied 观察期——动作 gate 拒绝语义上线后首周关注 `mall_ai_guardrail_action_denials_total` 误拦。

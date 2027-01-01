@@ -36,6 +36,11 @@ type agentRunner = contract.Agent
 
 // buildADKAgent wires neutral service tools/model config to the runtime agent
 // adapter. Eino/ADK types stay inside internal/ai/runtime.
+// Guardrail chain settings arrive via Deps.Guardrails (CODE-REVIEW BL-01: the
+// previous package-level variable had NO consumer, so production agents
+// silently built the legacy unguarded path). Zero value = chain off, which is
+// the documented rollback surface (AI_GUARDRAILS_ENABLED=false).
+
 func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) (agentRunner, error) {
 	builtTools, err := newTools(d)
 	if err != nil {
@@ -54,5 +59,6 @@ func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) 
 	return runtime.NewAgent(ctx, runtime.AgentConfig{
 		Name: name, Description: "Mall assistant", Instruction: instruction,
 		MaxIterations: 12, Tools: builtTools, Provider: cfg, Admin: admin,
+		Guardrails: d.Guardrails, Logger: d.Logger,
 	})
 }

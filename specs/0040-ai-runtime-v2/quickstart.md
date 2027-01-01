@@ -45,7 +45,7 @@ go test ./internal/services/ai -run 'TestChatFaultInjection|TestChatModelFailure
 ## 4. 既有行为与真实 seam 回归
 
 ```bash
-make verify                 # fmt-check/vet/test/api-check/tmp-check
+make verify                 # fmt-check/vet/test/api-check（tmp-check 已于 2027-01-01 按 human 裁决移除，对齐 gin v7.3.0；当时 Release 证据含 tmp-check，为历史记录）
 TEST_REDIS_ADDR=127.0.0.1:16379 go test ./internal/services/ai ./internal/platform/... -count=1
 go test -race ./internal/services/ai ./internal/ai/runtime/... -count=1
 ```

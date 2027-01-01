@@ -1,8 +1,8 @@
-# mall-ai AGENTS.md v0.1.1
+# mall-ai AGENTS.md v0.1.2
 
-> **状态：Approved（human 2027-01-01 批准 v0.1.0；同日 human 指示对齐 v0.1.1：同步 SPEC-0040 Release 与工作区协作/跨仓升级规则）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
+> **状态：Approved（human 2027-01-01 批准 v0.1.0；同日指示对齐 v0.1.1：同步 SPEC-0040 Release 与协作规则；v0.1.2：协作规则权威移至 mall-governance live 文档，并按 human 裁决移除 `.tmp` 顶层白名单与 `tmp-check`，对齐 gin v7.3.0 口径）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
 
-> **2027-01-01 v0.1.1（阶段 2 试点准备）**：补齐 `ai-runtime`/SPEC-0040 状态；增加工作区默认单仓执行、lead 直接工作、选择性 subagent、跨仓升级/ brief 规则；不改变本仓 SDD、独立审查和 human 门。
+> **2027-01-01 v0.1.2（阶段 2 试点准备）**：工作区协作规则以 mall-governance `governance/ai-2a-workspace-collaboration.md`（pilot）为权威版本；本仓 §0.1 为最小派生摘要。不改变本仓 SDD、独立审查和 human 门。
 
 ## 0. 先读
 
@@ -11,12 +11,14 @@
 - 治理上位文件在 mall-governance 仓（按锁定 commit 引用）：`governance/polyrepo-governance-design-overview.md`、`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md`。
 - 提案输入（不在本仓，引用时按 git 历史锁定）：AI Runtime v2 设计提案（gin-kratos-gorm 仓 `docs/proposals/ai-runtime-v2-design.md` rev 0.5+）。SPEC-0040 起，行为以 mall-ai `specs/` 内 change packet 与 ai 域 canonical 为准。
 - ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；`ai-runtime` canonical v0 = SPEC-0040 已建立并 Release（`AI-RUNTIME-V2-01-R1`）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
+- 工作区协作规则权威：mall-governance 仓 `governance/ai-2a-workspace-collaboration.md`（pilot；按该仓当前 main 引用，重要裁决另注 commit）。
 
 ## 0.1 工作区协作与跨仓升级
 
-- **默认单仓执行**：本仓工作优先在 mall-ai 工作区完成；lead 直接连续实现/调试/验证，不设常驻多角色流水线。subagent 仅用于独立审查、只读高输出调查，或真正独立、边界冻结且低耦合的自包含任务；写入保持单线程，同一仓同一工作树只允许一个 writer。
+- **默认单仓执行，lead 直接工作**：本仓实现/调试/测试/证据优先在 mall-ai 工作区由 lead 连续完成；subagent 仅用于独立审查、只读高输出调查或边界冻结、低耦合、自包含的任务；不设常驻多角色流水线；写入单线程。
+- **并发与写所有权**：同一时刻本仓至多一个写会话；root 交接后声明所有权移交，本仓会话上报跨仓问题后停笔等待；写前检查 `git status`/未提交 diff，发现非己方改动停手上报；别仓状态（tag/main）现查远端，不依赖他会话记忆。
 - **本仓负责**：C-A/C-B 契约与 ai 域 canonical、runtime/service、AI 工具/HITL/RAG 及相关测试/证据。
-- **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需要多仓一致。遇到这些情况，停下并上报工作区 root/human，按 cross-repo brief（change_id、冻结契约/版本、依赖顺序、验收、测试、证据、停止条件）在各自仓工作区执行，不在本仓静默修改 gin/消费方假设。
+- **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需多仓一致。遇到这些情况停下并上报 root/human；跨仓 brief **必须持久化**（本仓 change packet 的 cross-repo coordination 一节或 PR 描述），会话内文本仅作草稿。涉及多权威点的行为变更（如 SSE：SPEC-0007 + `contracts/ai/` + gin SPEC-0021/0022）须在 brief 列全同步清单与合入顺序。
 - **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
 
 ## 1. 角色
@@ -79,7 +81,7 @@
 
 ## 7. 本地缓存与 `.tmp`
 
-- `.tmp` 顶层仅允许 `bin/`、`gocache/`、`gotmp/`、`gopath/`、`modcache/`、`golangci-cache/`、`review/`；不得放顶层散文件或自建 `evidence-*/`、`review-*/`、`probe` 等目录。
 - 审查/证据/脚本输出只放 `.tmp/review/<change_id>/`；change 合入或放弃后清理该目录。需要长期保留的内容写进 PR/CI 或正式记录。
+- `.tmp/` 是 gitignored 的本地状态，不做机械白名单校验（2027-01-01 human 裁决对齐 gin v7.3.0：本地散落文件不应阻断构建/提交；证据摆放仍按上条约定）。
 - 服务代码迁入后，Go 缓存路径由本仓单一实际入口（`scripts/dev-env.sh`）统一暴露；不得各建变体。契约子模块 `contracts/ai`（草稿并入后）的独立生成/校验命令见其 README。
 - 脚本/测试不得依赖 `.tmp` 里的源码或手工文件；长期 helper 提交到 `scripts/`。

@@ -19,7 +19,7 @@ Stage 1 (`AI-RUNTIME-V2-01` / SPEC-0040) upgrades the existing AI service from E
 
 **Storage**: Existing Redis keys only; no schema/migration. Stage 1 does not rename keys or change TTL semantics. HITL checkpoint incompatibility is handled fail-closed and disclosed; session history handling is decided in rollout section.
 
-**Testing**: Go unit tests, existing release AC regression tests, real Redis Stack integration tests (`TEST_REDIS_ADDR`), real gRPC transcript seams, new runtime conformance tests (YAML scenario mock, no network), architecture/import guard test, `make verify` (`fmt-check/vet/test/api-check/tmp-check`). No pre-upgrade fixture recording/replay (human waiver C).
+**Testing**: Go unit tests, existing release AC regression tests, real Redis Stack integration tests (`TEST_REDIS_ADDR`), real gRPC transcript seams, new runtime conformance tests (YAML scenario mock, no network), architecture/import guard test, `make verify`（current: `fmt-check vet test api-check`；阶段 1 Release 时另含 `tmp-check`，该检查已按 2027-01-01 human 裁决对齐 gin v7.3.0 移除）. No pre-upgrade fixture recording/replay (human waiver C).
 
 **Target Platform**: Linux containers / Kubernetes, Go service; existing `cmd/ai`, `cmd/ai-eval`, `cmd/ai-pref-eval`, `cmd/ai-rag-eval`; no new service or port.
 

@@ -457,7 +457,9 @@ func TestEquivalenceBaselineSnapshot(t *testing.T) {
 	root, _ := filepath.Abs(filepath.Join("..", "..", ".."))
 	dir := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01")
 	_ = os.MkdirAll(dir, 0o755)
-	path := filepath.Join(dir, "GUARD-EQUIVALENCE-BASELINE.txt")
+	// Baseline lives IN-REPO (AGENTS §7: tests must not depend on .tmp); the
+	// digest is the permanent migration-equivalence anchor for SPEC-0044.
+	path := filepath.Join(root, "specs/0044-guardrails-middleware/baselines/equivalence-digest.txt")
 	if os.Getenv("MALL_AI_GUARD_VERIFY") != "" {
 		if _, err := os.Stat(path); err != nil {
 			t.Fatalf("no baseline recorded yet (run pre-migration without MALL_AI_GUARD_VERIFY): %v", err)
@@ -572,11 +574,18 @@ func TestEquivalenceBaselineSnapshot(t *testing.T) {
 		t.Logf("equivalence OK: %s", tag)
 		return
 	}
+	// RECORD mode writes ONLY the .tmp scratch; the committed anchor is
+	// intentionally re-baselined by hand (a plain test run must never
+	// rewrite the gate it measures).
 	line := fmt.Sprintf("%s %s\n", tag, time.Now().UTC().Format(time.RFC3339))
-	if err := os.WriteFile(path, []byte(line), 0o644); err != nil {
+	scratch := filepath.Join(dir, "GUARD-EQUIVALENCE-BASELINE.txt")
+	if err := os.WriteFile(scratch, []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("baseline snapshot %s", tag)
+	if anchor, e := os.ReadFile(path); e == nil && !strings.Contains(string(anchor), tag) {
+		t.Logf("NOTE: current digest %s differs from committed anchor %s (VERIFY mode would fail)", tag, strings.TrimSpace(string(anchor)))
+	}
+	t.Logf("baseline snapshot %s (scratch %s)", tag, scratch)
 
 }
 

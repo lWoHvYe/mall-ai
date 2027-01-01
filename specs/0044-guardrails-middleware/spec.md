@@ -18,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0044-guardrails-middleware`（起点 `origin/main@e5a9dc4`，声明于 `.tmp/review/AI-GUARDRAILS-01/START.md`）
 **Created**: 2027-01-01
-**Status**: Draft（clarify 完成 2027-01-01：Q1–Q4/Q6 逐项 ask-question 裁决，Q5 按 FR-008 默认口径定稿；待 plan/tasks/analyze → PRE-REVIEW → human 批准）
+**Status**: **Released — `AI-GUARDRAILS-01-R1`（human 批准合入+发布 2027-01-01，T017）**。Release record 见文末；clarify Q1–Q6 全部裁决；双审（PRE-REVIEW/CODE-REVIEW）无豁免、findings 全关闭。
 **Risk class**: **中高**（安全入口：注入检测/输出拦截/动作前置 gate；AGENTS §4"工具/权限/身份边界、模型/工具/检索安全入口"）。**PRE-REVIEW 无豁免** + 实施后独立 CODE-REVIEW。
 **路由**: **mall-ai 单仓**（guardrails 全在 runtime 边界内；无 C-A/C-B 变更、无 BFF/前端必须跟进，不升 L-A——pilot §10.26）。
 **Input**: pilot §10.26 B4 开闸令；提案 D1（词汇/边界）与 §12 破坏面清单 #2（WrapModel 工具列表 checkpoint 继承）；Eino v0.9.24 实测扩展面（`adk/handler.go` `TypedChatModelAgentMiddleware`：`BeforeAgent`/`BeforeModelRewriteState`/`AfterModelRewriteState`/`AfterAgent`/`Wrap{Invokable,Streamable,Enhanced*}ToolCall`/`WrapModel`；`Middlewares []AgentMiddleware` 已标 deprecated）；constitution AI-1/2/3/7/8；open-work F1（tool_result.summary 工具面信任边界，原"阶段 4 前置义务"**前移本单承接**）；阶段 3 复盘点名还债两项。
@@ -28,9 +28,9 @@ adr: []
 
 | operation | canonical / 契约 reference | 变化 | 结果 |
 |---|---|---|---|
-| ADDED | SPEC-0006（新条款族 `AI-GD-01..0n`，Release 合并） | 三类护栏 AC：输入侧回灌文本注入检测与中和、输出侧 PII/价格承诺/完成承诺拦截、动作前置确定性策略 gate；全部为**服务端确定性规则**（不引入模型自审循环） | pending |
-| MODIFIED | SPEC-0040 能力矩阵 | 新增"middleware/Handlers 扩展"行（v0.8→v0.9 破坏面 #1 的正向使用）+ WrapModel 工具列表 checkpoint 继承面（破坏面 #2）**复验定稿**；结论口径按 ADR-0003 | pending |
-| MODIFIED | runtime 实现面（非 canonical） | `toolAwareModel` 自研 `model.ToolCallingChatModel` 包装层迁入框架 `WrapModel` handler（行为等价，conformance/golden 为回归网）；边界纪律不变：Eino 类型不出 `internal/ai/runtime`，策略配置经中性词汇入 | pending |
+| ADDED | SPEC-0006（新条款族 `AI-GD-01..0n`，Release 合并） | 三类护栏 AC：输入侧回灌文本注入检测与中和、输出侧 PII/价格承诺/完成承诺拦截、动作前置确定性策略 gate；全部为**服务端确定性规则**（不引入模型自审循环） | **merged（2027-01-01，`AI-GD-01..06` 入 SPEC-0006 §4.2）** |
+| MODIFIED | SPEC-0040 能力矩阵 | 新增"middleware/Handlers 扩展"行（v0.8→v0.9 破坏面 #1 的正向使用）+ WrapModel 工具列表 checkpoint 继承面（破坏面 #2）**复验定稿**；结论口径按 ADR-0003 | **merged（矩阵两行落位 SPEC-0040 v1.x，含真 checkpoint/resume 用例锚定）** |
+| MODIFIED | runtime 实现面（非 canonical） | `toolAwareModel` 自研 `model.ToolCallingChatModel` 包装层迁入框架 `WrapModel` handler（行为等价，conformance/golden 为回归网）；边界纪律不变：Eino 类型不出 `internal/ai/runtime`，策略配置经中性词汇入 | **merged（生产装配哨兵+parity+双 digest 复验）** |
 | CLOSED | docs/open-work.md F1 | `tool_result.summary` 工具面信任边界补规则/断言（并入输出侧拦截与动作前置框架），义务前移完成 | pending |
 | UNCHANGED | C-A/C-B 契约、事件词表（`AI-ST-*`）、scope 键族（`AI-SS-*`）、turn/action 语义、写边界 draft→confirm→RPC、Redis 键 | 输出内容过滤发生在事件产生前（同源），不改事件形状与终态语义；新增字段/事件类型为零 | pending |
 
@@ -143,3 +143,17 @@ adr: []
 - 规则集初版=确定性正则/字符类/词面表 + 归一化（NFKC、零宽剥离、大小写折叠），阈值/词表在 plan 定稿并全入 eval 样本回归。
 - 写候选面工具集合以现状为准：`draft_cart`、`draft_campaign`、`preview_campaign`（只读工具走通用面，额外面按 Q3）。
 - 测试用 redis-stack 复用既有实例（阶段 3 纪律），dev-env GOPROXY=off。
+
+---
+
+## Release record — `AI-GUARDRAILS-01-R1`（human 定稿 2027-01-01）
+
+- **合入**：main merge `e1a3598`（分支 HEAD `76d1a8a`；起点 `origin/main@e5a9dc4`）。`contracts/ai` 本单**零改动**（无 C-A/C-B 语义变化，`git diff` 实证）。
+- **发布决定**：护栏三类（输入框定/输出拦截/动作 gate）经 v0.9 Handlers 挂载，**默认开启**（`AI_GUARDRAILS_ENABLED=true`）；关闭面=文档化回退（阶段 2 直通），等价由 `TestNormalizeParity`+双 digest（runtime `3b993247cfbdfaff` / golden `b1023e30cea87bcd`）+`TestProductionAssemblyMountsGuardrails` OFF 分支锚定。
+- **门槛实测（Q6=a，最终 Release HEAD 收口复跑，干净树）**：注入检出 96/96=100%；输入面误报 0/222；PII/承诺零漏 123/123（其中 8 条 split 组经真实 WrapModel 尾窗流式管线判定）；输出误拦 0/12+0/139；直通时延门（阶段 2 Q1 口径）护栏开启同轮 on/off E2E p95 比 +0.98%（≤+10%）。回归：`make verify` rc=0（含 `eval-guardrails` CI 门）、真 Redis seam 同 head ×2 exit=0×2、`-race` 全绿。
+- **canonical 合并**：SPEC-0006 新族 **AI-GD-01..06**（§4.2 表+§9 注记，F1 关闭断言并入 AI-GD-05）；SPEC-0040 矩阵 Handlers 行与 §12#2 定稿行（含 `TestCheckpointResumeToolSurface` 真 checkpoint/resume 锚定）；open-work F1 closed 定格+观察项两条；specs/README 与 README 状态行。
+- **还债两笔定格**：A（toolAwareModel→WrapModel 迁移）等价三证全绿、Q4 停单路径未触发；B（§12#2 checkpoint 工具继承）v0.9.24 双形态+真 checkpoint 用例定稿——框架 per-call 重绑、包装层工具状态不继承不可依赖，权威面 ToolsConfig+`BeforeModelRewriteState.ToolInfos`。
+- **审查**：PRE-REVIEW pr0044c（APPROVE WITH COMMENTS，MJ-1/2/3+MN 全关闭）+ rv0044b 复核；CODE-REVIEW（独立上下文）REQUEST CHANGES 3 BL+11 MN——逐条证实、逐条关闭（关闭表随证据归档；BL-01 生产断链为本单最重教训：**装配哨兵必须走产品构造路径**）。
+- **known limitations（不得声称为已验证）**：live provider N/A（§12-4 A）；规则词表首发（发布=改代码，无热更）；denied 观察期（首周盯 `mall_ai_guardrail_action_denials_total`）；未分类长数字段放行（防误拦优先）；短流 TTFB 尾窗后移属设计语义；resume 重放计数非幂等（open-work 观察项，阶段 4 HITL 复验）；阶段 4 前对 checkpoint 事件面做一次行为回归（矩阵行残留复验点）。
+- **跨单缺项补位注记**：ci.yml `redis-scope` 作业为阶段 3 收口缺项、随本单 `6ff7d6f` 补入（归 SPEC-0043，非本单范围扩大）。
+- **决策记录**：Q1=a / Q2=a（48-rune 尾窗、EOF+error 双冲刷、fail-open 放行原文）/ Q3=a / Q4=a（未触发）/ Q5 按 FR-008（已定稿并补真 checkpoint 证据）/ Q6=a。

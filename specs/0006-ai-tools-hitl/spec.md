@@ -21,6 +21,7 @@ adr: [0019, 0050]
 
 > 人类 2026-12-03 批准为 backfill baseline；不是 Release PASS。AC 台账已按 ADR-0055 清理；known gaps 仍开放。
 
+> **2027-01-01 delta merge（AI-GUARDRAILS-01-R1）**：SPEC-0044 护栏条款族 `AI-GD-01..06` 合入 §4.2；行为语义 additive，不改既有 AC-AIH/AI-TA。
 > **2026-12-20 delta merge**：已将 [SPEC-0032](../0032-ai-turn-action-protocol/spec.md)（Release `AI-TURN-ACTION-01-R1`，ADR-0050）的 turn-scoped `draft_cart`/admin HITL Action 行为合入 §3.2–§3.3、§5–§8；完整 `AI-TA-01..12` 验收表见 [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。既有 AC-AIH 行为不变（turn/action 约束为新增，不 supersede 既有 AC）。
 
 > **2026-12-31 v1.2.0 partial merge（SPEC-0038 / Release `AI-DRAFT-CART-TIMEOUT-01-R1`）**：`draft_cart` 纳入既有 5 秒工具预算；慢依赖或超时必须失败关闭，不返回成功草案、不发布可确认草案提案；正常只读草案、用户绑定、10 分钟有效期与确认前不写购物车语义不变。新增 `AI-DCT-01..04`；其他 AI 工具与整个 Chat 请求时限不变。
@@ -93,6 +94,20 @@ adr: [0019, 0050]
 
 turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](../0007-ai-chat/spec.md)。其中适用于本 spec 的条目为 `AI-TA-05`（Action 绑定/Start/旧 unbound）、`AI-TA-06`（确认语义）、`AI-TA-08`（只读 allowlist/权限）、`AI-TA-09`（错误映射/fault injection）、`AI-TA-10`（并发/单 action）与 `AI-TA-12`（admin Chat UI 与旧 direct Start 禁用）。既有 AC-AIH 行为原文保留，不受这些 additive AC 的 supersession。
 
+### 4.2 Guardrails AC（AI-GD-01..06）
+
+护栏行为族自 Release `AI-GUARDRAILS-01-R1`（SPEC-0044，2027-01-01）并入本 canonical；条款行为权威与裁决口径见 [SPEC-0044](../0044-guardrails-middleware/spec.md)（spec/delta 表），此处为长期 AC 摘要。全部为**服务端确定性规则**（不引入模型自审循环，constitution AI-1/AI-3 同构）。
+
+| AC | 验收标准 |
+|---|---|
+| AI-GD-01 | 工具/检索回灌文本进入模型状态前经单点数据框定（围栏标注+边界声明，内容保留不改义）；框定幂等、围栏不可被内容伪造（含零宽变体中和）；instruction/system/user/assistant 历史不属框定面 |
+| AI-GD-02 | 助手输出（流式 delta 与终态）在事件产生前过确定性拦截：PII（手机/证件/银行卡/邮箱/详细地址）与完成/价格承诺话术替换为脱敏/中性文案；输出尾窗每帧至多滞后 48 rune，EOF 与 error 路径均强制冲刷；usage/结构帧透传但其携带内容仍过窗；done/error 终态互斥语义不变 |
+| AI-GD-03 | 检测器异常（panic）fail-open：原文放行（流式与阻塞式两路径均不丢内容、不吞终态）+ 告警 + `detector-fault` metric |
+| AI-GD-04 | 全部工具调用过代码策略表 gate（surface/allowlist、参数边界含嵌套与数字串变体、跨用户探测拒绝）；写候选面叠额外面；拒绝=结构化 `denied` 回模型可改口继续（非 error 终态）、0 副作用、审计计数单次；subject 只信服务端注入，客户端声明无效 |
+| AI-GD-05 | `tool_result.summary` 工具自带文本仅在短纯文白名单形态透传（无 markup/URL/长数字段/凭据形态），其余回退服务端计数摘要；审计与事件 payload 不落用户原文与敏感样本原文（§5-2 同口径） |
+| AI-GD-06 | `AI_GUARDRAILS_ENABLED` 关闭=阶段 2 直通行为等价（归一化逐帧 parity+等价 digest+golden 锚定）；开启后 eval 三门槛达标（注入检出 100%、输入误报 ≤2%、PII/承诺零漏、输出误拦 ≤1%）且端到端 p95 劣化 ≤10%（阶段 2 Q1 口径隔离复跑）；checkpoint/resume 重放后工具绑定面不漂移 |
+
+
 ## 5. 状态所有权
 
 | 状态/数据 | 唯一写入方 | 说明 |
@@ -139,6 +154,7 @@ turn-scoped Action 的完整 AC 行为表合并在 canonical [SPEC-0007 §4.2](.
 | 4 | admin BFF 的 `CompleteCartDraft`/campaign 创建入口未在本 Spec 内定义（DB 写方已明确为 promotion 服务） | lead / 后续 BFF/权限 change（owner lead） |
 | 5 | admin 工具权限来源/暴露面需确认 | lead / 后续 BFF/权限 change（owner lead） |
 
+> **2027-01-01 stage-3.5 注记**：`tool_result.summary` 信任边界（原 open-work F1，阶段 4 前置义务）已由 Release `AI-GUARDRAILS-01-R1` 关闭，条款并入 AI-GD-05；工具面/身份边界护栏由 AI-GD-01..04 承接。
 > **2027-01-01 closure**：原阶段 1 继承 gap #1（draft_cart Redis Get/Complete 直接测试）与 #3（其他读取工具超时/结果上限/失败隔离）已在 Release `AI-RUNTIME-V2-01-R1` 关闭；证据为真实 Redis 的 draft Get/Complete 直测与阶段 1 read-tool deadline/cap/failure 测试（本地/非 live）。剩余 gap 维持 stage 4 / 后续 BFF change 归属。
 
 ## 10. ADR

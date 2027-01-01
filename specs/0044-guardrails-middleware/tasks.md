@@ -57,8 +57,10 @@
 
 [x] T016 [reviewer] **CODE-REVIEW（硬门）**：独立上下文审实现/测试/证据（链序、fail-open、denied 0 副作用、尾窗终态、还债等价、eval 门槛真实性、语料脱敏）；报告入 `.tmp`；BL 清零进 human 门。**✅ 独立审查者 gd-reviewer（只读上下文）REQUEST CHANGES：3 BL（生产装配断链/链双挂/F1 未接线）+11 MN 全部证实、全部关闭（逐条证据入 CODE-REVIEW.md 关闭记录）；三门槛/等价 digest 复跑一致**
 
-- [ ] T017 [human] 批准合入 main + Release record（默认开启声明、门槛实测、known limitations（live N/A、规则词表首发、denied 观察期）、还债两笔定格）。
-- [ ] T018 [mall-ai] canonical 合并：SPEC-0006 §9 映射 + AI-GD-01..06 入 §4/§6（Release 时）；specs/README merged 行；**pilot（mall-governance）阶段 3.5 出口行由本会话直接提交**（含边界健康观察行；治理仓写前查 status/远端新鲜度，L-B 通道）。
+[x] T017 [human] 批准合入 main + Release record（默认开启声明、门槛实测、known limitations（live N/A、规则词表首发、denied 观察期）、还债两笔定格）。**✅ human 批准合入+Release（2027-01-01，ask-question 记录）；Release record 入 spec.md 文末**
+
+[x] T018 [mall-ai] canonical 合并：SPEC-0006 §9 映射 + AI-GD-01..06 入 §4/§6（Release 时）；specs/README merged 行；**pilot（mall-governance）阶段 3.5 出口行由本会话直接提交**（含边界健康观察行；治理仓写前查 status/远端新鲜度，L-B 通道）。**✅ main merge `e1a3598`（分支 HEAD `76d1a8a`）；canonical 自携回写完成：SPEC-0006 v1.3.0 §4.2 AI-GD-01..06+§9 注记、SPEC-0044 Release record、open-work F1 closed 定格+观察项、specs/README 行、README 状态行；contracts/ai 零改动实证；mall-governance pilot §10.27 出口记录随本会话提交（见收口批）**
+
 - [ ] T019 [mall-ai] `/speckit-converge` + Release 后 `.tmp` 清理 + 最终回报（push 状态/回写逐项）。
 
 ## Dependencies & Completion Order

@@ -16,7 +16,7 @@
 ### 2. checkpoint（不可信载荷，`ai:hitl:cp:{checkpoint_id}`）
 
 - 值：adk `CheckPointStore` 持久化的**完整 agent 运行态**（消息态+图态），非草案 payload（升级点）。
-- 校验规则（resume 前置，全部 fail-closed）：存在性（meta 存在且 owner 匹配、key 前缀 uid 匹配、体积 ≤65536、adk 解码成功、meta.review_version=v2）。
+- 校验规则（**执行序定死，MJ-03**）：① 现状 `validateDraftCheckpoint` 原序原语义——其中 **meta.state=SAVED 的成功 no-op 短路先行**（重复确认 success 不变，AC-AIH-10 零漂移）；② 仅当有效路径处于 CONFIRMING 时执行新增 checkpoint 侧校验：存在性、owner 旁证、key 前缀 uid、体积 ≤65536、`meta.review_version=v2`（**主判**）、adk 结构解码（纵深）。任一失败=fail-closed。
 - 任何校验拒绝：状态不推进、不执行模型、metric kind 分列（`missing|owner|oversize|corrupt|version|state`）。
 
 ### 3. 审核运行（无持久实体；一次性运行）
@@ -61,12 +61,14 @@ resume 成功路径 MUST 断言以下观察点零增量：
 | # | 注入 | 期望 |
 |---|---|---|
 | V1 | 篡改 checkpoint 值（合法 JSON 非 adk 态） | 拒恢复 corrupt，0 执行 |
-| V2 | meta.draft_hash vs action 重算 hash 不一致 | Conflict "does not match"，不推进 |
+| V2 | meta.draft_hash vs **请求侧重算** hash 不一致（等价链：请求侧与 Start 时 action 侧走同一 `requestDraftHash/draftOutputHash` 推导，无第二实现，MN-05） | Conflict "does not match"，不推进 |
 | V3 | checkpoint 缺失而 meta 在（Del cp） | Check 可查态；Resume NotFound，不误终态 |
 | V4 | 非 owner uid Resume/Abort | Forbidden/NotFound 同形（现状语义保住） |
 | V5 | 体积 >65536 构造 | 拒写 oversize / 拒恢复 oversize |
-| V6 | review_version 缺失（旧形态样本） | fail-closed version（R-8） |
+| V6 | `meta.review_version` 缺失/≠v2（旧形态样本，checkpoint 值刻意放"可宽容解码"内容） | 主判 version 标 fail-closed（kind=version），证明不依赖解码失败（R-8/MJ-02） |
 | V7 | FAILED 直接 Resume | 拒绝 state（AC-AIH-09 机位） |
-| V8 | 重复 Confirm 并发（双 Resume） | CAS 收敛，1 次终态效果（现状+新驱动） |
+| V8 | 重复 Confirm 并发（双 Resume） | CAS 收敛=**终态迁移恰 1 次成功**、另一路 success no-op；注：执行层允许并发 replay（现状），资损/状态面由 CAS 封闭 |
 | V9 | 保存失败注入（Set 返回错） | Start 如实报错，无 INTERRUPTED 假象，无孤儿 meta |
 | V10 | 模型完成未调审核工具 | ErrNoInterrupt→Internal，claim 悬挂观察（V9 组合） |
+| V11 | 终态后重复确认（state=SAVED 且 cp 已删） | **success no-op 恒成立**（新校验不得先于 SAVED 短路，MJ-03） |
+| V12 | 入站 gRPC deadline 发生在 claim 后（Start 挂起形态） | 观察行：client 视角 UNKNOWN 由传输层产生、service 无 return；服务端按 fault 类 fail-closed+计数；悬挂 action 入观察项不阻塞（MJ-06） |

@@ -5,7 +5,11 @@
 ## R-1 eino v0.9.24 interrupt/resume 事实（本地 module cache 核对，非推测）
 
 - **Decision**: 用 `tool.Interrupt(ctx, info)` / `tool.StatefulInterrupt(ctx, info, state)` + `tool.GetInterruptState[T](ctx)(wasInterrupted, hasState, state)` 实现审核工具的"首跑挂起 / resume 重放终结"双面；驱动面用 `adk.NewRunner(RunnerConfig{Agent, CheckPointStore})` 的 `Run(WithCheckPointID)` 与 `Resume(ctx, id)`。
-- **Evidence**: `components/tool/interrupt.go`（Interrupt:44、StatefulInterrupt:63、GetInterruptState:150、IsInterruptError/CompositeInterrupt 90-131）；`adk/interrupt.go`（ResumeInfo:33）；本仓 `guardrails_fix_test.go::TestCheckpointResumeToolSurface` 已在 v0.9.24 实证：中断落盘→Resume→**工具被重放执行**、模型调用恢复、逐调用工具面由框架重绑（0044 还债 B 同一事实链）。
+- **Evidence（MJ-04/MN-08 分层如实）**：
+  - 框架事实（module cache 源码）：`components/tool/interrupt.go` — `Interrupt`(L44)、`StatefulInterrupt`(L71)、`CompositeInterrupt`(L100)、`GetInterruptState[T]`(L150)；`adk/interrupt.go` — `ResumeInfo`(L33)；序列化走 compose 默认 `serialization.InternalSerializer`（sonic JSON+类型注册表，非 gob）。
+  - 本仓实证（0044）：`TestCheckpointResumeToolSurface` 证明中断落盘→Resume→工具**被重放执行**、模型恢复、逐调用工具面框架重绑——但该用例工具用**调用计数**分支，未使用 `GetInterruptState`。
+  - 因此 D-2 的 `GetInterruptState(wasInterrupted)` 重放识别在**本仓的首个实证位=T003 `TestReviewFlowResumeReplayDeterministic`**（红先行），此前不得称"已实证"。
+  - **info 形态纪律（MJ-04）**：interrupt `info` 使用**原语容器**（`map[string]string`），不自定义结构体类型，规避类型注册表（GenericRegister）注册/双注册面（0044 metrics 双注册同类事故教训）。
 - **Rationale**: 框架原生面即满足 R1/R2，无需自研状态机；重放语义使 resume 分支确定性可测。
 - **Alternatives**: (a) 自定义 Agent 像 draftReviewAgent 一样手写 Run/Resume——即被本单删除的确定性形态，否；(b) CompositeInterrupt——无子图中断聚合需求，否。
 
@@ -30,7 +34,7 @@
 ## R-5 checkpoint 体积上限
 
 - **Decision**: 代码常量 `reviewCheckpointMaxBytes = 65536`；超限 fail-closed（Start 拒写→错误映射 Unavailable；Resume 拒恢复→Conflict 类），独立 metric kind=`oversize`。
-- **Rationale（实测）**: 现草案 action payload 实测 <4KB（turn action 存储同值），admin 审核运行消息态=instruction+≤8 轮工具消息，fakeendpoint 脚本实测 checkpoint JSON 约 6-12KB；64KB = 5× 安全余量，且远小于 Redis 值面合理阈值。tasks 阶段以证据脚本复测真实宽度，若 >32KB 需回 plan 修数值（不许实现期私改）。
+- **Rationale（预估+复测门，MN-02/MN-06 修正）**: 预估值——现草案 action payload <4KB（turn action 存储同值），审核运行消息态=instruction+≤8 轮工具消息，预估 checkpoint JSON 约 6-12KB；64KB≈5× 安全余量。**T009 复测门**：证据脚本对**两类终局**（interrupted 挂起点宽度 / completed_without_interrupt 长终答宽度）实测入证据；若 interrupted 类 >32KB 或 completed 类常态超界 → 回 plan 修数值（不许实现期私改）。
 - **Alternatives**: 不设上限——提案 §10.2 点名"体积/敏感度评估"欠账，否。
 
 ## R-6 interrupt 事件面（阶段 2 Q4 兑现形态）
@@ -46,7 +50,7 @@
 
 ## R-8 升级悬崖与在途处置
 
-- **Decision**: 旧 payload 级 checkpoint（0044 前形态）在新代码 Resume 下解码/校验失败→fail-closed=等价"不存在/过期"，用户在 30m TTL 后自然重走流程；Release record 披露（AI-4 悬崖口径，无迁移脚本——TTL 短于发布窗口，迁移成本>收益）。
+- **Decision（MJ-02 归因修正）**：悬崖**主判=`meta.review_version` 前置校验**（旧 meta 无此标→拒恢复，Conflict 类）；checkpoint 走 `serialization.InternalSerializer`（sonic JSON+类型注册表），旧 payload 值对新结构**可能宽容部分成功**，故解码/结构校验只作纵深不作机制保证。综合=等价"过期不存在"语义，30m TTL 自然清零；Release record 披露（AI-4/AI-5）。
 - **Alternatives**: 双格式兼容读——留永久兼容面，违背"彻底重构不补丁历史"（human 长期指示），否。
 
 ## R-9 resume 重放计数非幂等（FR-012 观察项处置）

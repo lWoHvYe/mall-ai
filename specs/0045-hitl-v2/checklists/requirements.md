@@ -17,7 +17,7 @@
 - [x] Requirements are testable and unambiguous（FR-001..012 全部可判定；fail-closed/抑制面均给断言口径）
 - [x] Success criteria are measurable（SC-001..006 + Measurement Baselines 段）
 - [x] Success criteria are technology-agnostic（以行为/契约 diff/测试工件表述，无框架指标）
-- [x] All acceptance scenarios are defined（US1–US5 共 17 条）
+- [x] All acceptance scenarios are defined（US1–US5 共 18 条：4+4+3+4+3）
 - [x] Edge cases are identified（含半程故障、TTL 过期、越界动作、版本不认识）
 - [x] Scope is clearly bounded（Out of Scope 明示 BFF/写路径/draft_cart/live）
 - [x] Dependencies and assumptions identified（0044 护栏链、SPEC-0032 不变式、cb 基线；假设段含审核工具/体积数值/事件摘要形态）

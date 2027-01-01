@@ -26,7 +26,14 @@
 ```
 
 - 无新事件类型、无字段删除、无既有类型语义变化 → minor。
-- `turn_id` 约束不变：interrupt 事件**不属于**任何聊天 turn；场景文件中该事件以独立对象表达（不带 turn_id 复用约束），wire-mapping 注明其承载面为 provider 观测面而非 SSE。
+## 载体裁决（PRE-REVIEW BLK-02，定死不留实现期私裁）
+
+**聊天 envelope 与审核运行观测面是两个工件，禁止混叠：**
+
+1. `events.schema.json`（聊天 SSE envelope，顶层 `required:["type","turn_id"]`）**结构不变**：enum 中 `interrupt` 保留为历史词位；其 `allOf` 分支撤销 payload placeholder 定义，改述为 `"x-reserved": true` + description "chat-stream MUST NOT emit (stage-4+, SPEC-0045 R5); the review-run interrupt surface has its own artifact at ../review/interrupt-event.schema.json"。不伪造 turn_id，不对 envelope 顶层约束分型化（那是破坏性演进，属未来 change）。
+2. **新独立工件** `contracts/ai/cb/review/interrupt-event.schema.json`：封闭对象（`additionalProperties:false`），字段=上文 payload 四字段 + `emitted_at_unix` + `trace_ref{draft_hash}`；**无 turn_id**（语义正确：不属于任何聊天 turn）。
+3. **场景工件** `contracts/ai/cb/review/interrupt-review-run.yaml`（新子目录；核对事实：`cb_cdc_test.go::loadCBScenarios` 仅扫 `scenarios/` 顶层非目录条目——**frozen set count==7 与 loader 均不动**）。由新增 provider 侧重放测试 `TestHitlV2ReviewScenarioReplay`（internal/services/ai）执行：脚本化审核运行→观测 interrupt 事件→按 review schema 校验 + 交叉断言聊天事件流零 interrupt（R5）。traceability → AI-HV-01/02、R1/R6（contracts README §6 可执行义务由该重放测试承接）。
+4. **BINDING.md 行**：v1.3.0 tag（commit 绑定）+ 影响声明：chat envelope 行为零变化；review 工件为 provider 观测面新增；消费端零必须跟进；**主模块 go.mod 仍 require v1.2.0——本 delta 为 schema/docs 内容，Go 包不变（MN-07 防漂移误读）**。
 
 ## wire-mapping.md 变更
 
@@ -34,7 +41,7 @@
 
 ## scenarios
 
-- 新增 `interrupt-review-run.json`：审核运行 Start→interrupt 的观测序列（fakeendpoint 脚本可重放；traceability → SPEC-0045 AI-HV-01/02 + R1/R6）。
+（载体与形状见上节裁决 2/3；旧命名 `interrupt-review-run.json` 作废。）
 - 既有 `interrupt-reserved-negative.yaml` 改述保留：断言点从"provider 违反保留即违规"改为"**聊天流**出现 interrupt 即违规（R5 零漂移）"。
 
 ## BINDING.md

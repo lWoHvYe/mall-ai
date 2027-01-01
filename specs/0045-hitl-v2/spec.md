@@ -57,7 +57,7 @@ Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可�
 
 **Acceptance Scenarios**:
 1. Given INTERRUPTED，When Abort，Then CAS 终态（保住 AC-AIH-10 行为），重复 Abort 幂等/按现状语义。
-2. Given 已 aborted（FAILED），When Resume，Then 拒绝（Resume 仅 CONFIRMING），0 执行、状态不漂移；When Check（现状重试门），Then FAILED→CONFIRMING 允许且审核运行**不重放拒绝反馈**（模型侧输入与首次确认路径同形）。
+2. Given 已 aborted（FAILED），When Resume，Then 拒绝（Resume 仅 CONFIRMING），0 执行、状态不漂移；When Check（现状重试门），Then FAILED→CONFIRMING 允许且审核运行不重放拒绝反馈。**"同形"操作定义**：该 checkpoint 后续 resume 进入模型的输入消息序列与未经 abort 的首次确认路径逐字段相等（instruction+原中断点消息态），且消息/工具参数中不存在任何 reason/拒绝反馈类字段（判据：与首确认基线样本字节级一致）。
 3. Given checkpoint 缺失/损坏而 meta 完好，When Check，Then meta 权威照常返回状态，不因载荷异常而误报。
 
 ### US4 - 失败与对抗负例（P1，UAT E2E 义务）
@@ -130,7 +130,7 @@ Abort 走 CAS 记 FAILED（SAVED 不回退）；**aborted（FAILED）态不可�
 - **SC-001**: D4 五段位 R1–R5 全部有可判定的行为测试钉死（含 fail-closed 矩阵与抑制面逐项断言），无口头承诺残留。
 - **SC-002**: UAT HITL E2E 负例三件套（保存失败/重复确认/Abort）+ 双权威对抗负例 + 越权/过期面全绿；真 Redis seam 同 head ×2 + `-race` 工件绑定最终 head。
 - **SC-003**: 外部零变化可证：C-A diff 空；既有 v1 字段与 admin UI 协议行为回归绿；BFF 零改动声明入证据。
-- **SC-004**: C-B additive 兑现：interrupt 真实产生场景入库，`contracts/ai` minor tag + BINDING 行由本会话自携落地。
+- **SC-004**: C-B additive 兑现：interrupt 真实产生场景按载体裁决入库并可执行重放（provider 侧重放测试绿），聊天 envelope/frozen set 零改动可核（count==7 断言不动），`contracts/ai` minor tag + BINDING 行由本会话自携落地。
 - **SC-005**: 装配点哨兵（FR-008）存在且红先行；矩阵 C3 行改写后无"全链路"越实措辞；SPEC-0006 §4.3 AI-HV 族 + AC-AIH-06/07 supersession 合入。
 - **SC-006**: 回归族（AI-TA-05/08/12、AC-AIH-10、SPEC-0032 不变式、0040/0041/0043/0044 面、make verify）全绿不回退；双独立审查 findings 清零后进 human 门；治理回写（pilot §10.28、open-work、README、specs/README）本会话自携逐项在案。
 

@@ -171,6 +171,7 @@ adr: []
 - live 环境证据按 §12-4 选项 A 作为 known limitation；不阻断阶段 1 Release，但非生产范围/未覆盖项须如实披露。
 - RAG 管线按 §12-5 选“做”，但排期在阶段 6；阶段 1 不改变 RAG 行为与运行模型。
 - 阶段 1 采用直接切换+整版本回滚，不保留旧路径兼容层；在途状态处置已按 clarify 决定 A 写成 FR-007。
+- eino-ext 策略（2027-01-01 human 决定）：采用 **A**——eino v0.9.24 + 最新 eino-ext/openai v0.1.13 通过 Go MVS 组合，适配器限定在 runtime 内，补构造/流/工具/回归测试；无官方 v0.9 配套版本，如实测不兼容则停下回人类（B 自研适配器/C 等上游为备选）。
 - 2027-01-01 clarify 已裁决：D4=B/A/A/A/A；切换/回滚 A；ai-runtime canonical A；fixture C（豁免）；known gaps A；§7a 两仓独立提交 A。
 
 ## Known Gaps / Clarifications（全部已关闭，2027-01-01 clarify）

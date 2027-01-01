@@ -243,6 +243,20 @@ var (
 		Help: "Errors returned to callers, by surface and domain code.",
 	}, []string{"surface", "code"})
 
+	// Guardrail counters (SPEC-0044 FR-006).
+	GuardrailInputAnnotations = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_guardrail_input_annotations_total",
+		Help: "Reinjected-text segments framed as untrusted data, by rule.",
+	}, []string{"rule"})
+	GuardrailOutputInterceptions = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_guardrail_output_interceptions_total",
+		Help: "Assistant output interceptions by kind (pii|commitment|price|detector-fault).",
+	}, []string{"kind"})
+	GuardrailActionDenials = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_guardrail_action_denials_total",
+		Help: "Deterministic action-gate denials by tool and rule.",
+	}, []string{"tool", "rule"})
+
 	// AIPreferenceLoadFailures counts fail-open preference load errors
 	// (SPEC-0043 Q3=a: the turn continues WITHOUT preferences; the event is
 	// observable, never silent).
@@ -389,6 +403,7 @@ func init() {
 		AIBudgetExceeded, AICostCents, AICircuitState, AIRAGUpdates, AIRAGSearch, AIRAGEmpty,
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
+		GuardrailInputAnnotations, GuardrailOutputInterceptions, GuardrailActionDenials,
 		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,

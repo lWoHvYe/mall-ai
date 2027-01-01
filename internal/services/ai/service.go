@@ -44,6 +44,8 @@ type Config struct {
 
 	// RuntimeNS scopes the v2 session namespace (SPEC-0043 D3; empty = "d").
 	RuntimeNS string
+	// GuardrailsEnabled mounts the SPEC-0044 handler chain in runtime.
+	GuardrailsEnabled bool
 }
 
 // Service streams assistant turns. It never touches business state directly:
@@ -81,6 +83,7 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	cfg.Provider = provider.Provider
 	cfg.Model = provider.Model
 	metrics.AIInfo.WithLabelValues(provider.Provider, provider.Model, promptVersion).Set(1)
+	setGuardrailSettings(contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64})
 	var runner, adminRunner agentRunner
 	if cfg.Enabled {
 		built, err := buildADKAgent(ctx, provider, d, false)
@@ -252,6 +255,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	ctx = withUserID(ctx, req.GetUserId())
 	ctx, draftSink := withDraftSink(ctx)
 	ctx = withTurnID(ctx, turnID)
+	ctx = contract.WithAuditID(ctx, turnID)
 	ctx = withTurnActionStore(ctx, s.actions)
 
 	var contextPrompt string

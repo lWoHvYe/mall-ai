@@ -17,6 +17,8 @@ type AgentConfig struct {
 	Tools         []contract.Tool
 	Provider      contract.ProviderConfig
 	Admin         bool
+	// Guardrails carries the neutral guardrail policy (SPEC-0044).
+	Guardrails contract.GuardrailConfig
 }
 
 // Agent is a neutral runtime agent factory surface used by service code.

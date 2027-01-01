@@ -23,8 +23,8 @@
 - [x] T004 [human] 批准 SPEC-0044 → **approved 1.0.0**（2027-01-01 ask-question；README 行已登记）。**Phase 2+ 解锁**
 ## Phase 2: Foundation（T004 后）
 
-- [ ] T005 [mall-ai] `internal/ai/runtime/contract/guardrails.go`：`GuardrailConfig` 中性配置面（R-5）+ `AgentConfig` 接入 + platform/config `AI_GUARDRAILS_ENABLED`（默认 true）+ cmd/ai 接线。
-- [ ] T006 [mall-ai] `internal/ai/runtime/guardrails/`：rules.go（编译期正则表+NFKC/零宽/折叠归一化，x/text 直接化 go.mod 注记）+ policy.go（`policyDecide` 纯函数+工具面表）+ audit.go（3 metric 点位注册 + slog 采样行，无原文）。使 `TestGuardrailRules` 转绿。
+ `internal/ai/runtime/contract/guardrails.go`：`GuardrailConfig` 中性配置面（R-5）+ `AgentConfig` 接入 + platform/config `AI_GUARDRAILS_ENABLED`（默认 true）+ cmd/ai 接线。
+- [x] T006 [mall-ai] `internal/ai/runtime/guardrails/`：rules.go（编译期正则表+NFKC/零宽/折叠归一化，x/text 直接化 go.mod 注记）+ policy.go（`policyDecide` 纯函数+工具面表）+ audit.go（3 metric 点位注册 + slog 采样行，无原文）。使 `TestGuardrailRules` 转绿。
 
 ## Phase 3: 护栏 handlers（US1–US3）
 

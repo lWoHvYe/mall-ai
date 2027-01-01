@@ -36,6 +36,12 @@ type agentRunner = contract.Agent
 
 // buildADKAgent wires neutral service tools/model config to the runtime agent
 // adapter. Eino/ADK types stay inside internal/ai/runtime.
+// guardrailSettings is injected by NewService wiring (SPEC-0044 R-5); zero
+// value keeps the chain off for ad-hoc agent builds in tests.
+var guardrailSettings contract.GuardrailConfig
+
+func setGuardrailSettings(g contract.GuardrailConfig) { guardrailSettings = g }
+
 func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) (agentRunner, error) {
 	builtTools, err := newTools(d)
 	if err != nil {

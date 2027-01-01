@@ -1,6 +1,8 @@
-# mall-ai AGENTS.md v0.1.0
+# mall-ai AGENTS.md v0.1.1
 
-> **状态：Approved（human 2027-01-01 批准，v0.1.0）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
+> **状态：Approved（human 2027-01-01 批准 v0.1.0；同日 human 指示对齐 v0.1.1：同步 SPEC-0040 Release 与工作区协作/跨仓升级规则）**。按 AI-2A 试点方案 §5（mall-governance 仓 `pilots/ai-2a/ai-2a-pilot-plan.md`）自 gin-kratos-gorm AGENTS v7.2.0 移植，按 mall-ai 的 AI 服务/契约域职责裁剪。冲突以本仓[宪法](.specify/memory/constitution.md)与已批准的多仓治理权威稿为准。
+
+> **2027-01-01 v0.1.1（阶段 2 试点准备）**：补齐 `ai-runtime`/SPEC-0040 状态；增加工作区默认单仓执行、lead 直接工作、选择性 subagent、跨仓升级/ brief 规则；不改变本仓 SDD、独立审查和 human 门。
 
 ## 0. 先读
 
@@ -8,7 +10,14 @@
 - Spec Kit 已接入：Spec Kit 1.5.1（dsh integration、sh scripts、bug extension v1.0.2）；配置见 `.specify/init-options.json` / `.specify/integration.json`，命令以 `.dsh/skills/speckit-*/SKILL.md` 为准。
 - 治理上位文件在 mall-governance 仓（按锁定 commit 引用）：`governance/polyrepo-governance-design-overview.md`、`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md`。
 - 提案输入（不在本仓，引用时按 git 历史锁定）：AI Runtime v2 设计提案（gin-kratos-gorm 仓 `docs/proposals/ai-runtime-v2-design.md` rev 0.5+）。SPEC-0040 起，行为以 mall-ai `specs/` 内 change packet 与 ai 域 canonical 为准。
-- ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
+- ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；`ai-runtime` canonical v0 = SPEC-0040 已建立并 Release（`AI-RUNTIME-V2-01-R1`）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
+
+## 0.1 工作区协作与跨仓升级
+
+- **默认单仓执行**：本仓工作优先在 mall-ai 工作区完成；lead 直接连续实现/调试/验证，不设常驻多角色流水线。subagent 仅用于独立审查、只读高输出调查，或真正独立、边界冻结且低耦合的自包含任务；写入保持单线程，同一仓同一工作树只允许一个 writer。
+- **本仓负责**：C-A/C-B 契约与 ai 域 canonical、runtime/service、AI 工具/HITL/RAG 及相关测试/证据。
+- **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需要多仓一致。遇到这些情况，停下并上报工作区 root/human，按 cross-repo brief（change_id、冻结契约/版本、依赖顺序、验收、测试、证据、停止条件）在各自仓工作区执行，不在本仓静默修改 gin/消费方假设。
+- **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
 
 ## 1. 角色
 
@@ -20,6 +29,7 @@
 | Orchestrator（契约草稿 Single-Writer） | 按授权维护 `contracts/ai/` 草稿，绑定/重绑 Draft SHA，收集联调证据 | 自批契约语义；批准合入/Release；越权改其他 Owner 域契约 |
 
 - 子 Agent 仅在任务指定仓库/分支/路径内写入；发现契约缺失、语义不清或测试假设错误，**暂停相关实现并上报 Orchestrator 与 Contract DRI**，不私下改接口假设。
+- 表中的作者/审查者/人类/Orchestrator 是职责帽，不是常设 agent 角色；独立审查必须换上下文（同模型新上下文可接受），不设六角色/多角色常驻编排。
 - 契约草稿单写授权只覆盖草稿维护权；正式契约 PR 合入与版本发布由 human 批准。
 
 ## 2. 按变更类型进入

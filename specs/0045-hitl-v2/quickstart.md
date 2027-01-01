@@ -53,7 +53,7 @@ go test -count=1 -race ./internal/ai/runtime/... ./internal/services/ai/
 ```bash
 git diff origin/main -- contracts/ai/api contracts/ai/proto   # 必须为空（C-A 零改动）
 make api-check && make runtime-conformance
-scripts/check-contracts-ai.sh --require-tag                   # v1.3.0 tag 落地后
+git tag -l 'contracts/ai/v1.3.0'                              # v1.3.0 tag 落地后（本仓打 tag 推送；消费端 guard=gin 仓 scripts/check-contracts-ai.sh，非本仓路径）
 ```
 
 ## 7. 手工冒烟（本地，非 live provider）

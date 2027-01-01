@@ -2,7 +2,7 @@
 
 **Feature Branch**: `0045-hitl-v2`（起点 `origin/main@f347d4a`，声明于 `.tmp/review/AI-HITL-V2-01/START.md`）
 **Created**: 2027-01-01
-**Status**: Draft（human 已给全部裁决输入：D4 五段位 B/A/A/A/A 直接定死，无开放项；待 plan/tasks/analyze → PRE-REVIEW → human 批准）
+**Status**: **Approved 1.0.0（human T025 批准 2027-01-02；D4 五段位 B/A/A/A/A 定死；PRE-REVIEW 无豁免已闭环：REJECT→修复→delta 复核 APPROVE WITH COMMENTS，blocker 0）**，进入实现。
 **Risk class**: **高**（审批/写入口安全面：AGENTS §4"资金/库存/权限或审批、HITL/checkpoint 语义"）。**PRE-REVIEW 无豁免** + 实施后独立 CODE-REVIEW + 两处 human 门。
 **路由**: **mall-ai 单仓**。外部 Start/Check/Resume/Abort 契约不变（C-A 零改动）；BFF 透传策略不动；C-B 事件面 **additive** → `contracts/ai` minor bump（本会话自携落 tag + BINDING 行）。若实现中发现任何一点会触碰 C-A/消费端必须跟进 → 按 Q4' 停单回报路径（见裁决表 R6）。
 **Input**: pilot §10.27（阶段 4 gate open；观察项三条继承）；提案 §4-D4 五段位裁决 **B/A/A/A/A**（human 2027-01-01）；提案 §8 行 4 交付面（模型驱动 interrupt/checkpoint、确定性 review agent 删除、AC-AIH-06/07 §7a 措辞 supersession、UAT HITL E2E 负例、AI-TA-05/08/12 回归）；SPEC-0040 矩阵 C3 行（验证宣称收窄义务）；SPEC-0041 Q4 伏笔（interrupt 词汇保留→真实产生）；SPEC-0044 护栏链与 §10.27 装配哨兵规则。

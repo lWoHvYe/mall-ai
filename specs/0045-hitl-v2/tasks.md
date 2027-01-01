@@ -49,8 +49,10 @@
 
 - [ ] T022 [mall-ai] SPEC-0040 矩阵：C3 行按 R2 实际面改写（禁"全链路"越实词）+ 新增"模型驱动审核运行"capability 行（含 interrupt/resume 事实与哨兵引用）。
 - [ ] T023 [mall-ai] 全量回归：`make verify`（含 0044 eval 门不回退）、AI-TA-05/08/12 族、AC-AIH-08/09/10、SPEC-0032 FR-004/005/012 不变式、0040/0041/0043 族；真 Redis seam 同 head ×2 + `-race`；工件带 head 绑定入 `.tmp/review/AI-HITL-V2-01/`。
-- [ ] T024 [reviewer] PRE-REVIEW（终稿 spec/plan/tasks/analyze + 本清单）：独立只读上下文，findings 全关闭方可进 human 门；报告入 `.tmp`。
-- [ ] T025 [human] 批准 spec（含 D4 裁决落稿核对）与实施启动。
+[x] T024 [reviewer] PRE-REVIEW（终稿 spec/plan/tasks/analyze + 本清单）：独立只读上下文，findings 全关闭方可进 human 门；报告入 `.tmp`。**✅ hv2-prereview 两轮闭环（REJECT 2BLK+6MJ+8MN→修复→delta APPROVE WITH COMMENTS blocker 0→NEW-01..04 清障）；报告+关闭记录在 .tmp**
+
+[x] T025 [human] 批准 spec（含 D4 裁决落稿核对）与实施启动。**✅ human 批准 2027-01-02（ask-question 记录）；spec Status 升 Approved 1.0.0**
+
 - [ ] T026 [reviewer] CODE-REVIEW：重点=装配哨兵真实性、fail-closed 矩阵完备、抑制面无漏断言、C-A diff 空、R3/R5 口径、场景 traceability；findings 关闭后进 human 门。
 - [ ] T027 [human] 批准合入 main + Release record（含悬崖披露、known limitations、实测门槛数字）。
 - [ ] T028 [mall-ai] canonical 回写（自携）：SPEC-0006 v1.4.0 §4.3 `AI-HV-01..0n` + AC-AIH-06/07 §7a 措辞 supersession（old/new 对照入注）；delta 表 pending→merged；specs/README/README 状态行；docs/open-work（F1 注记无涉，本单新增：FR-012 重放计数实测结论回写、观察期继承行更新）；**docs/configuration.md** `ai:hitl:*` 键面/值形态换代披露行（AI-5 义务，MJ-01）。

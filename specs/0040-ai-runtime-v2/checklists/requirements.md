@@ -19,8 +19,8 @@
 - [x] Acceptance scenarios cover existing behavior regression, runtime boundary, verification infra and governance decisions.
 - [x] Scope bounded: no SSE v2/streaming change, no session scope, no model-driven HITL implementation, no agent split, no RAG pipeline implementation, no compatibility layer.
 - [x] Dependencies and assumptions identified (approved proposal rev 0.5, decisions §12-1..6, live=known limitation A, RAG stage 6, direct switch).
-- [ ] No unresolved Clarifications remain — **blocked on Known Gaps 1–6 in spec.md**; these must be closed before plan/implement.
-- [ ] Requirements unambiguous on D4 HITL five questions, stage-1 in-flight state/rollback disposition, ai-runtime canonical mapping, fixture recording without real model, known gaps classification, cross-repo §7a commit ownership — all listed in Known Gaps and require `/speckit-clarify`.
+- [ ] No unresolved Clarifications remain — D4 five questions are resolved (2027-01-01 clarify); **Known Gaps 2–6 remain open and must be closed before plan/implement**.
+- [ ] Requirements unambiguous on stage-1 in-flight state/rollback disposition, ai-runtime canonical mapping, fixture recording without real model, known gaps classification, cross-repo §7a commit ownership — Known Gaps 2–6 still require clarify.
 - [x] No unsupported capability promise: stage 1 does not claim live model evidence (A: known limitation) and does not claim RAG migration in stage 1.
 
 ## Feature Readiness

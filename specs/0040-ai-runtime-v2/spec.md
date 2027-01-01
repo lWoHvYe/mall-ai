@@ -28,6 +28,25 @@ adr: []
 
 > 本阶段不实施阶段 2（SSE v2/真流式）、3（会话 scope）、4（HITL 模型驱动）、5（子 agent 拆分）、6（RAG 管线迁移）；阶段 1 只完成 Eino v0.9.x 升级、runtime 边界与验证基建，为后续阶段建立可回归的基座。
 
+## Clarifications
+
+### Session 2027-01-01
+
+- Q: 模型驱动 HITL 的 interrupt 应发生在 Chat turn 内（A），还是 turn 完成后由 Start 审核运行中产生（B）？ → A: **B**（Chat turn 正常 done 并提交 action；Start 在 turn 完成后运行模型驱动 review agent 并产生 interrupt/checkpoint；confirm/resume 关闭；不改 AI-TA-02/FR-004/Start/confirm/abort 外部契约）
+- Q: D4-2：HITL resume 时模型是否允许续跑并产生新输出/工具调用？ → A: **A**（resume 输出抑制，仅作状态终结；保留 FR-005 exact payload 与 FR-012 单 action；矩阵如实记录验证面较窄）
+- Q: D4-3：HITL abort 后是否允许以拒绝反馈 resume 让模型改稿？ → A: **A**（不 resume；保持当前 CAS 语义与 AC-AIH-10；拒绝反馈 resume 被写边界否决）
+- Q: D4-4：HITL checkpoint 运行态与业务绑定 meta 之间谁是权威、如何防篡改？ → A: **A**（ADK checkpoint 是 agent 运行态权威，旁路 meta 是业务绑定权威；resume 前交叉校验 owner/cas/draft_hash/turn/action，任何不一致/缺失 fail-closed；体积上限、30m TTL、敏感度/重放面在阶段 4 定义）
+- Q: D4-5：in-turn interrupt 与终态提交（FR-004/done marker）如何定稿？ → A: **A**（随 D4-1 B，Chat turn 内不产生 interrupt；FR-004/done marker/终态提交语义不变；interrupt 仅发生在 turn 完成后的 Start 审核运行中）
+
+## HITL D4 decisions (stage 4 design constraints, 2027-01-01 clarify)
+
+- 运行边界：**B** — Chat turn 正常完成后，Start 在其审核运行中触发模型驱动 interrupt/checkpoint；不新增活跃 turn，不改 AI-TA-02、FR-004、Start/confirm/abort 外部契约。
+- resume：**A** — 抑制模型在 resume 阶段输出/tool_calls/额外 action，仅作状态终结；矩阵/验证宣称按该较窄验证面如实记录。
+- abort：**A** — 不 resume；拒绝反馈改稿不采纳；保持 AC-AIH-10 与 CAS 状态机。
+- checkpoint 权威：**A** — ADK checkpoint（agent 运行态）与旁路 meta（业务绑定）双层权威，resume 前交叉校验 owner/cas/draft_hash/turn/action，不一致 fail-closed；体积上限、TTL、敏感度/防重放于阶段 4 spec 定稿。
+- in-turn interrupt：**A** — 随 D4-1 B，turn 内不产生 interrupt；无 interrupted turn 的终态提交新语义；action/draft 发布窗口保持现有语义。
+- 以上为阶段 4 的实现约束；阶段 1 不实现模型驱动 HITL，仅作为 clarify 覆盖与后续设计的已决输入。
+
 ## User Scenarios & Testing
 
 ### User Story 1 - 现有 AI 能力在升级后行为不变 (Priority: P1)
@@ -142,7 +161,7 @@ adr: []
 
 以下为提案 §8/§11、试点 §8 与 SPEC-0040 clarify 必须覆盖的开放问题；未关闭前不得进入 plan/implement：
 
-1. **D4 HITL 四问（提案 §4-D4）与 D4-5**：运行边界（turn 内 interrupt vs turn 外 resume）、resume 输出/续跑语义、abort 语义、checkpoint 权威与防篡改、in-turn interrupt 与终态提交/FR-004 组合语义。阶段 4 实现，但本 change clarify 须给出逐问定稿/归属结论。
+1. ✅ **D4 HITL 四问 + D4-5（已在 2027-01-01 clarify 定稿）**：B / A / A / A / A，见 `Clarifications` 与 `HITL D4 decisions`；阶段 4 实现，阶段 1 仅作为已决输入记录。
 2. **阶段 1 在途状态与混布处置**：active turn/lease、未 claim action、draft_cart、HITL checkpoint、会话历史、usage/预算/feedback、RAG alias/pointer 在升级滚动窗口的逐项“跨切可用”或“fail-closed+披露”结论；Eino checkpoint/session 格式是否受升级影响；回退演练方案。
 3. **ai-runtime canonical 条款映射**：从 SPEC-0007/0009（及 SPEC-0006 相关段）迁出的条款/AC 逐条双向映射与 partial supersede 方式，保证不产生第二份长期权威。
 4. **验证基建具体口径**：fixture 录制环境（无真实模型时如何取得 v0.7.13 录制样本）、脱敏字段清单与 fixture 提交路径/保留策略；场景 mock YAML 语法与 conformance 覆盖边界；能力矩阵字段值、owner/触发节奏。

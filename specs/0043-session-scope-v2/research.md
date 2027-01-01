@@ -17,7 +17,7 @@
 
 ## R-3 LRU 淘汰原子性
 
-- **Decision**: Append 成功路径尾部：`ZADD idx <now> key` + `ZREMRANGEBYRANK idx 0 -(17)` 取被淘汰成员，`DEL` 之（单 Lua，60 行内；score=末次使用秒）。Load 命中同样 ZADD touch。idx 键 TTL=31min（略大于窗口 TTL，随活动续）。
+- **Decision**: Append 成功路径尾部单 Lua：`ZADD idx <now> key` + `HSET smap <key> <sha12(sid)>` + `SADD by-sid:<sha12(sid)> <scope 元组>`；随后 `ZREMRANGEBYRANK idx 0 -(17)` 取被淘汰成员，对每个成员：`HGET smap <窗口键>` → `SREM by-sid:<sha12(sid)> <scope 元组>` → `HDEL smap <窗口键>` → `DEL <窗口键>`（全同 `{uid}` slot，单脚本原子；score=末次使用秒）。Load 命中同样 ZADD touch。idx/smap/by-sid TTL=31min 随活动续。**本式为 FR-011/T008“键+索引+侧车同灭”的唯一权威**（MJ-3/MJ-R1 闭合）。
 - **Rationale**: 16 上限（Q2=a）+1 容忍瞬时第 17 个再淘汰，行为可判定：写后窗口数 ≤16；淘汰=键+索引同灭（R2 竞态由同脚本消除）。
 - **Alternatives**: 惰性淘汰（Load 时清理）——并存数无硬上界，违 Q2；独立计数器键——多键非原子，否。
 

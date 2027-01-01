@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain — clarify Q1–Q5 已由 human 逐项 ask-question 裁决（2027-01-01）并折叠回 spec（0.2.0）
+- [x] No [NEEDS CLARIFICATION] markers remain — clarify Q1–Q6 已由 human 逐项 ask-question 裁决（2027-01-01；Q6=B+充分利用 Eino 能力）并折叠回 spec（0.3.0）
 - [x] Requirements are testable and unambiguous — FR-001..010 均可判定；待裁决项以占位标记而非含糊措辞
 - [x] Success criteria are measurable — SC-001..005（含 ×2/race/键基数/分位口径）
 - [x] Success criteria are technology-agnostic — 判定面为行为与记录，Redis 仅作为既有环境事实出现在证据纪律（FR-010 运维约束，非验收）

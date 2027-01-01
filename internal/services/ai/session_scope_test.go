@@ -170,42 +170,62 @@ func TestScopeLRUBound(t *testing.T) {
 	svc, client := newScopedService(t, redisScopeAddr(t))
 	uid := scopeUID()
 	delUserScope(t, client, uid)
-	t.Cleanup(func() { delUserScope(t, client, uid) })
+	t.Cleanup(func() {
+		delUserScope(t, client, uid)
+		for _, k := range mustKeys(client, fmt.Sprintf("ai:sess:v2:{%d}:by-sid:*", uid)) {
+			_ = client.Del(context.Background(), k).Err()
+		}
+	})
+	ctx := context.Background()
+	sid0Key := fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidHash(fmt.Sprintf("lru-%d-0", uid)))
 
-	for i := 0; i < 17; i++ {
+	for i := 0; i < 16; i++ {
 		sid := fmt.Sprintf("lru-%d-%d", uid, i)
 		chatOnce(t, svc, uid, sid, fmt.Sprintf("第 %d 条", i), false, "", "")
 	}
+	// sidecar must exist by now (first-class index, R-3); capture sid#0's scope member.
+	before, err := client.SMembers(ctx, sid0Key).Result()
+	if err != nil || len(before) == 0 {
+		t.Fatalf("by-sid first-class index absent/empty after 16 writes (sidecar not implemented): %v err=%v", before, err)
+	}
+	// 17th write evicts the least-recently-used = window #0.
+	chatOnce(t, svc, uid, fmt.Sprintf("lru-%d-16", uid), "第 16 条", false, "", "")
+
 	keys := v2ScopeKeys(t, client, uid)
 	if len(keys) != 16 {
 		t.Fatalf("windows after 17 writes = %d, want 16: %v", len(keys), keys)
 	}
-	// non-head coverage: the OLDEST window (first written sid, never touched
-	// again) must be gone from key space, idx, and — per MJ-3 mechanism — from
-	// the by-sid first-class index and the smap mapping (no ghosts).
 	for _, k := range keys {
-		vals, _ := client.LRange(context.Background(), k, 0, -1).Result()
+		vals, _ := client.LRange(ctx, k, 0, -1).Result()
 		if len(vals) > 0 && strings.Contains(vals[0], "第 0 条") {
 			t.Fatalf("oldest window survived LRU (not least-recently-used): %v", vals)
 		}
 	}
-	if idx, _ := client.ZCard(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:idx", uid)).Result(); idx != 16 {
-		t.Fatalf("LRU index card = %d, want 16 (ghost members?)", idx)
+	if idx, _ := client.ZCard(ctx, fmt.Sprintf("ai:sess:v2:{%d}:idx", uid)).Result(); idx != int64(len(keys)) {
+		t.Fatalf("idx card = %d, want %d (ghost index members)", idx, len(keys))
 	}
-	// the evicted window's sid must no longer resolve via the sidecar index.
-	ghostSid, _ := client.Exists(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidHash("lru-"+fmt.Sprint(uid)+"-0"))).Result()
-	if ghostSid == 0 {
-		t.Fatal("by-sid index absent (sidecar not implemented)")
-	}
-	if smembers, err := client.SMembers(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:by-sid:%s", uid, sidHash("lru-"+fmt.Sprint(uid)+"-0"))).Result(); err == nil {
-		for _, m := range smembers {
-			if !strings.Contains(m, "第 0 条") {
-				continue
+	// co-fate (MJ-3/R-3): the evicted scope tuple must be gone from by-sid,
+	// and smap fields must be a subset of surviving window keys.
+	after, _ := client.SMembers(ctx, sid0Key).Result()
+	for _, m := range after {
+		for _, b := range before {
+			if m == b {
+				t.Fatalf("ghost sidecar member after eviction: %q", m)
 			}
 		}
 	}
-	if smap, _ := client.Exists(context.Background(), fmt.Sprintf("ai:sess:v2:{%d}:smap", uid)).Result(); smap == 0 {
-		t.Fatal("smap mapping key absent (MJ-3 co-fate mechanism missing)")
+	smapFields, _ := client.HKeys(ctx, fmt.Sprintf("ai:sess:v2:{%d}:smap", uid)).Result()
+	alive := map[string]bool{}
+	for _, k := range keys {
+		alive[k] = true
+	}
+	if len(smapFields) == 0 {
+		t.Fatal("smap mapping absent (co-fate mechanism missing)")
+	}
+	for _, f := range smapFields {
+		if !alive[f] {
+			t.Fatalf("smap references dead window key %q (ghost mapping)", f)
+		}
 	}
 }
 
@@ -348,12 +368,13 @@ func TestSidecarWrittenOnChat(t *testing.T) {
 	if len(sidecar) == 0 {
 		t.Fatalf("no by-sid sidecar key written for (uid=%d, sid=%s)", uid, sid)
 	}
-	val, err := client.Get(context.Background(), sidecar[0]).Result()
+	members, err := client.SMembers(context.Background(), sidecar[0]).Result()
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("sidecar must be a set (R-10): %v", err)
 	}
-	if !strings.Contains(val, "surface") || !strings.Contains(val, "scope_id") {
-		t.Fatalf("sidecar value missing scope tuple fields: %q", val)
+	joined := strings.Join(members, "|")
+	if !strings.Contains(joined, "surface") || !strings.Contains(joined, "scope_id") {
+		t.Fatalf("sidecar members missing scope tuple fields: %v", members)
 	}
 }
 
@@ -473,11 +494,11 @@ func TestSessionScopeNormalization(t *testing.T) {
 	if keys := v2ScopeKeys(t, client, uid); len(keys) != n1 {
 		t.Fatalf("rejected request wrote windows: %v", keys)
 	}
-	// (d) determinism: same tuple again => still same window count
-	chatOnce(t, svc, uid, long1, "m", false, "order", "ORD-1")
-	if keys := v2ScopeKeys(t, client, uid); len(keys) != n1+0 {
-		// (n-c long1 window already counted; ORD-1 window may be new once)
-		_ = keys
+	// (d) determinism: repeat an EXISTING tuple (a's) => window count unchanged
+	baseline := len(v2ScopeKeys(t, client, uid))
+	chatOnce(t, svc, uid, "n-a", "m3", false, "order", "ORD-\u00011")
+	if keys := v2ScopeKeys(t, client, uid); len(keys) != baseline {
+		t.Fatalf("determinism broken: repeated tuple opened a new window: %v (baseline %d)", keys, baseline)
 	}
 }
 
@@ -513,6 +534,16 @@ func TestScopeAdminSpoof(t *testing.T) {
 	}
 	if leaks > 0 {
 		t.Fatalf("%d window(s) mix both surfaces' history", leaks)
+	}
+	// hostile context_ref cannot collide into the admin window: a storefront
+	// chat with a ref crafted around the admin marker must stay out of it.
+	chatOnce(t, svc, uid, "s-spoof", "恶意探针", false, "order", "admin\x00probe")
+	for _, k := range v2ScopeKeys(t, client, uid) {
+		vals, _ := client.LRange(context.Background(), k, 0, -1).Result()
+		joined := strings.Join(vals, "|")
+		if strings.Contains(joined, "管理秘密") && strings.Contains(joined, "恶意探针") {
+			t.Fatal("hostile storefront ref merged into the admin window")
+		}
 	}
 }
 

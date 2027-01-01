@@ -43,7 +43,7 @@ adr: []
 | Q2 | 每配置端点形态 fixture 的录制来源 | ✅ **(a) 本地 fake 端点录制**：fixture 入 `deploy/eval/fixtures/`，按 §5-2 脱敏规则（demo 种子环境、system prompt 版本占位、工具结果掩码/哈希、user 文本不落盘）；deepseek 真实形态在 Release record 记 live known limitation |
 | Q3 | contracts/ai 版本策略 | ✅ **(a) minor v1.1.0**：C-A 不动、C-B 为新增段（纯 additive）；gin 锁版重测后独立合 main |
 | Q4 | v2 事件词汇范围 | ✅ **(a) 9 类一次入词汇**：`delta/tool_call/tool_result/interrupt/draft/attribution/usage/done/error` + 全事件 turn_id（提案 §8 行 1）；阶段 2 不产生 interrupt（产生端语义归阶段 4 自身 spec，届时只增不改），scenarios 对 interrupt 仅 schema 级断言 |
-| Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | ✅ **(a) 场景文件驱动 + 增强默认剧本**：scenario 引擎从 test/eval harness 进 runtime provider 选择（生产化边界与阶段 1 harness-only guard 的调整见 plan，Eino 边界纪律不变）；默认剧本=旧 golden 增强版（覆盖 tool_call 决策路径与并行形态）；UAT 执行形态随新剧本切换并在 AC-AIP-02' 声明 |
+| Q5 | 默认 mock 形态（AC-AIP-02 替代文本） | ✅ **(a) 场景文件驱动 + 增强默认剧本**：scenario 引擎从 test/eval harness 进 runtime provider 选择（生产化边界与阶段 1 harness-only guard 的调整见 plan，Eino 边界纪律不变）；默认剧本=旧 golden 增强版（覆盖 tool_call 决策路径与并行形态）；UAT 执行形态随新剧本切换并在 AC-AIP-02（本 change 替代文本）声明 |
 | Q6 | 阶段 2 known gaps 承接（§12-6） | ✅ **继承 SPEC-0007 #1**（timeout/长度/TTL/20 边界覆盖，入 tasks）；#2/#3 顺延阶段 3；SPEC-0009/0006/0008/0010/0011 各顺延项维持原 expiry；前端 TS 生成链列入 gin tasks |
 
 **Q1 目标数值占位（基线测量后、PRE-REVIEW 终稿前必须填死，否则不得进入实现门）**：

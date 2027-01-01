@@ -2,3 +2,6 @@
 # Repo-local caches and review evidence (AGENTS.md §7)
 .tmp/
 /secret
+
+# SPEC-0044 eval run report is a LOCAL artifact (contracts/eval-corpus.md: not committed)
+deploy/eval/guardrails-report.md

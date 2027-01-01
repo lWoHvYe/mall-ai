@@ -8,6 +8,7 @@
 |---|---|---|
 | `AI_ENABLED` | `false` | 功能开关；false 返回 Unavailable |
 | `AI_PROVIDER` | `mock` | `mock` 或 `deepseek` |
+| `AI_RUNTIME_NS` | `d` | 会话 scope 命名空间（SPEC-0043 D3 runtime_ns）；变更=新命名空间，历史随悬崖一次性作废（披露见包 contracts/state-keys.md） |
 | `DEEPSEEK_API_KEY` | 空 | 生产 `deepseek` 必需（fail-closed） |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI-compatible endpoint |
 | `AI_MODEL` | `deepseek-chat` | 模型 id |
@@ -28,9 +29,9 @@
 | `OPS_BRIEF_WEBHOOK_URL` | 空 | ops brief 投递端点 |
 | `OPS_BRIEF_WEBHOOK_SECRET` | 空 | URL 配置时必需（>=16 字符，HMAC-SHA256） |
 
-`AI_PROVIDER=mock` 确定性运行（调用 `search_products` 后基于工具结果回答），本地/CI 无需 API key。
+`AI_PROVIDER=mock` 确定性运行：默认剧本由 runtime 内嵌场景文件驱动（SPEC-0041 Q5，`internal/ai/runtime/mockdata/`），本地/CI 无需 API key。
 
-## Redis 键所有权（27 个命名空间，迁键面不迁数据；悬崖披露照旧）
+## Redis 键所有权（阶段 3 后 29 个命名空间：`ai:sess:v2:*` 窗/idx 替代旧 `ai:sess:*`，新增 by-sid 反查索引与 smap 映射；旧键不迁不删自然蒸发，清单=specs/0043-session-scope-v2/contracts/state-keys.md）
 
 `ai:sess:*`、`ai:turn:{user}:active/done:*`、`ai:action:*`、`ai:cart:draft/done/recent:*`、`ai:hitl:cp/meta/owner:*`、`ai:prefs:*` + `ai:prefs:applied:*`、`ai:feedback:*`、`ai:ops:brief/lock/latest/feedback*`、`ai:rag:current/q:/sem:/versions`、`ai:rl:*`、`ai:usage:*`。
 

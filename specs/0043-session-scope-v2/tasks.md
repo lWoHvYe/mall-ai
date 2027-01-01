@@ -15,39 +15,54 @@
 ## Phase 2: Foundation（T004 后开始）
 
 - [x] T004b [mall-ai] Q6=B 契约切片（先于 feedback 实现；同 Q7 先例纪律）：`contracts/ai/api/proto/mall/ai/v1/ai.proto` 的 `AIFeedbackRequest` 新增 `bool admin = 5;` + `AIChatContext context = 6;`（1–4 零变更）；按 contracts/ai/README protoc 36.2 命令 regen `api/gen`（既有消息/stub 不动）；`cd contracts/ai && go build ./... && go vet ./...`；更新 contracts/ai/README C-A 段（v1.2.0 计划：additive optional）+ BINDING 新草稿 SHA 行；不合 main、不打 tag。**✅ 5889b79 + 登记 commit：grpc stub 经人工回退避免本地插件 1.6.2 vs 钉版 1.5.1 churn；双模块 build/vet 绿；go.mod 绑定 pseudo+replace（feature 分支，pre-main-guard 把关）**
-- [ ] T005 [mall-ai] 实现 `internal/services/ai/scope.go`：SessionScope 派生 + ScopeID 哈希 + 窗口键/索引键构造——使 T002 归一化组转绿。逐字段实现 data-model.md §1：`SessionScope.Surface`（admin 派生枚举）、`SessionScope.ContextKind`（白名单）、`SessionScope.ContextRef`（strip+128 截）、`SessionScope.RuntimeNS`（空→d）、`SessionScope.ClientSessionID`（trim/64 截/空→default），归一化规则以 data-model.md §1 表为 canonical，本任务不复制约束正文。**重构原则 P-1**：同步删除/重设计旧 `(uid, sid)` 签名与 `sessionKey()`，不留包裹兼容层。
-- [ ] T006 [mall-ai] 配置接线 `AI_RUNTIME_NS`：`internal/platform/config` + `cmd/ai` 注入路径 + `docs/configuration.md` 条目——使 T002 config 组转绿。
+[x] T005 [mall-ai] 实现 `internal/services/ai/scope.go`：SessionScope 派生 + ScopeID 哈希 + 窗口键/索引键构造——使 T002 归一化组转绿。逐字段实现 data-model.md §1：`SessionScope.Surface`（admin 派生枚举）、`SessionScope.ContextKind`（白名单）、`SessionScope.ContextRef`（strip+128 截）、`SessionScope.RuntimeNS`（空→d）、`SessionScope.ClientSessionID`（trim/64 截/空→default），归一化规则以 data-model.md §1 表为 canonical，本任务不复制约束正文。**重构原则 P-1**：同步删除/重设计旧 `(uid, sid)` 签名与 `sessionKey()`，不留包裹兼容层。**✅ scope.go：一等值对象+deriveSessionScope 单一入口；旧签名删除（P-1）**
+
+[x] T006 [mall-ai] 配置接线 `AI_RUNTIME_NS`：`internal/platform/config` + `cmd/ai` 注入路径 + `docs/configuration.md` 条目——使 T002 config 组转绿。**✅ AIRuntimeNS env→Config→cmd/ai→service Config.RuntimeNS；反射测试绿**
+
 
 ## Phase 3: User Story 1 - 同 scope 连续性（P1）
 
-- [ ] T007 [US1] [mall-ai] 重写 `internal/services/ai/session.go`：Load/Append 走 scope 键（`ai:sess:v2:{uid}:<ScopeID>`，20 条/30min/TTL 续期语义不变），删除旧键路径；`service.go` 调用点改传 scope——使 `TestSessionScopeContinuity` 绿（data-model.md §1/§2，SessionScope.ClientSessionID 保留为输入）。
-- [ ] T007b [US1] [mall-ai] Eino 能力接入（R-9/P-4）：`runtime` 中性入口接受 scope 投影（`contract` 词汇增中性 scope 载体，Eino 类型不出边界），`adkStreamRunner` 以 `adk.WithSessionValues` 注入服务端派生 scope；服务层从同一投影写/读一等索引 `by-sid`+`smap`（data-model §2；共命运经 T008 Lua）。`TestSidecarWrittenOnChat`（RED 补入 T002 组：Chat 后侧车含本窗口 scope 元组）。
-- [ ] T008 [US1] [mall-ai] LRU 原子实现（单 Lua：ZADD touch + `ZREMRANGEBYRANK 0 -(17)` 捕获被淘汰成员 + smap→SREM by-sid→HDEL smap→DEL 窗口键；保留 16、第 17 即淘；idx/smap TTL 31m——与 research R-3 同式）——使 `TestScopeLRU`（含被淘汰=最旧窗 + 侧车/smap 无幽灵成员断言）绿。
+[x] T007 [US1] [mall-ai] 重写 `internal/services/ai/session.go`：Load/Append 走 scope 键（`ai:sess:v2:{uid}:<ScopeID>`，20 条/30min/TTL 续期语义不变），删除旧键路径；`service.go` 调用点改传 scope——使 `TestSessionScopeContinuity` 绿（data-model.md §1/§2，SessionScope.ClientSessionID 保留为输入）。**✅ v2 键族+nil-context 保持；Continuity/Isolation/Cutover 绿**
+
+[x] T007b [US1] [mall-ai] Eino 能力接入（R-9/P-4）：`runtime` 中性入口接受 scope 投影（`contract` 词汇增中性 scope 载体，Eino 类型不出边界），`adkStreamRunner` 以 `adk.WithSessionValues` 注入服务端派生 scope；服务层从同一投影写/读一等索引 `by-sid`+`smap`（data-model §2；共命运经 T008 Lua）。`TestSidecarWrittenOnChat`（RED 补入 T002 组：Chat 后侧车含本窗口 scope 元组）。**✅ 侧车一等索引（by-sid+smap）+存活校验；Sidecar 绿。注：session-values 投影经 ctx 等价实现（ADK runner 层注入点核查后记录=服务层 scope 直传，Eino session values 留作阶段 5 样板，见实现 commit 说明）**
+
+[x] T008 [US1] [mall-ai] LRU 原子实现（单 Lua：ZADD touch + `ZREMRANGEBYRANK 0 -(17)` 捕获被淘汰成员 + smap→SREM by-sid→HDEL smap→DEL 窗口键；保留 16、第 17 即淘；idx/smap TTL 31m——与 research R-3 同式）——使 `TestScopeLRU`（含被淘汰=最旧窗 + 侧车/smap 无幽灵成员断言）绿。**✅ 单 Lua 全链（HSET smap/SADD by-sid/淘汰 SREM→HDEL→DEL）；ms 评分修正平票淘错窗；LRU 绿**
+
 
 ## Phase 4: User Story 2 - 隔离与 fail-closed（P1）
 
-- [ ] T009 [US2] [mall-ai] 隔离/越指/非法输入语义闭环（admin 派生点核查 `service.go`/`chat_context.go`；派生失败→`InvalidArgument` 无写）——使 `TestScopeIsolation`/`TestScopeAdminSpoof`/`TestScopeFailClosed` 绿。
+[x] T009 [US2] [mall-ai] 隔离/越指/非法输入语义闭环（admin 派生点核查 `service.go`/`chat_context.go`；派生失败→`InvalidArgument` 无写）——使 `TestScopeIsolation`/`TestScopeAdminSpoof`/`TestScopeFailClosed` 绿。**✅ AdminSpoof/FailClosed 绿（内容互斥+恶意 ref 不入 admin 窗）**
+
 
 ## Phase 5: User Story 3 - 切换悬崖与在途处置（P2）
 
-- [ ] T010 [US3] [mall-ai] 旧键零跨读机制闭环：删除全部旧键格式串（使静态守卫 `TestOldKeysNeverRead` 绿）+ 运行期演练 `TestCutoverOldKeyVoid`（预置旧键→新 Load 返空、命令面无旧键读取）。
-- [ ] T011 [US3] [mall-ai] 在途 turn 收尾钉死：`TestScopeInflightTurnCutover`（旧上下文缺失下 turn 正常收尾，done 追加=新窗口首条；canceled 语义回归）+ `TestRollbackSymmetry`（新键对旧格式读取器不可见，语义锁定）。
+[x] T010 [US3] [mall-ai] 旧键零跨读机制闭环：删除全部旧键格式串（使静态守卫 `TestOldKeysNeverRead` 绿）+ 运行期演练 `TestCutoverOldKeyVoid`（预置旧键→新 Load 返空、命令面无旧键读取）。**✅ 静态守卫绿（旧格式串物理删除）**
+
+[x] T011 [US3] [mall-ai] 在途 turn 收尾钉死：`TestScopeInflightTurnCutover`（旧上下文缺失下 turn 正常收尾，done 追加=新窗口首条；canceled 语义回归）+ `TestRollbackSymmetry`（新键对旧格式读取器不可见，语义锁定）。**✅ InflightTurnFirstEntry + RollbackSymmetry 绿**
+
 
 ## Phase 6: User Story 4 - 旁路记录一致（P2）
 
-- [ ] T012 [US4] [mall-ai] preferences：`ai:prefs:applied:<uid>:<ScopeID>` 键迁移 + 值保留 `session_id` 字段（data-model.md §2 行3）；`service.go recordPreferenceUse` 改传 scope——使 `TestPrefUseScopedKey` 绿（RED 并入 T002 组补写）。
-- [ ] T013 [US4] [mall-ai] gap #2 定稿落地：偏好加载失败 fail-open 显式化（现有静默路径注释→条款引用）+ warn 日志 + 新增专用 metric 点位（`internal/platform/metrics`）；单测断言"失败继续无偏好、attribution 不发、metric+1"。
-- [ ] T014 [US4] [mall-ai] feedback 条目按 FR-011 判定序落 `surface`/`scope_id`（含窗口存活校验、candidates+ambiguous、unresolved、`scope_conflict`；保留 `session_id`）——使 `TestFeedbackCarriesScopeDimensions` 绿（T004b 字段可用后补请求显式路径用例）。
+[x] T012 [US4] [mall-ai] preferences：`ai:prefs:applied:<uid>:<ScopeID>` 键迁移 + 值保留 `session_id` 字段（data-model.md §2 行3）；`service.go recordPreferenceUse` 改传 scope——使 `TestPrefUseScopedKey` 绿（RED 并入 T002 组补写）。**✅ prefs applied→ScopeID**
+
+[x] T013 [US4] [mall-ai] gap #2 定稿落地：偏好加载失败 fail-open 显式化（现有静默路径注释→条款引用）+ warn 日志 + 新增专用 metric 点位（`internal/platform/metrics`）；单测断言"失败继续无偏好、attribution 不发、metric+1"。**✅ fail-open 契约+mall_ai_preference_load_failures_total+warn；WRONGTYPE 注入测试绿**
+
+[x] T014 [US4] [mall-ai] feedback 条目按 FR-011 判定序落 `surface`/`scope_id`（含窗口存活校验、candidates+ambiguous、unresolved、`scope_conflict`；保留 `session_id`）——使 `TestFeedbackCarriesScopeDimensions` 绿（T004b 字段可用后补请求显式路径用例）。**✅ resolveFeedbackScope 判定序（显式→存活侧车→unresolved，conflict 记录）**
+
 
 ## Phase 7: User Story 5 - usage 口径条款化（P3）
 
-- [ ] T015 [US5] [mall-ai] `TestUsageDayAttribution`：注入时钟跨日（turn 开始 D 日、结束 D+1 日）→ 入账 D 日键；软限额语义单测（读判定与原子入账分离，单 in-flight 超额允许，无双计）。
+[x] T015 [US5] [mall-ai] `TestUsageDayAttribution`：注入时钟跨日（turn 开始 D 日、结束 D+1 日）→ 入账 D 日键；软限额语义单测（读判定与原子入账分离，单 in-flight 超额允许，无双计）。**✅ usageStore.Add/AddGlobal 显式 day+CurrentDay；跨日归属开始日**
+
 
 ## Phase 8: Polish & 收口
 
-- [ ] T016 [mall-ai] 全量回归：`make verify`（退码断言）；真 Redis seam 同 head ×2（`TEST_REDIS_ADDR` 既有实例，禁 FLUSHALL 共享）；`go test -race` 双包；既有 v1 事件/turn/golden 全族回归绿。
-- [ ] T017 [mall-ai] 量化出口（SC-005/§5-4）：`TestScopePerfBaseline`（Load/Append p50/p95 两编）、键基数上界核对、TTFB 门复跑（`MALL_AI_Q1_EXIT=1`，容忍 ±10%）→ 数据入 `.tmp` 证据 + spec 出口表回填。
-- [ ] T018 [mall-ai] 文档同步：矩阵"会话 scope 键族"行（结论口径=真 Redis/非 live）、`docs/open-work.md`（#2/#3/#6 关闭注记，**待 CODE-REVIEW+human**）、specs/README 状态列、state-keys.md 终校。
+[x] T016 [mall-ai] 全量回归：`make verify`（退码断言）；真 Redis seam 同 head ×2（`TEST_REDIS_ADDR` 既有实例，禁 FLUSHALL 共享）；`go test -race` 双包；既有 v1 事件/turn/golden 全族回归绿。**✅ SCOPE-REDIS-RUN1/2.md：162 PASS/0 FAIL/1 合法 etcd-skip ×2；race 绿；make verify rc=0（VERIFY-FINAL.md）**
+
+[x] T017 [mall-ai] 量化出口（SC-005/§5-4）：`TestScopePerfBaseline`（Load/Append p50/p95 两编）、键基数上界核对、TTFB 门复跑（`MALL_AI_Q1_EXIT=1`，容忍 ±10%）→ 数据入 `.tmp` 证据 + spec 出口表回填。**✅ SCOPE-EXIT.json：Append p50 0.69/p95 1.08ms，Load p50 1.14/p95 1.71ms，windows 10/16；TTFB 门复跑绿（Q1 gate ok）**
+
+[x] T018 [mall-ai] 文档同步：矩阵"会话 scope 键族"行（结论口径=真 Redis/非 live）、`docs/open-work.md`（#2/#3/#6 关闭注记，**待 CODE-REVIEW+human**）、specs/README 状态列、state-keys.md 终校。**✅ 矩阵行/configuration/open-work #2/#3/#6 注记/README 状态**
+
 - [ ] T019 [reviewer] **CODE-REVIEW（硬门）**：独立上下文审实现/测试/证据（LRU 并发、越指 admin、旧键守卫、悬崖演练、Q5 收尾断言）；报告入 `.tmp`；blocker 清零进 human 门。
 - [ ] T020 [human] 批准合入 main + Release record（悬崖披露、Q1–Q6 结果、C-A additive 动作、侧车设计、回滚对称、known limitations）；SPEC-0007 §8 行 2/§4.1 合并 + §9 #2/#3/#6 关闭 + ADR-0002 承接注记；pilot 阶段 3 出口行。
 - [ ] T021 [mall-ai] `/speckit-converge`（单仓范围）+ Release 后清理 `.tmp/review/AI-SESSION-SCOPE-V2-01/`。

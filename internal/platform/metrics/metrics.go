@@ -243,6 +243,14 @@ var (
 		Help: "Errors returned to callers, by surface and domain code.",
 	}, []string{"surface", "code"})
 
+	// AIPreferenceLoadFailures counts fail-open preference load errors
+	// (SPEC-0043 Q3=a: the turn continues WITHOUT preferences; the event is
+	// observable, never silent).
+	AIPreferenceLoadFailures = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "mall_ai_preference_load_failures_total",
+		Help: "Preference loads that failed and were failed-open (chat continues without preferences).",
+	})
+
 	// AIFeedback counts explicit helpful/not-helpful ratings.
 	AIFeedback = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "mall_ai_feedback_total",
@@ -381,7 +389,7 @@ func init() {
 		AIBudgetExceeded, AICostCents, AICircuitState, AIRAGUpdates, AIRAGSearch, AIRAGEmpty,
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
-		InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
+		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,
 		AfterSaleRefundBacklog, AfterSaleRefundOldestSeconds, ReconciliationDiffs,
 		RefundReviewBacklog, RefundReviewOldestSeconds, RefundReviewUnclaimedOldestSeconds,

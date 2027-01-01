@@ -283,7 +283,14 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	turns := append(history, &contract.Message{Role: contract.RoleUser, Content: message})
 	var attribution []byte
 	if !req.GetAdmin() {
-		if prefs, err := s.loadPreferences(ctx, req.GetUserId()); err == nil {
+		prefs, prefsErr := s.loadPreferences(ctx, req.GetUserId())
+		if prefsErr != nil {
+			// Q3=a fail-open contract: an unavailable preference store must not
+			// break the assistant turn (AI-1). We continue WITHOUT
+			// preferences and make the event observable (warn + metric).
+			s.log.Warn("ai preference load failed; continuing without preferences", "user_id", req.GetUserId(), "error", prefsErr)
+			metrics.AIPreferenceLoadFailures.Inc()
+		} else {
 			if prompt := preferencePrompt(prefs); prompt != "" {
 				turns = append([]*contract.Message{{Role: contract.RoleSystem, Content: prompt}}, turns...)
 				if applied, ok := preferenceAttributionOf(prefs); ok {

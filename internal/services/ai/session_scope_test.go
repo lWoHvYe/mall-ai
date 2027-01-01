@@ -5,16 +5,20 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/redis/go-redis/v9"
 
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
+	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 )
 
 // SPEC-0043 T002: RED seam tests written BEFORE the scope implementation.
@@ -668,4 +672,160 @@ func walkDir(dir string, fn func(path string)) {
 			fn(p)
 		}
 	}
+}
+
+// TestScopeRollbackSymmetry (T011 semantic lock): after a scoped turn, the
+// LEGACY key derivation finds nothing (rollback to old code = empty history,
+// symmetric one-time void — Q5/Release disclosure), and the legacy namespace
+// stays untouched.
+func TestScopeRollbackSymmetry(t *testing.T) {
+	svc, client := newScopedService(t, redisScopeAddr(t))
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	sid := "rb-sym"
+	chatOnce(t, svc, uid, sid, "重构后提问", false, "", "")
+
+	// legacy derivation (sha256(sid)[:12 BYTES = 24 hex]) must be a dead key.
+	sum := sha256.Sum256([]byte(strings.TrimSpace(sid)))
+	legacy := fmt.Sprintf("ai:sess:%d:%s", uid, fmt.Sprintf("%x", sum[:12]))
+	if n, err := client.Exists(context.Background(), legacy).Result(); err != nil || n != 0 {
+		t.Fatalf("legacy namespace touched by v2 writer: exists=%d err=%v", n, err)
+	}
+	if len(v2ScopeKeys(t, client, uid)) != 1 {
+		t.Fatal("v2 window missing")
+	}
+}
+
+// TestScopeInflightTurnFirstEntry (T011, Q5=a): a turn whose scope window does
+// not exist yet (e.g. started pre-cutover, history voided) still completes,
+// and its done-append BECOMES THE FIRST ENTRY of the fresh window.
+func TestScopeInflightTurnFirstEntry(t *testing.T) {
+	svc, client, _ := newScopedServiceWithAgent(t, "收尾回复")
+	uid := scopeUID()
+	delUserScope(t, client, uid)
+	t.Cleanup(func() { delUserScope(t, client, uid) })
+
+	chatOnce(t, svc, uid, "inflight-1", "切换瞬间的提问", false, "", "")
+	keys := v2ScopeKeys(t, client, uid)
+	if len(keys) != 1 {
+		t.Fatalf("windows = %v", keys)
+	}
+	vals, err := client.LRange(context.Background(), keys[0], 0, -1).Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vals) != 2 || !strings.Contains(vals[0], "切换瞬间的提问") || !strings.Contains(vals[1], "收尾回复") {
+		t.Fatalf("done-append must be first entry of the new window: %q", vals)
+	}
+}
+
+// TestPreferenceLoadFailureFailOpen (T013, gap #2 closed contract): a corrupt
+// preferences payload must NOT break the turn — chat continues without
+// preferences, no attribution event, metric incremented.
+func TestPreferenceLoadFailureFailOpen(t *testing.T) {
+	addr := redisScopeAddr(t)
+	client := redis.NewClient(&redis.Options{Addr: addr})
+	t.Cleanup(func() { _ = client.Close() })
+	ctx := context.Background()
+	uid := scopeUID()
+	t.Cleanup(func() { _ = client.Del(ctx, preferenceKey(uid)).Err() })
+	// a real LOAD error (not corrupt JSON, which loadPreferences tolerates as
+	// empty by existing AC-AIC-09 contract): WRONGTYPE forces Get to fail.
+	if err := client.RPush(ctx, preferenceKey(uid), "x").Err(); err != nil {
+		t.Fatal(err)
+	}
+	svc, _, stream := newV2Service(t, scriptedAgent{chunks: []*contract.Message{assistantText("无偏好回答")}})
+	svc.cache = client
+	before := testutil.ToFloat64(metrics.AIPreferenceLoadFailures)
+	if err := svc.Chat(&aiv1.AIChatRequest{UserId: uid, SessionId: "fo-1", Message: "推荐"}, stream); err != nil {
+		t.Fatalf("fail-open violated: turn failed on preference load error: %v", err)
+	}
+	views := viewEvents(stream.events)
+	for _, v := range views {
+		if v.typ == "attribution" {
+			t.Fatal("attribution emitted despite failed preference load")
+		}
+		if v.typ != "done" && v.typ != "delta" {
+			t.Fatalf("unexpected event %s", v.typ)
+		}
+	}
+	if after := testutil.ToFloat64(metrics.AIPreferenceLoadFailures); after-before < 1 {
+		t.Fatalf("fail-open metric not incremented (before=%v after=%v)", before, after)
+	}
+}
+
+// TestScopePerfBaseline (T017/SC-005): Load/Append latency percentiles on the
+// real Redis seam + per-user window cardinality bound. Percentiles logged on
+// every run; JSON evidence written when MALL_AI_SCOPE_EVIDENCE names a dir.
+func TestScopePerfBaseline(t *testing.T) {
+	addr := redisScopeAddr(t)
+	client := redis.NewClient(&redis.Options{Addr: addr})
+	t.Cleanup(func() { _ = client.Close() })
+	ctx := context.Background()
+	uid := scopeUID()
+	t.Cleanup(func() { cleanupScopeKeys(ctx, client, uid) })
+	store := &redisSessionStore{client: client}
+
+	var appends, loads []time.Duration
+	const rounds = 120
+	for i := 0; i < rounds; i++ {
+		sc, err := deriveSessionScope(uid, false, nil, "", fmt.Sprintf("perf-%d", i%10))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t0 := time.Now()
+		if err := store.Append(ctx, sc, &contract.Message{Role: contract.RoleUser, Content: "q"}, &contract.Message{Role: contract.RoleAssistant, Content: "a"}); err != nil {
+			t.Fatal(err)
+		}
+		appends = append(appends, time.Since(t0))
+		t1 := time.Now()
+		if _, err := store.Load(ctx, sc); err != nil {
+			t.Fatal(err)
+		}
+		loads = append(loads, time.Since(t1))
+	}
+	keys := v2ScopeKeys(t, client, uid)
+	if len(keys) > scopeResidencyMax {
+		t.Fatalf("cardinality bound violated: %d > %d", len(keys), scopeResidencyMax)
+	}
+	a := percentiles(appends)
+	l := percentiles(loads)
+	t.Logf("SC-005 exit numbers @real-redis: Append p50=%.3fms p95=%.3fms | Load p50=%.3fms p95=%.3fms | windows=%d/16 rounds=%d",
+		a[0], a[1], l[0], l[1], len(keys), rounds)
+	if dir := os.Getenv("MALL_AI_SCOPE_EVIDENCE"); dir != "" {
+		if root, rerr := filepath.Abs(filepath.Join("..", "..", "..")); rerr == nil && !filepath.IsAbs(dir) {
+			dir = filepath.Join(root, dir)
+		}
+		_ = os.MkdirAll(dir, 0o755)
+		payload := fmt.Sprintf("{\"append_p50_ms\":%.3f,\"append_p95_ms\":%.3f,\"load_p50_ms\":%.3f,\"load_p95_ms\":%.3f,\"windows\":%d,\"bound\":%d,\"rounds\":%d}\n",
+			a[0], a[1], l[0], l[1], len(keys), scopeResidencyMax, rounds)
+		if err := os.WriteFile(dir+"/SCOPE-EXIT.json", []byte(payload), 0o644); err != nil {
+			t.Log("evidence write failed:", err)
+		}
+	}
+	// sanity bound (generous, anti-regression not anti-noise):
+	if a[1] > 50 || l[1] > 50 {
+		t.Fatalf("session op p95 > 50ms (loopback redis): append=%.2f load=%.2f", a[1], l[1])
+	}
+}
+
+func percentiles(ds []time.Duration) [2]float64 {
+	vals := make([]float64, len(ds))
+	for i, d := range ds {
+		vals[i] = float64(d.Microseconds()) / 1000.0
+	}
+	sort.Float64s(vals)
+	at := func(p float64) float64 {
+		idx := int(p*float64(len(vals))) - 1
+		if idx < 0 {
+			idx = 0
+		}
+		if idx >= len(vals) {
+			idx = len(vals) - 1
+		}
+		return vals[idx]
+	}
+	return [2]float64{at(0.50), at(0.95)}
 }

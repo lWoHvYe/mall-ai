@@ -11,7 +11,7 @@
 
 ## R-2 scope 输入归一化（防键注入/碰撞）
 
-- **Decision**: `session_id`：trim、空→`"default"`、按 rune 截 64（维持 AC-AIC-13 现语义）；`context_kind`：白名单枚举（`order`/`after_sale`/`product`/`""`，未知 kind 归 `""`+日志）；`context_ref`：strip 控制字符、rune 截 128；`surface`：由 `req.admin` 布尔服务端派生（`storefront|admin`），客户端字段不参与；`runtime_ns`：配置值 strip，空→`d`。全部参与哈希前归一化，归一化纯函数单测（含"截断后不同值仍异键"负例——哈希输入是归一化串，同归一化串才同键；超长截断的碰撞属于**已声明语义**并在 data-model 定死：截断发生在归一化串本身，两条归一化后相同的输入视为同一窗口）。
+- **Decision**: `session_id`：trim、空→`"default"`、按 rune 截 64（维持 AC-AIC-13 现语义）；`context_kind`：白名单枚举（`order`/`after_sale`/`""`）；**未知 kind 维持既有 InvalidArgument 拒绝**（ADR-0002 CSB-03「现有上下文校验/错误语义保留」——不改行为，仅正式化）；`context_ref`：strip 控制字符、rune 截 128；`surface`：由 `req.admin` 布尔服务端派生（`storefront|admin`），客户端字段不参与；`runtime_ns`：配置值 strip，空→`d`。全部参与哈希前归一化，归一化纯函数单测（含"截断后不同值仍异键"负例——哈希输入是归一化串，同归一化串才同键；超长截断的碰撞属于**已声明语义**并在 data-model 定死：截断发生在归一化串本身，两条归一化后相同的输入视为同一窗口）。
 - **Rationale**: 客户端可控面只有 session_id/context 字段；kind 白名单消除任意枚举爆炸；截断语义显式化避免"隐式碰撞"未定义行为（AI-3 不信任浏览器输入）。
 - **Alternatives**: ref 不截断（长 ref 撑大内存）；kind 自由串进键（可注入分隔符伪造元组——`\x00` 连接已防串位，但枚举失控仍否）。
 

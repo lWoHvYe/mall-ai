@@ -8,7 +8,7 @@
 |---|---|---|---|
 | `UserID` | 服务端注入（请求 user_id） | >0 校验 | 身份不可客户端指定（AI-3） |
 | `Surface` | `req.admin` 布尔 | `storefront` \| `admin` | 仅服务端派生 |
-| `ContextKind` | 请求 context 提示 | 白名单 `order/after_sale/product/""`，未知→`""`+日志 | 提示非授权 |
+| `ContextKind` | 请求 context 提示 | 白名单 `order/after_sale/""`；未知 kind 维持既有 InvalidArgument 拒绝（CSB-03 语义保留） | 提示非授权 |
 | `ContextRef` | 请求 context 提示 | strip 控制字符，rune≤128 | 与 Kind 联合参与哈希 |
 | `RuntimeNS` | 配置 `AI_RUNTIME_NS` | strip，空→`d` | 部署级，变更=新命名空间（作废披露） |
 | `ClientSessionID` | BFF 铸造透传 | trim，空→`default`，rune≤64 | 语义保持（AC-AIC-13/18） |

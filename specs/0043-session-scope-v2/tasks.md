@@ -8,7 +8,7 @@
 
 - [ ] T001 [mall-ai] 环境自检与起点核对：`source scripts/dev-env.sh`；探测既有 redis-stack（16379→6380，均无则停手上报，禁新起容器）；`git fetch` 核对 HEAD 起点声明（`0043-session-scope-v2` ⊇ `origin/main@514ae19`）；结果追加 `.tmp/.../START.md`（quickstart §0）。
 - [ ] T002 [mall-ai] RED seam 集（先红，允许在 human 批准前存在红态；`internal/services/ai/scope_test.go`、`session_scope_test.go`、`internal/platform/config` 测试）：
-  - `TestSessionScopeNormalization`（kind 白名单/未知归空+日志、ref 控制字符 strip+128 截、sid 64 截/空→default、surface 仅服务端、ns 空→`d`、`\x00` 域分隔不串位、同输入两次哈希同值——逐字段引用 data-model.md §1：`SessionScope.Surface`/`SessionScope.ContextKind`/`SessionScope.ContextRef`/`SessionScope.RuntimeNS`/`SessionScope.ClientSessionID`（含"截断后声明语义"碰撞面与 data-model §1 尾注哈希输入规则））；
+  - `TestSessionScopeNormalization`（kind 白名单/未知 kind 维持既有 InvalidArgument（CSB-03 保留，spec 修正项）、ref 控制字符 strip+128 截、sid 64 截/空→default、surface 仅服务端、ns 空→`d`、`\x00` 域分隔不串位、同输入两次哈希同值——逐字段引用 data-model.md §1：`SessionScope.Surface`/`SessionScope.ContextKind`/`SessionScope.ContextRef`/`SessionScope.RuntimeNS`/`SessionScope.ClientSessionID`（含"截断后声明语义"碰撞面与 data-model §1 尾注哈希输入规则））；
   - `TestConfigRuntimeNS`（解析/默认值）；
   - `TestSessionScopeContinuity`（同元组两轮连续装载；新 sid 空历史；admin/surface 分键）；
   - `TestScopeIsolation`（真 Redis 跨用户/跨 surface/跨 context 互不可见 + 0 副作用）、`TestScopeAdminSpoof`（storefront 请求声称 admin→以身份为准，无跨界读）、`TestScopeFailClosed`（非法输入 InvalidArgument 语义、0 键写入）；

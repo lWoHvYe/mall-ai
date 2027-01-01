@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      # fmt-check + vet + go test ./... + contracts/ai standalone module
+      # build/vet + pre-main-guard + fixture redaction. Unit tests that need
+      # Redis/NATS/etcd skip themselves when TEST_*_ADDR is unset, so this job
+      # needs no services or API keys (AI_PROVIDER defaults to mock).
+      - name: Verify
+        run: make verify
+
+      # Offline runtime boundary + YAML conformance + v2/CDC/fixture tests.
+      - name: Runtime conformance
+        run: make runtime-conformance

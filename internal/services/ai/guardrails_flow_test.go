@@ -120,7 +120,8 @@ func normalizeClockFields(v string) string {
 
 func TestGuardGoldenBaseline(t *testing.T) {
 	root, _ := filepath.Abs(filepath.Join("..", "..", ".."))
-	path := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01/GUARD-GOLDEN-BASELINE.txt")
+	// committed anchor in-repo (AGENTS §7); .tmp scratch kept for record runs
+	path := filepath.Join(root, "specs/0044-guardrails-middleware/baselines/golden-digest.txt")
 	d := Deps{
 		Catalog: &fakeCatalog{}, Orders: &fakeOrders{},
 		AfterSales: &fakeAfterSales{}, Inventory: fakeInventory{}, RAG: fakeRAG{},
@@ -170,11 +171,16 @@ func TestGuardGoldenBaseline(t *testing.T) {
 		t.Logf("golden equivalence OK: %s", tag)
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	// RECORD mode -> .tmp scratch only; committed anchor is re-baselined by hand.
+	scratch := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01/GUARD-GOLDEN-BASELINE.txt")
+	if err := os.MkdirAll(filepath.Dir(scratch), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte(fmt.Sprintf("%s %s\n", tag, time.Now().UTC().Format(time.RFC3339))), 0o644); err != nil {
+	if err := os.WriteFile(scratch, []byte(fmt.Sprintf("%s %s\n", tag, time.Now().UTC().Format(time.RFC3339))), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("golden baseline %s", tag)
+	if anchor, e := os.ReadFile(path); e == nil && !strings.Contains(string(anchor), tag) {
+		t.Logf("NOTE: golden digest %s differs from committed anchor %s (VERIFY mode would fail)", tag, strings.TrimSpace(string(anchor)))
+	}
+	t.Logf("golden baseline %s (scratch %s)", tag, scratch)
 }

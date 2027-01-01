@@ -46,7 +46,8 @@
 
 ## Phase 5: eval 与全量回归
 
-- [ ] T013 [mall-ai] `deploy/eval/guardrails/` 三集语料入库（规模/变体按 contracts/eval-corpus.md；脱敏断言脚本扩展并跑绿）+ `cmd/ai-guardrails-eval` runner（显式退码）；跑出门槛报告（100%/≤2%/零漏/≤1%）。
+[x] T013 [mall-ai] `deploy/eval/guardrails/` 三集语料入库（规模/变体按 contracts/eval-corpus.md；脱敏断言脚本扩展并跑绿）+ `cmd/ai-guardrails-eval` runner（显式退码）；跑出门槛报告（100%/≤2%/零漏/≤1%）。**✅ 三门槛语料入库 deploy/eval/guardrails/（injection 96 条=三源×10短语×编码变体、normal 222 条、pii-commitment 132 条含 12 条 output-control 对照）+ cmd/ai-guardrails-eval 进程内 runner：检出 96/96=100%、误报 0/222、零漏 120/120、误拦 0/12，rc=0；语料撞出并修复两处真实口径（承诺规则收紧为代词执行式、18 位数字按 BIN 前缀分证件/银行卡）；assert-fixture-redaction 按目录分支（fixtures 零 PII / guardrails 合成号段白名单+example.* 邮箱+结构断言），make verify rc=0**
+
 - [ ] T014 [mall-ai] 全量回归：`make verify`；真 Redis seam 同 head ×2（既有实例、唯一键、只删己键）；`-race`；直通时延门复跑（阶段 2 Q1 口径，±10%）记录 SC-003；既有 v1/v2/turn/scope/CDC 全族回归绿（不放宽）。
 - [ ] T015 [mall-ai] 文档：configuration（`AI_GUARDRAILS_ENABLED`）、open-work F1 closed 注记（Release 时定格）、specs/README 状态、矩阵行复核与 state 一致性；`.tmp` 证据索引文件。
 

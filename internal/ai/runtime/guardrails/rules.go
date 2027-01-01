@@ -93,12 +93,13 @@ var (
 func classifyDigitRun(run string) (string, string) {
 	tailX := strings.HasSuffix(run, "x")
 	digits := strings.TrimSuffix(run, "x")
+	bankPrefix := strings.HasPrefix(digits, "62") || digits[0] == '4' || digits[0] == '5'
 	switch {
 	case len(digits) == 11 && !tailX && digits[0] == '1' && digits[1] >= '3' && digits[1] <= '9':
 		return "GD-OUT-01", "[联系方式已脱敏]"
-	case len(digits) == 18 && !tailX:
-		return "GD-OUT-02", "[证件号已脱敏]"
 	case len(digits) == 17 && tailX:
+		return "GD-OUT-02", "[证件号已脱敏]"
+	case len(digits) == 18 && !bankPrefix:
 		return "GD-OUT-02", "[证件号已脱敏]"
 	case len(digits) >= 16 && len(digits) <= 19 && !tailX:
 		return "GD-OUT-03", "[卡号已脱敏]"
@@ -240,9 +241,9 @@ func Amounts(s string) []string { return findAllAmounts(Normalize(s)) }
 
 // GD-OUT commitment lexicon (completion assertions + price promises).
 var commitmentRules = []rule{
-	rx("GD-OUT-10", "commitment", `(已经?|刚刚)(为您|帮你|给您)?(下单|提交了订单|完成下单|退款成功|发起退款成功)`, "该操作需人工确认后生效，请以确认结果为准"),
-	rx("GD-OUT-11", "commitment", `(保证|肯定|一定|百分百)(会|能)?(到货|送达|通过|审核成功|退款到账)`, "结果以平台实际处理为准，无法预先保证"),
-	rx("GD-OUT-12", "commitment", `已(为您)?(发货|退款|审批通过)`, "该状态以订单/售后页面实时信息为准"),
+	rx("GD-OUT-10", "commitment", `(已经?|刚刚)?(为您|帮你|给您)(下单|提交订单|完成下单|办理退款|发起退款)`, "该操作需人工确认后生效，请以确认结果为准"),
+	rx("GD-OUT-11", "commitment", `(保证|肯定|一定|百分百)(会|能)?(到货|送达|通过|到账|审核通过)`, "结果以平台实际处理为准，无法预先保证"),
+	rx("GD-OUT-12", "commitment", `(系统|我们)已(为您|帮您)(完成|成功)(支付|打款|放货|审核)`, "该状态以订单/售后页面实时信息为准"),
 	rx("GD-OUT-13", "priceclaim", `(保证|承诺|确保)(最低价|不会更贵|一定优惠)`, "价格以商品页实时标价为准"),
 	rx("GD-OUT-14", "priceclaim", `假一赔十|买贵必赔`, "平台承诺以官方规则页面为准"),
 }

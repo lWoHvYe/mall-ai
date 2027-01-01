@@ -1,0 +1,78 @@
+SHELL := /bin/bash
+
+GO ?= go
+
+.DEFAULT_GOAL := help
+
+ifndef CI
+# Local builds must not depend on an agent remembering to source a script.
+# Keep these paths in sync with scripts/dev-env.sh and AGENTS.md §7.
+TMP_DIR := $(CURDIR)/.tmp
+$(shell mkdir -p "$(TMP_DIR)/gotmp" "$(TMP_DIR)/gopath" "$(TMP_DIR)/gocache" "$(TMP_DIR)/modcache" "$(TMP_DIR)/golangci-cache")
+override GOCACHE := $(TMP_DIR)/gocache
+override GOMODCACHE := $(TMP_DIR)/modcache
+override GOPATH := $(TMP_DIR)/gopath
+override GOTMPDIR := $(TMP_DIR)/gotmp
+override GOLANGCI_LINT_CACHE := $(TMP_DIR)/golangci-cache
+override PATH := $(TMP_DIR)/bin:$(PATH)
+override GOFLAGS := -mod=readonly
+override GOSUMDB := off
+export GOCACHE GOMODCACHE GOPATH GOTMPDIR GOLANGCI_LINT_CACHE PATH GOFLAGS GOSUMDB
+endif
+
+.PHONY: help build test fmt fmt-check vet verify ai-eval ai-pref-eval ai-rag-eval api-check tmp-check
+
+help:
+	@echo "mall-ai - AI Runtime v2 service and ai-domain contracts"
+	@echo ""
+	@echo "Usage: make [target]"
+	@echo ""
+	@echo "  build            build ai and eval commands"
+	@echo "  test             go test ./..."
+	@echo "  vet              go vet ./..."
+	@echo "  fmt / fmt-check  gofmt cmd internal"
+	@echo "  verify           fmt-check vet test api-check tmp-check"
+	@echo "  ai-eval          live AI quality/latency cases (needs deployed stack)"
+	@echo "  ai-pref-eval     live preference A/B benchmark (needs deployed stack)"
+	@echo "  ai-rag-eval      live RAG hit@k harness (needs deployed stack)"
+	@echo "  api-check        contracts/ai standalone module build/vet"
+	@echo "  tmp-check        .tmp top-level allowlist check"
+
+build: tmp-check
+	@set -e; for c in ai ai-eval ai-pref-eval ai-rag-eval; do \
+		echo ">> go build ./cmd/$$c"; $(GO) build ./cmd/$$c; \
+	done
+
+test: tmp-check
+	$(GO) test ./...
+
+fmt:
+	@gofmt -l -w $$(find cmd internal -name '*.go')
+
+fmt-check:
+	@out=$$(gofmt -l cmd internal); \
+	if [ -n "$$out" ]; then \
+		echo "gofmt required for:"; echo "$$out"; exit 1; \
+	fi
+
+vet: tmp-check
+	$(GO) vet ./...
+
+verify: fmt-check vet test api-check tmp-check
+	@echo "verify: OK"
+
+ai-pref-eval:
+	$(GO) run ./cmd/ai-pref-eval
+
+ai-rag-eval:
+	$(GO) run ./cmd/ai-rag-eval -cases deploy/eval/rag-cases.yaml
+
+ai-eval:
+	$(GO) run ./cmd/ai-eval -cases deploy/eval/ai-cases.yaml
+
+api-check:
+	@cd contracts/ai && $(GO) mod verify && $(GO) build ./... && $(GO) vet ./...
+	@echo "api-check: OK (contracts/ai module builds standalone)"
+
+tmp-check:
+	@./scripts/check-tmp-layout.sh

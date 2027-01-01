@@ -14,7 +14,7 @@
 
 ## Phase 2: Foundation（T004 后开始）
 
-- [ ] T004b [mall-ai] Q6=B 契约切片（先于 feedback 实现；同 Q7 先例纪律）：`contracts/ai/api/proto/mall/ai/v1/ai.proto` 的 `AIFeedbackRequest` 新增 `bool admin = 5;` + `AIChatContext context = 6;`（1–4 零变更）；按 contracts/ai/README protoc 36.2 命令 regen `api/gen`（既有消息/stub 不动）；`cd contracts/ai && go build ./... && go vet ./...`；更新 contracts/ai/README C-A 段（v1.2.0 计划：additive optional）+ BINDING 新草稿 SHA 行；不合 main、不打 tag。
+- [x] T004b [mall-ai] Q6=B 契约切片（先于 feedback 实现；同 Q7 先例纪律）：`contracts/ai/api/proto/mall/ai/v1/ai.proto` 的 `AIFeedbackRequest` 新增 `bool admin = 5;` + `AIChatContext context = 6;`（1–4 零变更）；按 contracts/ai/README protoc 36.2 命令 regen `api/gen`（既有消息/stub 不动）；`cd contracts/ai && go build ./... && go vet ./...`；更新 contracts/ai/README C-A 段（v1.2.0 计划：additive optional）+ BINDING 新草稿 SHA 行；不合 main、不打 tag。**✅ 5889b79 + 登记 commit：grpc stub 经人工回退避免本地插件 1.6.2 vs 钉版 1.5.1 churn；双模块 build/vet 绿；go.mod 绑定 pseudo+replace（feature 分支，pre-main-guard 把关）**
 - [ ] T005 [mall-ai] 实现 `internal/services/ai/scope.go`：SessionScope 派生 + ScopeID 哈希 + 窗口键/索引键构造——使 T002 归一化组转绿。逐字段实现 data-model.md §1：`SessionScope.Surface`（admin 派生枚举）、`SessionScope.ContextKind`（白名单）、`SessionScope.ContextRef`（strip+128 截）、`SessionScope.RuntimeNS`（空→d）、`SessionScope.ClientSessionID`（trim/64 截/空→default），归一化规则以 data-model.md §1 表为 canonical，本任务不复制约束正文。**重构原则 P-1**：同步删除/重设计旧 `(uid, sid)` 签名与 `sessionKey()`，不留包裹兼容层。
 - [ ] T006 [mall-ai] 配置接线 `AI_RUNTIME_NS`：`internal/platform/config` + `cmd/ai` 注入路径 + `docs/configuration.md` 条目——使 T002 config 组转绿。
 

@@ -1,0 +1,21 @@
+# mall-ai ADR index（重新起册）
+
+> 历史 ADR 全部留在 gin-kratos-gorm 仓 `docs/adr/` 作历史（试点方案 §5）；本仓 ADR 索引自 2027-01-01 迁入后重新起册，仅供未来 mall-ai 自身 ADR 使用，并回链相关历史 ADR；不复制正文。
+> 新 ADR 在本目录从 `0001` 起编号；编号独立于 gin-kratos-gorm 的 ADR 序列。
+
+## 与 ai 域相关的历史 ADR（权威正文在 gin-kratos-gorm 仓 `docs/adr/`）
+- ADR-0001 internal trust — `gin-kratos-gorm/docs/adr/0001-internal-trust.md`
+- ADR-0004 P3-0 contract and production scope — `gin-kratos-gorm/docs/adr/0004-p3-0-contract-and-production-scope.md`
+- ADR-0019 ai hitl tool safety — `gin-kratos-gorm/docs/adr/0019-ai-hitl-tool-safety.md`
+- ADR-0020 ai chat orchestration — `gin-kratos-gorm/docs/adr/0020-ai-chat-orchestration.md`
+- ADR-0021 ai rag versioned index — `gin-kratos-gorm/docs/adr/0021-ai-rag-versioned-index.md`
+- ADR-0022 ai provider runtime — `gin-kratos-gorm/docs/adr/0022-ai-provider-runtime.md`
+- ADR-0023 ai ops brief — `gin-kratos-gorm/docs/adr/0023-ai-ops-brief.md`
+- ADR-0024 ai knowledge surfaces — `gin-kratos-gorm/docs/adr/0024-ai-knowledge-surfaces.md`
+- ADR-0046 spec authority model — `gin-kratos-gorm/docs/adr/0046-spec-authority-model.md`（按该仓索引为准）
+- ADR-0050 ai turn action protocol — `gin-kratos-gorm/docs/adr/0050-ai-turn-action-protocol.md`
+- ADR-0055 AC verification governance — `gin-kratos-gorm/docs/adr/0055-ac-verification-governance.md`
+- ADR-0056 SPEC-0039 stop/retention record — `gin-kratos-gorm/docs/adr/0056-*`（按该仓 ADR 索引）
+
+## mall-ai ADR
+（尚无；新决策在需求出现时按流程创建。）

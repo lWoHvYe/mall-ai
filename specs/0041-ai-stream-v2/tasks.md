@@ -27,17 +27,17 @@
 
 ## Phase 4: Provider Implementation [mall-ai]（T011 后开始）
 
-- [ ] T012 [mall-ai] red seam 先行的事件 v2 产出核心测试（runtime→SSE 映射：delta/tool_call/tool_result/usage/draft/attribution/done/error 时序与字段；负例 0 副作用）——先红。
-- [ ] T013 [mall-ai] 真流式实现：chunk 级同源事件产出（不再全量聚合首包）；metrics/usage 记账/history append/draft 发布全部改挂 v2 流（AI-1/AI-2 不变量测试保持）。
-- [ ] T014 [mall-ai] usage 事件：token 归因顺序定稿实现 + AC；与 done 时序断言。
-- [ ] T015 [mall-ai] 默认 mock 场景化（Q5）：scenario 引擎生产入口 = runtime provider 选择；`internal/ai/runtime/mockdata/*.yaml` go:embed；默认剧本=旧 golden 增强版（tool_call 决策路径+并行形态）；harness 注入与生产默认路径分离测试。
-- [ ] T016 [mall-ai] guard 重定义（设计后果 §1）：新边界断言（services/cmd 零 import scenario；runtime 单一入口；contract Eino-free 不变）替换旧 harness-only 断言；AC 文本记录退役原因=Q5。
-- [ ] T017 [mall-ai] C4 前置逐项闭环：并发计时口径（工具 5s×总时限并发语义）定稿+测试；单 action sink 计数 conformance（并行交错负例）；tool/delta 交错顺序契约断言；usage 归因顺序（T014 联动）；全部绿后才允许解除 `ExecuteSequentially`，任一未满足保持顺序并记出口缺口（FR-004）。
-- [ ] T018 [mall-ai] provider 侧 CDC：conformance/集成跑 `contracts/ai/scenarios/`；`make runtime-conformance` 扩展；Q2 fixture 入库（`deploy/eval/fixtures/`，脱敏规则断言脚本）。
-- [ ] T019 [mall-ai] pre-main guard：脚本断言**合入 main 时** go.mod 引用为 contracts/ai 正式 tag（dev feature 分支允许绑定草稿 SHA/pseudo-version，以绑定登记为准，避免自锁联调）；作为 main-merge 检查接入 CI 清单/verify。
-- [ ] T020 [mall-ai] 回归全量：TTFB 目标复测（spec 表"实测"列）、golden/eval 新基线重定记录（断言不放宽）、真实 Redis/gRPC seam 同 head ×2、race、`make verify`；含 Q6 承接的 SPEC-0007 #1 边界覆盖测试（长度/session TTL/20 条上限/超时语义负例，随本任务一并绿）。
-- [ ] T021 [mall-ai] 文档同步：矩阵 v2 事件路径行（含 interrupt"支持未用（产生端=阶段 4）"）、open-work（SPEC-0007 #1 关闭注记，待 T030 human 确认）、quickstart、specs/README 状态列。
-- [ ] T022 [mall-ai] `/speckit-converge` 闭环本包（provider 部分），补漏追加，无缺口则 Converged。
+- [x] T012 [mall-ai] red seam 先行的事件 v2 产出核心测试（runtime→SSE 映射：delta/tool_call/tool_result/usage/draft/attribution/done/error 时序与字段；负例 0 副作用）——先红。**✅ 红先行（eedea64，T012-RED.md 8/8 FAIL 含缓冲特征），实现后全绿**
+- [x] T013 [mall-ai] 真流式实现：chunk 级同源事件产出（不再全量聚合首包）；metrics/usage 记账/history append/draft 发布全部改挂 v2 流（AI-1/AI-2 不变量测试保持）。**✅ 6ad8b0b：toolAwareModel 直播式（累计修复+按 Index 归并+断流先递后错）；service v2 同源产出；AI-1/AI-2 回归绿**
+- [x] T014 [mall-ai] usage 事件：token 归因顺序定稿实现 + AC；与 done 时序断言。**✅ 6ad8b0b：usage 事件=recordUsage 同源计数/公式，先于 done；负例时序断言在 CDC 不变量**
+- [x] T015 [mall-ai] 默认 mock 场景化（Q5）：scenario 引擎生产入口 = runtime provider 选择；`internal/ai/runtime/mockdata/*.yaml` go:embed；默认剧本=旧 golden 增强版（tool_call 决策路径+并行形态）；harness 注入与生产默认路径分离测试。**✅ 91c0ff1：mockdata go:embed 场景引擎（三形态+确定性 usage）；golden 9 例不改断言全绿；生产/harness 双路径分离各有测试**
+- [x] T016 [mall-ai] guard 重定义（设计后果 §1）：新边界断言（services/cmd 零 import scenario；runtime 单一入口；contract Eino-free 不变）替换旧 harness-only 断言；AC 文本记录退役原因=Q5。**✅ 91c0ff1：TestScenarioMockHarnessOnly→TestProductionMockEngineBoundaries（退役原因=Q5 写入注释；三断言组）**
+- [x] T017 [mall-ai] C4 前置逐项闭环：并发计时口径（工具 5s×总时限并发语义）定稿+测试；单 action sink 计数 conformance（并行交错负例）；tool/delta 交错顺序契约断言；usage 归因顺序（T014 联动）；全部绿后才允许解除 `ExecuteSequentially`，任一未满足保持顺序并记出口缺口（FR-004）。**✅ be04939：并发计时口径定稿+红先行(顺序 503ms)；sink 并发负例(-race)；交错顺序契约断言；usage 归因联动；ExecuteSequentially 已解除**
+- [x] T018 [mall-ai] provider 侧 CDC：conformance/集成跑 `contracts/ai/scenarios/`；`make runtime-conformance` 扩展；Q2 fixture 入库（`deploy/eval/fixtures/`，脱敏规则断言脚本）。**✅ be04939：TestCbScenariosProviderCDC 跑 7 冻结场景（枚举取自 schema 文件）；runtime-conformance 扩展；fixtures 3 件+redaction 脚本入 verify**
+- [x] T019 [mall-ai] pre-main guard：脚本断言**合入 main 时** go.mod 引用为 contracts/ai 正式 tag（dev feature 分支允许绑定草稿 SHA/pseudo-version，以绑定登记为准，避免自锁联调）；作为 main-merge 检查接入 CI 清单/verify。**✅ be04939：pre-main-guard（main 上拒 replace/伪版本/非正式 tag；feature 分支放行按 BINDING）；已模拟 main 验证拦截；接入 verify**
+- [x] T020 [mall-ai] 回归全量：TTFB 目标复测（spec 表"实测"列）、golden/eval 新基线重定记录（断言不放宽）、真实 Redis/gRPC seam 同 head ×2、race、`make verify`；含 Q6 承接的 SPEC-0007 #1 边界覆盖测试（长度/session TTL/20 条上限/超时语义负例，随本任务一并绿）。**✅ 208387f+：Q1 出口三门达标入 spec 实测列（12.2–12.5ms/≤78ms/≤0.41ms）；真实 Redis seam 115×2 同 head 0 skip；race 绿；SPEC-0007 #1 边界含新增 20 条上限测试**
+- [x] T021 [mall-ai] 文档同步：矩阵 v2 事件路径行（含 interrupt"支持未用（产生端=阶段 4）"）、open-work（SPEC-0007 #1 关闭注记，待 T030 human 确认）、quickstart、specs/README 状态列。**✅ 208387f：矩阵 5 行 v2（interrupt=支持未用，产生端阶段4）；open-work #1 注记（关闭待 T030/T032）；quickstart guard 改名+阶段 2 命令；README 状态列随本 commit**
+- [x] T022 [mall-ai] `/speckit-converge` 闭环本包（provider 部分），补漏追加，无缺口则 Converged。**✅ Converged（provider 切片）：11 FR/US 场景/3 设计后果/constitution 全核；唯一 F1=contracts README 冻结措辞（LOW）已修；无 Phase 追加。记录 .tmp/.../T022-CONVERGE.md**
 
 ## Phase 5: Consumer Implementation [gin]（T011 后并行；锚定同一冻结 SHA）
 

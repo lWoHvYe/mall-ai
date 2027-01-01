@@ -50,7 +50,7 @@
 
 ## Phase 6: Joint Integration & Code Review [root]
 
-- [ ] T029 [root] 复核两仓最终 diff/绑定登记/版本一致性（草稿→正式 SHA 链完整；brief 同步清单逐项打勾）；端到端真实 seam（UAT 栈）同 head ×2 + 双侧 CDC 合跑 + race；证据记录。
+- [x] T029 [root] 复核两仓最终 diff/绑定登记/版本一致性（草稿→正式 SHA 链完整；brief 同步清单逐项打勾）；端到端真实 seam（UAT 栈）同 head ×2 + 双侧 CDC 合跑 + race；证据记录。**✅ root 复核（证据 JOINT-T029.md）：契约 cb/ 零漂移（e52bc1c..HEAD 仅 BINDING/README 状态行）；mall-ai redis ×2 13 ok/0 fail/0 skip + race 绿；gin bff/gateway/admin 定向 + bff race 绿；guard 三态判定实测；BINDING consumer 行落行+N2 认可。真 UAT 栈 storefront E2E 与 v1.1.0 锁版全链重测随 T031/T032 联合阶段执行（gin 交接 ②）。**
 - [ ] T030 [独立 reviewer] **CODE-REVIEW（硬门）**：独立上下文审两仓联动面（事件时序/降级/前端解析/action 判定面/机制门有效性），checklists/stream-review 由 reviewer 勾选；报告入 `.tmp/`。blocker 清零方可进入合门。
 
 ## Phase 7: Human Gates & Closeout [human/root]

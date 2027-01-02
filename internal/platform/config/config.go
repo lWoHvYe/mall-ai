@@ -169,6 +169,12 @@ type Config struct {
 	AIAgentWallClock      time.Duration
 	AIEntryWallClockTotal time.Duration
 	AIMisrouteMax         int
+	// AIPrerouteOff is the SPEC-0047 explicit escape hatch: true = disable
+	// deterministic pre-routing inside the split topology (0046 ON 原形).
+	// Zero value (unset/illegal env) = ENABLED — the escape hatch must
+	// never fail-open into the known-bad 55% misroute path (fail-toward-
+	// repair; contrast AI_MISROUTE_MAX where 0 is a valid operator choice).
+	AIPrerouteOff bool
 	// AIRateLimit requests per user per AIRateWindow.
 	AIRateLimit  int
 	AIRateWindow time.Duration
@@ -772,6 +778,14 @@ func applyEnv(c *Config) error {
 	if v, ok := os.LookupEnv("AI_AGENT_SPLIT"); ok && strings.TrimSpace(v) != "" {
 		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
 			c.AgentSplitEnabled = b
+		}
+	}
+	if v, ok := os.LookupEnv("AI_PREROUTE"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "off", "false", "0":
+			c.AIPrerouteOff = true
+		default:
+			c.AIPrerouteOff = false // on/true/illegal => enabled (fail-toward-repair, single documented rule)
 		}
 	}
 	if v := os.Getenv("AI_AGENT_MAX_ITERATIONS"); v != "" {

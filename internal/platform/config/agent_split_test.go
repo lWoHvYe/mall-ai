@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"testing"
 	"time"
 )
@@ -58,4 +59,38 @@ func TestMisrouteEnvSemantics(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestPrerouteEnvSemantics(t *testing.T) {
+	// unset => enabled (AIPrerouteOff=false)
+	t.Setenv("AI_PREROUTE", "")
+	os.Unsetenv("AI_PREROUTE")
+	c := &Config{}
+	if err := applyEnv(c); err != nil {
+		t.Fatal(err)
+	}
+	if c.AIPrerouteOff {
+		t.Fatal("unset AI_PREROUTE must enable pre-route (0047 default inside split)")
+	}
+	// explicit escape hatch
+	for _, v := range []string{"off", "FALSE", " 0 "} {
+		t.Setenv("AI_PREROUTE", v)
+		c := &Config{}
+		if err := applyEnv(c); err != nil {
+			t.Fatal(err)
+		}
+		if !c.AIPrerouteOff {
+			t.Fatalf("AI_PREROUTE=%q must disable pre-route", v)
+		}
+		os.Unsetenv("AI_PREROUTE")
+	}
+	// illegal value => enabled (never silently back to the 55% path)
+	t.Setenv("AI_PREROUTE", "garbage")
+	c2 := &Config{}
+	if err := applyEnv(c2); err != nil {
+		t.Fatal(err)
+	}
+	if c2.AIPrerouteOff {
+		t.Fatal("illegal AI_PREROUTE must not disable pre-route")
+	}
 }

@@ -65,10 +65,12 @@ cases:
   - {id: m-service-hours,       tier: heldout-mixed, surface: customer, expect: entry-knowledge,    prompt: "客服工作时间是几点到几点"}
   - {id: m-point-rule,          tier: heldout-mixed, surface: customer, expect: entry-knowledge,    prompt: "积分怎么抵现，抵扣上限的规定是什么"}
   - {id: m-buy-and-refund,      tier: heldout-mixed, surface: customer, expect: lowconf-allowed,    prompt: "之前退的那单钱到了吗？顺便再给我推个同款", alt: [order_aftersales, product]}
-  # ---- blind tier (MJ-2): authored AFTER the lexicon froze (c00a547; git-verified
-  # no preroute.go lexicon edits between c00a547 and these lines) — true out-of-
-  # sample generalization check; scored WITH heldout tiers; lexicon MUST NOT be
-  # edited against blind failures (re-freeze rule, MN-8 discipline).
+  # ---- blind tier (MJ-2): authored AFTER the lexicon froze (c00a547) — true
+  # out-of-sample generalization check; scored WITH heldout tiers; lexicon MUST
+  # NOT be edited against blind failures (re-freeze rule, MN-8). Purity note
+  # (delta-review MJ-N1): 补货 was co-committed with b-restock-alert (its sole
+  # anchor); REMOVED so all 12 blind cases are pure out-of-sample — b-restock
+  # now rides generic 告警; expected pure-blind result 40/42=95.2%.
   - {id: b-vacuum-deal,         tier: blind, surface: customer, expect: product,          prompt: "扫地机器人有没有活动价的时候值得入"}
   - {id: b-monitor-pick,        tier: blind, surface: customer, expect: product,          prompt: "帮我挑台27寸的显示器，写代码用"}
   - {id: b-aftersale-progress,  tier: blind, surface: customer, expect: order_aftersales, prompt: "上个月的售后单现在什么进展"}

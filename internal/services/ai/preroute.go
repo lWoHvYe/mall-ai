@@ -61,7 +61,10 @@ var domainLexicon = map[runtime.Domain][]lexRule{
 	},
 	runtime.DomainOps: {
 		lr("o2-stats", `(销售|营收|销量|卖得|GMV|gmv|经营|走势|业绩)`),
-		lr("o2-alert", `(低库存|断货|告警|缺货|补货)`),
+		// 补货 removed (delta-review MJ-N1): sole anchor co-committed with blind
+		// b-restock-alert — blind purity restored (b-shipping-status remains the
+		// single honest miss; re-freeze rule guards future edits).
+		lr("o2-alert", `(低库存|断货|告警|缺货)`),
 		lr("o2-ops", `(运营建议|运营|店铺|店里)`),
 	},
 }

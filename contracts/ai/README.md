@@ -9,7 +9,7 @@
 - **v1.0.0（已发布）**：初始 C-A AIService 契约（tag `contracts/ai/v1.0.0`）。
 - **v1.1.0（已发布）**：C-A + `AIChatEvent.payload_json`（Q7 additive）；C-B 新增段（`cb/`，冻结 `e52bc1c`，7 scenarios）。
 - **v1.2.0 / v1.3.0（已发布，指针）**：C-A session-scope（SPEC-0043）；C-B HITL v2 载体（SPEC-0045，tag `contracts/ai/v1.3.0`）。
-- **v1.4.0（发布中·本批）**：C-B `agent` 归因观测面载体（SPEC-0046 B4 口径 + SPEC-0047 B2；`cb/split/` 新目录，冻结 7 场景/loader 零触碰；schema 零改动——payload 内部形状历来走 wire-mapping/scenario）。tag 随本分支合 main 批发布。
+- **v1.4.0（发布中·本批）**：C-B `agent` 归因观测面载体（SPEC-0046 B4 口径 + SPEC-0047 B2；`cb/split/` 新目录，冻结 7 场景/loader 零触碰；`events.schema.json` additive——`tool_call/tool_result` 结构化 payload 分支各增 optional `agent` 枚举，required/additionalProperties 零变化，draft/usage/error 分支未触）。tag 随本分支合 main 批发布。
 - **v1.2.0（已发布，SPEC-0043 Q6=B）**：C-A 再次 additive——`AIFeedbackRequest` 新增 optional `admin`(5)/`context`(6)，其余零变更；登记见 `cb/BINDING.md`（tag `contracts/ai/v1.2.0`，随契约切片合入 main）。
 
 - **DRI 裁决（人类 2027-01-01）**：Q1 选 **B1**（AI 域 typed 草案消息，不再引用业务 `Campaign`/`PromotionRule`）；Q2 确认 proto package `mall.ai.v1`；Q3 确认本地 `Empty`。

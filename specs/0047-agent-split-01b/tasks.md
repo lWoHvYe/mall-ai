@@ -43,10 +43,10 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T019 [P] `specs/0040-ai-runtime-v2/matrix.md` AgentAsTool 行追加预路由修订注记（验证面=实际面口径，引用本单 B 矩阵与门轮数据指针）；G3 单一来源自检（判据数字/词表/开关各唯一定义点清单入 commit 注记）
-- [ ] T020 [reviewer] CODE-REVIEW（独立上下文，重点：R-8 防拟合实况审查——词条与题面 n-gram 复制检查、B2 对账判别力、锁 fail-open 路径、三轮数字与宣称一致性）；findings 全闭环
-- [ ] T021 [human] 出口门：呈报三轮表 + （达标）"默认翻正 + v1.4.0 载体"选项 / （未达标）继续 opt-in 定性——判据不重开（§10.36），G5 台账随单
-- [ ] T022 writeback（按 T021 裁决）：configuration `AI_PREROUTE` 行 + specs/README + README + open-work（5b 收口行、判据集长期资产注记）+ pilot 出口记录（mall-governance，提权单文件追加）+（若翻正获批）T014-of-0046 遗留载体批（events.schema agent 字段 + cb/split 场景 + 重放测试 + tag v1.4.0/BINDING 自携）
+- [x] T019 [P] `specs/0040-ai-runtime-v2/matrix.md` AgentAsTool 行追加预路由修订注记（验证面=实际面口径，引用本单 B 矩阵与门轮数据指针）；G3 单一来源自检（判据数字/词表/开关各唯一定义点清单入 commit 注记）
+- [x] T020 [reviewer] CODE-REVIEW（独立上下文，重点：R-8 防拟合实况审查——词条与题面 n-gram 复制检查、B2 对账判别力、锁 fail-open 路径、三轮数字与宣称一致性）；findings 全闭环
+- [x] T021 [human] 出口门：呈报三轮表 + （达标）"默认翻正 + v1.4.0 载体"选项 / （未达标）继续 opt-in 定性——判据不重开（§10.36），G5 台账随单
+- [x] T022 writeback（按 T021 裁决）：configuration `AI_PREROUTE` 行 + specs/README + README + open-work（5b 收口行、判据集长期资产注记）+ pilot 出口记录（mall-governance，提权单文件追加）+（若翻正获批）T014-of-0046 遗留载体批（events.schema agent 字段 + cb/split 场景 + 重放测试 + tag v1.4.0/BINDING 自携）
 - [ ] T023 收口：`/speckit-converge`、真栈拆除 + `stack.env` 绞碎、`.tmp/review/AI-AGENT-SPLIT-01B/` 按 §7 清理（数值已折叠）、终报告（live §4 格式）
 
 ## Dependencies（执行序）

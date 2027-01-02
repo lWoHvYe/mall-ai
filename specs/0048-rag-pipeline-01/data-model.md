@@ -9,6 +9,7 @@
 | ID（`<prefix>:<kind>:<ref>`） | `Document.ID` | 生成规则不变（字节级兼容锚） |
 | Content | `Document.Content` | 现 content 字段原样 |
 | Kind / Score / Tokens / 载荷元数据 | `Document.Meta[kind\|score\|tokens\|payload]` | Meta 键集封闭；score 仅观测面透传（融合层重算） |
+| ProductID / content_hash | `Document.Meta[product_id\|content_hash]` | hash 幂等面（Upsert/Reconcile 跳变依赖）——映射往返无损断言含此二键 |
 
 不变式：映射双向无损（往返等值测试）；`Meta` 键不得进入授权判断（AI-3）。
 
@@ -26,7 +27,7 @@
 
 | 集合/参数 | 定义 | 测试 |
 |---|---|---|
-| guardSet | pointer ∪ alias ∪ 在建 lease 前缀 ∪ 宽限窗内新发布 | 三集合逐一钉死 + 并发 build 负例（宁漏删） |
+| guardSet | pointer.index ∪ alias 目标 ∪ registry/在建 lease ∪ 宽限窗内新建（含 registry 外孤儿——现状缺陷面，见 R-3 侦察新证） | 三集合逐一钉死 + 并发 build 负例（宁漏删） |
 | graceWindow | max(2×`RAG_ALIAS_REFRESH`, 10m)，configuration 单源 | 边界时刻断言 |
 | 指标 | `mall_ai_rag_recycled_total{result=deleted\|skipped\|failed}` 单点注册 | metrics 断言 |
 

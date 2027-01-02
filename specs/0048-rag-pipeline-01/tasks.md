@@ -27,7 +27,7 @@
 
 - [ ] T010 [US2] Δ2 复核收口：读码取证 tie-break 已确定（fuseRRF id-lex + SliceStable），DELTAS.md 记"不成立→不改"案例；把确定性保证改为**回归测试**（`TestRAGPipelineParity` 增加重复运行方差=0 断言，防未来改动破坏它）
 - [ ] T011 [US2] Δ1/Δ3/Δ4 逐项评估（每项：动机引用→预期→实施或"证据不足不动"结论；实施项独立 commit+语料前后差入 DELTAS.md；劣化即单项 revert，G2b）
-- [ ] T012 [US2] 回收实现 `rag_recycle.go`（publish 成功后 sweep：guardSet−宽限；失败告警+计数）+ `TestRAGRecycle*` 转绿（P4）；0008 §8 supersession 措辞列入收口清单
+- [ ] T012 [US2] 回收实现 `rag_recycle.go`：sweep 输入面=FT._LIST ∪ `ai_kb_v*` 键扫描 ∪ registry（覆盖现状 pruneVersions 只摘注册不删索引的孤儿泄漏，G5#2@0048）；guardSet 六集−宽限窗；失败告警+`recycled_total` 计数；`TestRAGRecycle*` 转绿（P4 含**孤儿索引回收**与 registry 空表负例——现行为回归对照）；0008 §8 supersession 措辞列入收口清单
 - [ ] T013 [US2] T006 四族转绿（P5–P7 真分支命中；swap 原子性断言含在途查询连续性）
 
 ## Phase 5: User Story 3 — 零回退与契约边界（P1）

@@ -15,7 +15,7 @@
 **Decision**: 流程=①在**最终旧实现**上跑回归语料+冻结集，采一次基线（工件 `BASELINE.md`，含逐题 top-5）；②delta 清单表（contracts 模板）逐项填 {动机, 预期影响, 命中测试位, 语料前后差, 门影响}；③每项 delta 独立 commit（可单项 revert）；④全部 delta 收敛后跑官方三轮门。**初始候选清单**（据旧码弱点观察，最终取舍以证据定）：
 - Δ1 `fetch` 深扩与截断策略：现 `limit*4`（cap 40）对 24 文档小库近乎全取——构成变化小，但 hybrid 语义边界应显式化；
 - Δ2 ~~tie-break 确定性~~ **读码取证不成立（2027-01-02）**：fuseRRF 并列已按 id 字典序、rerankLexical 为 SliceStable 且输入序确定——无缺陷则不改；此条保留在清单以证治理流程能拦"想当然 delta"（R-2 机制首案）；
-- Δ3 `rerankLexical` 词重叠权重与 CJK 分词一致性（tokenize 双口径核对）；
+- Δ3 ~~tokenize 双口径~~ **读码取证不成立**：索引侧 `terms` 与查询/rerank 共用同一 `tokenize()+uniqueTokens`（lexicalTerms 单实现）；权重调优仅在基线显示词面侧短板时才立项（证据驱动）；
 - Δ4 lexical 失败回退路径的观测与语义（现仅 warn+计数，回退结果质量不可见）。
 
 **Rationale**: Q1=B 给了改构成的权，但 5 题冻结集功效不足（0047 pref 教训同族）→ 用"语料基线+逐项消融+独立可 revert"把行为变更变成可证过程；tie-break 确定性属"隐性缺陷修复"，即使不带来命中率提升也做（正确性优先）。
@@ -24,7 +24,7 @@
 
 ## R-3 回收模型（Q2 落地）
 
-**Decision**: publish 成功后执行 sweep：候选=扫描 `ai_kb_v*` 版本集 − 护栏{pointer 指向 ∪ alias 指向 ∪ 在建 lease 前缀 ∪ created_at 距今 < 宽限窗}；宽限窗=max(2×`RAG_ALIAS_REFRESH`, 10m)（防在途 follower 仍读旧 alias——非回滚保留，与 Q2"不必保留"兼容）；删除=FT.DROPINDEX + 键批量删；失败 `log.Warn` + 新计数 `mall_ai_rag_recycled_total{result}` 单点注册，不阻断 build 成功语义。0008 §8"指针回滚旧版"行随收口批 supersession（回滚=重建）。
+**Decision**: publish 成功后执行 sweep。**侦察新证（现状缺陷，G5#2@0048）**：现 `pruneVersions` 仅按 7 天摘除 `ai:rag:versions` 注册项，**从不删除版本索引与哈希键**——注册摘除后旧 `ai_kb_v*` 索引/键永久孤儿化（键面泄漏实锤，且"prune"名不副实）。因此回收器输入面必须为：FT 索引枚举（`FT._LIST`）∪ `ai_kb_v*` 键扫描 ∪ registry，减护栏{pointer.index ∪ alias 目标 ∪ 注册/在建 lease ∪ created_at 距今 < 宽限窗 ∪ 无归属但新于宽限窗的在建索引}；registry 条目随删除同步摘除。sweep 触发点：publish 成功后同步标记 + 下轮 build/follower tick 异步执行（崩溃恢复：重启后首个 publish 补扫）；宽限窗=max(2×`RAG_ALIAS_REFRESH`, 10m)（防在途 follower 仍读旧 alias——非回滚保留，与 Q2"不必保留"兼容）；删除=FT.DROPINDEX + 键批量删；失败 `log.Warn` + 新计数 `mall_ai_rag_recycled_total{result}` 单点注册，不阻断 build 成功语义。0008 §8"指针回滚旧版"行随收口批 supersession（回滚=重建）。
 
 **Rationale**: 零保留 + 在途读保护是最小安全线；宽限窗参数进 configuration 单源。
 

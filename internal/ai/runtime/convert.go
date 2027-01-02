@@ -52,6 +52,11 @@ func fromSchemaMessage(m *schema.Message) *contract.Message {
 		Role: contract.Role(m.Role), Content: m.Content,
 		ToolCallID: m.ToolCallID, ToolName: m.ToolName,
 	}
+	// Attribution rides schema.Message.Extra (framework-internal carrier,
+	// never the wire); unknown keys are ignored.
+	if v, ok := m.Extra["agent"].(string); ok {
+		out.Agent = v
+	}
 	if len(m.ToolCalls) > 0 {
 		out.ToolCalls = make([]contract.ToolCall, 0, len(m.ToolCalls))
 		for _, tc := range m.ToolCalls {

@@ -11,6 +11,7 @@ import (
 
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
 	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
+	airuntime "github.com/lWoHvYe/mall-ai/internal/ai/runtime"
 	"github.com/lWoHvYe/mall-ai/internal/platform/config"
 	"github.com/lWoHvYe/mall-ai/internal/platform/grpcx"
 	"github.com/lWoHvYe/mall-ai/internal/platform/log"
@@ -220,7 +221,10 @@ func runService(cfg *config.Config, logger *slog.Logger) {
 		CircuitFailures:        cfg.AICircuitFailures,
 		RuntimeNS:              cfg.AIRuntimeNS,
 		GuardrailsEnabled:      cfg.AIGuardrailsEnabled,
-		CircuitCooldown:        cfg.AICircuitCooldown,
+		AgentSplit:             cfg.AgentSplitEnabled,
+		AgentBounds: airuntime.AgentBounds{MaxIterations: cfg.AIAgentMaxIterations, WallClock: cfg.AIAgentWallClock,
+			TotalWallClock: cfg.AIEntryWallClockTotal, MisrouteMax: cfg.AIMisrouteMax},
+		CircuitCooldown: cfg.AICircuitCooldown,
 	}, ai.ProviderConfig{
 		Provider:   cfg.AIProvider,
 		APIKey:     cfg.DeepSeekAPIKey,

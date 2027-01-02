@@ -57,13 +57,28 @@ func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Messag
 				continue
 			}
 			variant := event.Output.MessageOutput
+			// SPEC-0046: tag carried messages with the emitting agent name so
+			// attribution survives the neutral boundary (split topology;
+			// entry-only streams keep the field empty).
+			// Attribution is normalized to the CLOSED domain enum; names
+			// outside it (entry root, helper agents) carry NO tag —
+			// "absent = entry" (contracts cb-agent-attribution), which also
+			// keeps non-split streams byte-identical (off-equivalence S8①).
+			tag := ""
+			if d := DomainFromAgentName(event.AgentName); d != DomainEntry {
+				tag = string(d)
+			}
 			if variant.Role == schema.Tool {
 				if variant.ToolName != "" {
 					content := ""
 					if variant.Message != nil {
 						content = variant.Message.Content
 					}
-					writer.Send(schema.ToolMessage(content, "", schema.WithToolName(variant.ToolName)), nil)
+					tm := schema.ToolMessage(content, "", schema.WithToolName(variant.ToolName))
+					if tag != "" {
+						tm.Extra = map[string]any{"agent": tag}
+					}
+					writer.Send(tm, nil)
 				}
 				continue
 			}
@@ -78,6 +93,12 @@ func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Messag
 						return
 					}
 					if chunk != nil {
+						if tag != "" {
+							if chunk.Extra == nil {
+								chunk.Extra = map[string]any{}
+							}
+							chunk.Extra["agent"] = tag
+						}
 						if closed := writer.Send(chunk, nil); closed {
 							return
 						}
@@ -86,6 +107,12 @@ func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Messag
 				continue
 			}
 			if variant.Message != nil {
+				if tag != "" {
+					if variant.Message.Extra == nil {
+						variant.Message.Extra = map[string]any{}
+					}
+					variant.Message.Extra["agent"] = tag
+				}
 				if closed := writer.Send(variant.Message, nil); closed {
 					return
 				}
@@ -151,6 +178,10 @@ func buildChatModelAgent(ctx context.Context, cfg AgentConfig, cm model.ToolCall
 		Instruction: cfg.Instruction,
 		Model:       cm,
 		ToolsConfig: adk.ToolsConfig{
+			// SPEC-0046: split topology surfaces child-agent events on the
+			// parent generator (attribution + streaming). Off = pre-split
+			// byte-level behavior preserved (US5#2).
+			EmitInternalEvents: cfg.Split,
 			ToolsNodeConfig: compose.ToolsNodeConfig{
 				Tools: einoTools,
 				// SPEC-0041 T017: C4 prerequisites all green (live merge

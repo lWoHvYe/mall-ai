@@ -18,6 +18,9 @@ type AgentConfig struct {
 	Tools         []contract.Tool
 	Provider      contract.ProviderConfig
 	Admin         bool
+	// Split enables the domain-agent topology (SPEC-0046): AgentTool
+	// internal-event emission + attribution tagging.
+	Split bool
 	// Guardrails carries the neutral guardrail policy (SPEC-0044).
 	Guardrails contract.GuardrailConfig
 	// Logger for guardrail audit lines (nil-safe default applied inside).

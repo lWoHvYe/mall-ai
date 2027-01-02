@@ -90,6 +90,37 @@ func jsonArrayOf(fields map[string]json.RawMessage, key string) (int, bool) {
 	return len(arr), true
 }
 
+// withAgent adds the observation-only attribution key to a payload object
+// (SPEC-0046 Q2=A: payload.agent; absent = entry; never authorization, AI-3).
+func withAgent(payloadJSON, agent string) string {
+	if agent == "" || payloadJSON == "" {
+		return payloadJSON
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(payloadJSON), &m); err != nil {
+		return payloadJSON
+	}
+	enc, err := json.Marshal(agent)
+	if err != nil {
+		return payloadJSON
+	}
+	m["agent"] = enc
+	out, err := json.Marshal(m)
+	if err != nil {
+		return payloadJSON
+	}
+	return string(out)
+}
+
+// attributionPayload is the minimal payload carrier for event types that
+// otherwise have no payload object (delta/draft): {"agent": "..."} only.
+func attributionPayload(agent string) string {
+	if agent == "" {
+		return ""
+	}
+	return `{"agent":"` + agent + `"}`
+}
+
 // toolCallPayload is the cb tool_call envelope: {"name","arguments"}.
 func toolCallPayload(toolName, arguments string) string {
 	raw, err := json.Marshal(map[string]string{"name": toolName, "arguments": arguments})

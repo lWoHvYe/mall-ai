@@ -42,6 +42,11 @@ type agentRunner = contract.Agent
 // the documented rollback surface (AI_GUARDRAILS_ENABLED=false).
 
 func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) (agentRunner, error) {
+	if d.AgentSplit {
+		// SPEC-0046 topology; bounds re-clamped inside runtime (single
+		// source in platform config -> Deps).
+		return buildSplitADKAgent(ctx, cfg, d, admin)
+	}
 	builtTools, err := newTools(d)
 	if err != nil {
 		return nil, err

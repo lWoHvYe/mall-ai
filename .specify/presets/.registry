@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "mall-ai-spec": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:a892f25ea03da09f11a69fab26e7d516ddaea01f113bcc82da4095b64b76b639",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2027-01-02T07:19:15.257136+00:00"
+    }
+  }
+}

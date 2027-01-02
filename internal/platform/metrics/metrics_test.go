@@ -67,3 +67,30 @@ func TestAgentCounterDefinitions(t *testing.T) {
 		}
 	}
 }
+
+func TestRAGRecycledDefinition(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	if err := reg.Register(RAGRecycled); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []string{"deleted", "skipped", "failed"} {
+		RAGRecycled.WithLabelValues(r).Inc()
+	}
+	mfs, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mf := range mfs {
+		if mf.GetName() != "mall_ai_rag_recycled_total" {
+			continue
+		}
+		if len(mf.GetMetric()) != 3 {
+			t.Fatalf("series = %d, want 3", len(mf.GetMetric()))
+		}
+		for _, m := range mf.GetMetric() {
+			if len(m.GetLabel()) != 1 || m.GetLabel()[0].GetName() != "result" {
+				t.Fatalf("label set drifted: %v", m.GetLabel())
+			}
+		}
+	}
+}

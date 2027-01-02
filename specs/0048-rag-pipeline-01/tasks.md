@@ -7,10 +7,10 @@
 
 ## Phase 1: Setup & Gates
 
-- [ ] T001 基线与锚点：0045 双 digest 复验 exit=0；`make verify` 起点绿记录；`.tmp/review/AI-RAG-PIPELINE-01/BASELINE.md`（起点 head、0047 末轮 rag 5/5 指针、§9 四 gap 判定转录=继承/继承/关闭(策略落定)/继承）
-- [ ] T002 [P] 回归语料 `deploy/eval/rag-pipeline-cases.yaml`：≥20 条（base tier≥16：seed 目录/政策的语义改写、跨品类混淆、纯词面/纯语义分侧、否定题）+ 头部 frozen-before-delta 注记；`internal/services/ai/rag_corpus_shape_test.go`：`TestRAGCorpusShape`（结构/下限/doc-ref 存在性；schema 以 data-model.md §4 语料实体为唯一源；红先行=文件先落、断言先写）
-- [ ] T003 [reviewer] PRE-REVIEW（终稿全工件+rag-review R1–R9，独立上下文只读）：findings 清零进 T004
-- [ ] T004 [human] 批准 spec/实施启动（含 Q1=B 证据链形态与 Q2 落地口径追认）
+- [x] T001 基线与锚点：0045 双 digest 复验 exit=0；`make verify` 起点绿记录；`.tmp/review/AI-RAG-PIPELINE-01/BASELINE.md`（起点 head、0047 末轮 rag 5/5 指针、§9 四 gap 判定转录=继承/继承/关闭(策略落定)/继承）
+- [x] T002 [P] 回归语料 `deploy/eval/rag-pipeline-cases.yaml`：≥20 条（base tier≥16：seed 目录/政策的语义改写、跨品类混淆、纯词面/纯语义分侧、否定题）+ 头部 frozen-before-delta 注记；`internal/services/ai/rag_corpus_shape_test.go`：`TestRAGCorpusShape`（结构/下限/doc-ref 存在性；schema 以 data-model.md §4 语料实体为唯一源；红先行=文件先落、断言先写）
+- [x] T003 [reviewer] PRE-REVIEW（终稿全工件+rag-review R1–R9，独立上下文只读）：findings 清零进 T004〔两轮：0BLK×2CMT→APPROVE WITH COMMENTS→D-A..D 全闭；前两次派单 429、第四次成审；B1/B2 修正+侦察 Δ2/Δ3 否决+孤儿泄漏缺陷 G5#2 入账〕
+- [x] T004 [human] 批准 spec/实施启动（含 Q1=B 证据链形态与 Q2 落地口径追认）〔human 2027-01-02："批准实施主体"〕
 
 ## Phase 2: Foundational（红先行）
 

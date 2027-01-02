@@ -17,6 +17,13 @@ var (
 		Help: "HITL dual-authority validation rejections by kind.",
 	}, []string{"kind"})
 
+	// RAGRecycled counts retired-version recycle outcomes (SPEC-0048 §9#3;
+	// observation only). result: deleted|skipped|failed.
+	RAGRecycled = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_rag_recycled_total",
+		Help: "RAG retired-version recycle outcomes (deleted|skipped|failed).",
+	}, []string{"result"})
+
 	// AgentMisroute counts entry-side domain reroutes (SPEC-0046 Q6;
 	// OBSERVATION ONLY — no authorization/terminal meaning).
 	AgentMisroute = prometheus.NewCounterVec(prometheus.CounterOpts{
@@ -438,6 +445,7 @@ func init() {
 		HitlReviewRuns, HitlValidationRejections, HitlInterruptEvents,
 		AgentMisroute,
 		AgentPreroute,
+		RAGRecycled,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,

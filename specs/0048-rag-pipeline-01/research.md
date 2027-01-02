@@ -24,7 +24,7 @@
 
 ## R-3 回收模型（Q2 落地）
 
-**Decision**: publish 成功后执行 sweep。**侦察新证（现状缺陷，G5#2@0048）**：现 `pruneVersions` 仅按 7 天摘除 `ai:rag:versions` 注册项，**从不删除版本索引与哈希键**——注册摘除后旧 `ai_kb_v*` 索引/键永久孤儿化（键面泄漏实锤，且"prune"名不副实）。因此回收器输入面必须为：FT 索引枚举（`FT._LIST`）∪ `ai_kb_v*` 键扫描 ∪ registry，减护栏{pointer.index ∪ alias 目标 ∪ 注册/在建 lease ∪ created_at 距今 < 宽限窗 ∪ 无归属但新于宽限窗的在建索引}；registry 条目随删除同步摘除。sweep 触发点（B1 修正，0008 §5 单一写入方）：**仅 build Job 执行**——publish 成功时对让位版本打降级标记（`ZADD ai:rag:retired <unix-ts> <version>`，同属 build 写面），随后同步执行一次 sweep；崩溃恢复由下一轮 build tick 补扫。ai 进程（follower/reconcile）**零删除职责**。
+**Decision**: publish 成功后执行 sweep。**侦察新证（现状缺陷，G5#2@0048）**：现 `pruneVersions` 仅按 7 天摘除 `ai:rag:versions` 注册项，**从不删除版本索引与哈希键**——注册摘除后旧 `ai_kb_v*` 索引/键永久孤儿化（键面泄漏实锤，且"prune"名不副实）。因此回收器输入面必须为：FT 索引枚举（`FT._LIST`）∪ `ai_kb_v*` 键扫描 ∪ registry，减护栏六集（规范面=data-model.md §3；创建锚仅用于 registry 外孤儿的资格判断，主锚=ai:rag:retired 降级时刻——D-C 收敛引用，不再复列）；registry 条目随删除同步摘除。sweep 触发点（B1 修正，0008 §5 单一写入方）：**仅 build Job 执行**——publish 成功时对让位版本打降级标记（`ZADD ai:rag:retired <unix-ts> <version>`，同属 build 写面），随后同步执行一次 sweep；崩溃恢复由下一轮 build tick 补扫。ai 进程（follower/reconcile）**零删除职责**。
    宽限锚（B2 修正）：失格条件=**降级时刻 + 宽限窗 ≤ now**（非创建锚——刚让位的旧版本 created_at 可能早已超窗，按创建锚会即删，恰伤 Q2 要护的在途读者）。registry 外孤儿无降级记录：仅当版本名可解析出创建时间戳（`{base}_v<unixnano>` 约定）且创建超窗才可删；解析失败一律 skipped（宁漏删）；宽限窗=max(2×`RAG_ALIAS_REFRESH`, 10m)（防在途 follower 仍读旧 alias——非回滚保留，与 Q2"不必保留"兼容）；删除=FT.DROPINDEX + 键批量删；失败 `log.Warn` + 新计数 `mall_ai_rag_recycled_total{result}` 单点注册，不阻断 build 成功语义。0008 §8"指针回滚旧版"行随收口批 supersession（回滚=重建）。
 
 **Rationale**: 零保留 + 在途读保护是最小安全线；宽限窗参数进 configuration 单源。

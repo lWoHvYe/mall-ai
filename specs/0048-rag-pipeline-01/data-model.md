@@ -23,12 +23,12 @@
 | ragIndexer | indexer.Indexer | 文档写入面 | 删除/pointer/alias/lease 不走 Indexer（无此语义，不硬套） |
 | embedderAdapter | embedding.Embedder | EmbedStrings 边界（float32→64） | AC-RAG-01 行为零变化；适配器不改确定性/dim |
 
-## 3. 回收状态（新增瞬态；无新键面）
+## 3. 回收状态（新增一键：`ai:rag:retired` ZSET，member=version，score=降级时刻；其余瞬态）
 
 | 集合/参数 | 定义 | 测试 |
 |---|---|---|
 | guardSet（六集，C3 统一口径） | pointer.index ∪ alias 目标 ∪ registry/在建 lease ∪ **降级未超窗**（`ai:rag:retired` ZSET，B2 锚=降级时刻）∪ registry 外孤儿（仅版本名可解析时间戳且创建超窗才可删；解析失败 skipped）∪ 本轮在建前缀 |
-| 执行体（B1） | 仅 build Job（publish 内联 + 下一 build tick 补扫）；ai 进程零删除（0008 §5 单一写入方） | 三集合逐一钉死 + 并发 build 负例（宁漏删） |
+| 执行体（B1） | 仅 build Job（publish 内联 + 下一 build tick 补扫）；ai 进程零删除（0008 §5 单一写入方） | 六集逐一钉死 + 并发 build 负例（宁漏删） |
 | graceWindow | max(2×`RAG_ALIAS_REFRESH`, 10m)，**锚=降级时刻**（B2）；configuration 单源 | 边界时刻断言 |
 | 指标 | `mall_ai_rag_recycled_total{result=deleted\|skipped\|failed}` 单点注册 | metrics 断言 |
 
@@ -52,5 +52,5 @@
 | P5 | §9#1 reconcile | 漏事件修复/幂等/水位语义（真 Redis） |
 | P6 | §9#2 swap/健康 | 失败→降级→恢复→swap 原子→新版可检索；在途读不断 |
 | P7 | §9#4 故障注入 | provider/Redis 故障：chat 主链语义不恶化、lazy 错误分类不变、0 副作用 |
-| P8 | 键面结构锚 | pointer JSON/索引命名/文档字段名集字节级断言 |
+| P8 | 键面结构锚 | pointer JSON/索引命名/文档字段名集/**`ai:rag:retired` ZSET 形状**（新键入列，D-B）字节级断言 |
 | P9 | 门 | 三轮 5/5×3 ∧ 语料≥基线 ∧ verify/全族/等价锚/C-A 零 diff/电池 |

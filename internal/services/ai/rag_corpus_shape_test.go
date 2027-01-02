@@ -1,6 +1,8 @@
 package ai
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"strings"
 	"testing"
@@ -76,5 +78,23 @@ func TestRAGCorpusShape(t *testing.T) {
 		if !gotBase[id] {
 			t.Fatalf("frozen base id %q missing (base entries cannot be deleted)", id)
 		}
+	}
+	// D-D content-level pin (delta-review): serialize base entries and pin the
+	// digest — editing base query/expectations turns red (full no-edit machinery).
+	var sb strings.Builder
+	for _, c := range doc.Cases {
+		if c.Tier != "base" {
+			continue
+		}
+		sb.WriteString(c.ID + "|" + c.Query + "|" + strings.Join(c.ExpectedAny, ",") + "\n")
+	}
+	sum := sha256.Sum256([]byte(sb.String()))
+	got := hex.EncodeToString(sum[:])
+	if os.Getenv("RAG_CORPUS_DIGEST") != "" {
+		t.Logf("base digest: %s", got)
+	}
+	const want = "e846d0524b8ccf7ab658c6a5209373d7b411808a52045fc3cb44ec6874fe2a45"
+	if got != want {
+		t.Fatalf("base-tier content digest drift: got %s (base entries immutable; additions use tier=added-<date>)", got)
 	}
 }

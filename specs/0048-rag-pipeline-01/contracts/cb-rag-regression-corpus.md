@@ -24,4 +24,4 @@
 | 参数 | 值/来源 | 说明 |
 |---|---|---|
 | RAG 回收宽限窗 | `max(2×RAG_ALIAS_REFRESH, 10m)` | 非保留档（Q2=零保留）；只护在途读 |
-| 护栏三集合 | pointer/alias/在建 lease | 永不删；宁漏删不误删（skipped 计数） |
+| 护栏六集 | pointer.index/alias 目标/registry·在建 lease/降级未超窗（`ai:rag:retired`，锚=降级时刻）/可解析超窗孤儿/本轮在建 | 永不删；宁漏删不误删（skipped 计数）；执行体仅 build Job |

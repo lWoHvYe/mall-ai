@@ -42,7 +42,7 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T017 [P] canonical 承接（C2 全列）：0008 §9 状态行（#1/#2/#4→收口指针、#3→关闭+策略）、§8 回滚行 supersession（引 Q2）、§4 AC-RAG-03 行 delta 注记（引 Q1=B+DELTAS 终表）、**§3.3 "旧 index 保留；清理策略待定"行、§5 表注"旧版本保留"、§7 "不自动删"行** 随零保留改写（三行齐，勿留 canonical 教"不自动删"）；README 矩阵"检索构成"行更新；specs/README + 根 README 阶段 6 行；configuration RAG 行复核（G3 单源自检清单入 commit 注记）
+- [ ] T017 [P] canonical 承接（C2 全列）：0008 §9 状态行（#1/#2/#4→收口指针、#3→关闭+策略）、§8 回滚行 supersession（引 Q2）、§4 AC-RAG-03 行 delta 注记（引 Q1=B+DELTAS 终表）、**§3.3 "旧 index 保留；清理策略待定"行、§5 表注"旧版本保留"**并新增 `ai:rag:retired` → build Job 写入方行**、§7 "不自动删"行** 随零保留改写（勿留 canonical 教"不自动删"）；README 矩阵"检索构成"行更新；specs/README + 根 README 阶段 6 行；configuration RAG 行复核（G3 单源自检清单入 commit 注记）
 - [ ] T018 [reviewer] CODE-REVIEW（独立上下文；重点 R3 delta 归因诚实、R2 契约未动实证、R5 回收误删面、R7 门数字与宣称对表、语料防拟合实况）；findings 全闭环
 - [ ] T019 [human] 出口门：三轮表+DELTAS 终表+G5 台账呈报；Release 定性（合入 main；0008 版本推进由 human 裁）
 - [ ] T020 writeback：SPEC-0008 canonical 落字（按 T019 裁决）、0040 matrix RAG 行（若涉）、pilot 出口记录（mall-governance 提权单文件）、open-work 收口行（含 0008 gaps 清零声明）

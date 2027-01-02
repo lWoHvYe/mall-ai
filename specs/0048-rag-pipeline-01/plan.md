@@ -22,7 +22,7 @@ Q1=B（human）：借迁移调整检索构成，出口门"rag 5/5×3 不劣化"�
 | AI-2 授权单源 | PASS | 检索无授权面；工具面零触碰 |
 | AI-3 观测/身份 | PASS | 既有 rag 指标沿用+新增 recycled 计数单点注册；不消费归因 |
 | AI-8 eval 证据（承重） | PASS(设计) | 三层证据：frozen 5 题门×3 + 回归语料基线对照 + 构成 delta 清单逐项证据位；语料先于调整入库（防拟合） |
-| 宪法迁移/状态悬崖条款 | PASS(设计) | 整链切换无双写；回收护栏三集合；宽限窗防在途读断档 |
+| 宪法迁移/状态悬崖条款 | PASS(设计) | 整链切换无双写；回收护栏六集（降级时刻锚）；宽限窗防在途读断档 |
 
 ## Project Structure
 
@@ -42,7 +42,7 @@ specs/0048-rag-pipeline-01/
 internal/services/ai/
 ├── rag.go                    # 重组：Search->hybridRetriever 组合；indexer 化写入路径；保留 pointer/alias/lease 自研段
 ├── rag_eino.go               # NEW: schema.Document 映射 + vectorRetriever/lexicalRetriever/hybridRetriever + ragIndexer + embedder 适配（eino 接口）
-├── rag_recycle.go            # NEW: 发布后回收（三集合护栏+宽限窗）与清理指标
+├── rag_recycle.go            # NEW: 发布后回收（六集护栏+降级时刻宽限，仅 build Job 执行）与清理指标
 ├── rag_reconcile_test.go     # §9#1 继承：真 Redis 对账直接测试
 ├── rag_health_swap_test.go   # §9#2 继承：失败->降级->恢复->swap->健康位全链
 ├── rag_faultinject_test.go   # §9#4 继承：provider/Redis 故障注入，chat 主链与 lazy 语义断言
@@ -61,14 +61,14 @@ docs/configuration.md         # RAG 回收参数行（宽限窗/护栏集，单�
 | D-1 | eino 抽象只作**接口骨架**（Document/Indexer/Retriever/Embedder 适配），算法与运维面保留自研（提案 C8/D6 线） | R-1 |
 | D-2 | 对外 `RAGSearcher/RAGIndex` 签名与错误语义不变；SearchKnowledge 零触碰 | R-1/US1#3 |
 | D-3 | 构成 delta 治理：先旧实现基线（回归语料）→ 每项 delta 单列（动机/预期/证据位）→ 全门复验；无主改动=审查红线 | R-2 |
-| D-4 | 回收模型：publish 成功后清扫"非（pointer ∪ alias ∪ 在建）∧ 超宽限"的版本；宽限=max(2×RAG_ALIAS_REFRESH,10m)；失败告警不阻断 | R-3 |
+| D-4 | 回收模型（B1/B2 修正）：publish 时 ZADD `ai:rag:retired`（降级时刻），sweep=publish 内联 + 下一 build tick 补扫；删除=非六集护栏 ∧（降级时刻+max(2×RAG_ALIAS_REFRESH,10m) ≤ now）；孤儿按可解析 `_v<unixnano>` 创建超窗，解析失败 skipped；仅 build Job 执行；失败告警不阻断 | R-3 |
 | D-5 | 语料防拟合：≥20 查询先于 delta 入库；frozen rag-cases 禁改；调整证据双轨 | R-4 |
 | D-6 | 无双栈：代码级整链切换；特征化锚=键面结构+（未改构成部分）字段格式 | R-5 |
 
 ## Risk & Rollback
 
 - **质量回退风险（B 路线主险）**：5 题冻结集统计功效有限 → 回归语料 + 逐 delta 消融位；任一 delta 语料劣化即回退该项（G2b 两假设即停）。
-- **回收误删**：三集合护栏 + 单测负例（在建/刚发布/并发 build）；宁漏删不误删（漏删计入告警）。
+- **回收误删**：六集护栏（降级时刻锚）+ 单测负例（刚降级/可解析孤儿/并发 build）；宁漏删不误删（漏删计入 skipped 告警）。
 - **AC-RAG-01 被迫变更**：适配层设计如出现 float32/64 或语义损失 → 停手上报 root（§10.42）。
 - **回滚**：本单为整链替换——回滚=revert merge commit（无数据迁移残留；回收只删自己发布的旧版本）。
 

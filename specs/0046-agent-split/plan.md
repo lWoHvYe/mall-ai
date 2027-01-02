@@ -62,7 +62,7 @@ internal/ai/runtime/
 
 internal/services/ai/
 ├── domain_agents.go      # 新增：域→工具映射 + entry 路由指令（含重路由 N=1 语义）+ 单开关装配
-├── adk_agent.go/config   # services Config 增 AgentSplit 开关（默认 off=0045 形态，出口验收后再议默认）
+├── agent.go / provider_config.go   # services 侧 Config 增 AgentSplit 开关（默认 off=0045 形态，出口验收后再议默认）
 ├── event_payload.go      # 改：v2 payload 补 agent 归因（emit 时从 contract.Message.Agent 取）
 └── service.go            # usage 聚合点核对（多源 usage 帧折叠为单事件；Q3）
 
@@ -78,7 +78,7 @@ specs/0040-ai-runtime-v2/matrix.md  # AgentAsTool 事件/sink 跨边界 capabili
 2. **D-2 归因通道**：runtime 映射层读 `event.AgentName` → 中性 `Message.Agent`（可选）→ services 事件 payload `agent` 字段；子事件与父事件同通道排序天然保持（框架 generator 转发）。
 3. **D-3 usage 聚合**：services 在 turn 收尾折叠所有源（entry+子+重路由）usage 帧为**单条** usage 事件（Q3=A）；预算扣减点不变（turn 结束真实总量）。
 4. **D-4 重路由状态机**：entry 侧工具级错误分类（错域=deny/空结果特征码）→ 至多 1 次跨域重投（同一 sink/ctx 值通道）；再失败→拒答话术（不 error 终态）。判定与计数入指标（misroute_total{from,to}）。
-5. **D-5 硬上界**：每 agent MaxIterations≤8 + wall-clock（值 plan 定死，改值回 plan——沿 0045 纪律）；整 turn 总上界=各层之和封顶；子超时以工具错误回 entry。
+5. **D-5 硬上界**：每 agent MaxIterations≤8 + wall-clock 45s（子）/ entry 总 90s（=45×2 重路由最坏路径，≤kratos 120s 服务器超时）——**数值单源=data-model §1 + T002 常量**，本行仅指针（MN-4 修正自指矛盾）；子超时以工具错误回 entry。
 6. **D-6 回退开关**：`AI_AGENT_SPLIT=false`（默认 false 上线，出口验收后经 human 翻默认）→ 构造 0045 单体形态；等价锚=既有双 digest + 新 split 形态的等价事件序列比对测试（同一脚本模型双跑）。
 7. **D-7 C-B minor**：`agent` 可选枚举字段（entry|product|order_aftersales|marketing|ops|router? 无 router——子工具调用归因域）；envelope 结构不动；场景新增（split 事件序 + 旧 consumer 忽略复验）；tag v1.4.0 自携。
 8. **D-8 错域率**：定义=（触发重路由或最终拒答的 eval 题数）/总题数，于冻结数据集复跑实测；阈值 plan 定（拟 ≤6.7%＝15 例集内 ≤1 例触发重路由且 0 例因此答错）；入矩阵/Release record。

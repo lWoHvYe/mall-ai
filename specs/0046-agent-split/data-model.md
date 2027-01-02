@@ -6,7 +6,7 @@
 
 | 字段 | 约束 | 说明 |
 |---|---|---|
-| domain | 枚举 `entry\|product\|order_aftersales\|marketing\|ops` | 归因命名唯一源（runtime 常量表，research R-2） |
+| domain | 枚举 `entry\|product\|order_aftersales\|marketing\|ops`（spec 行文 order-aftersales 一律以枚举 `order_aftersales` 为准，MN-8） | 归因命名唯一源（runtime 常量表，research R-2） |
 | surface | `customer\|admin` | 域 agent 仅挂授权允许的工具集（R-1 表）；跨面组合非法=构造期断言 |
 | tools[] | 代码静态表 | 与策略表（guardrails policy）交叉一致断言用例 |
 | bounds | MaxIterations≤8；wall-clock ≤ 45s（子）/60s（entry，含全部子预算） | 数值 plan 定死（research D-5 纪律，改值回 plan） |
@@ -42,7 +42,7 @@ route(first) ──正常完成──> done
 ## 校验矩阵（新增用例族 ↔ 判定点）
 
 | # | 注入/场景 | 期望 |
----|---|---|
+|---|---|---|
 | S1 | 子内 draft_campaign | draft 事件恰 1（FR-012 计数含子），agent=marketing |
 | S2 | 双子并发抢发 draft | 超限整 turn 失败判定不变（Q5），无半成品 action 落库 |
 | S3 | 子内工具带 user_id 参数变体 | GD-AX-03 denied（身份仅 ctx 通道，R-4） |
@@ -50,5 +50,5 @@ route(first) ──正常完成──> done
 | S5 | 错域题面首域空结果 | 至多 1 次重路由，命中域答复；misroute 计数 +1 |
 | S6 | 首域已出 draft 再判错域 | 不重路由（状态机防双草案） |
 | S7 | 子 wall-clock 越界 | 工具级错误→entry 兜底；终态仍 done（话术）非 error |
-| S8 | split off | 事件序列与 0045 等价（除无 agent 字段路径外逐字段，R-7 双跑） |
+| S8 | 等价两轨（R-7/MJ-3）：①off vs 0045 基线逐字段（特征化）；②on vs off 用户可见面五元组（答案 delta 文本/draft 位点与数量/usage 总量/turn_id/终态），AgentTool 伪工具帧排除在比对外 |
 | S9 | 旧 consumer（忽略 agent 字段） | 既有 v2 处理零破坏（frozen set + CDC 复跑） |

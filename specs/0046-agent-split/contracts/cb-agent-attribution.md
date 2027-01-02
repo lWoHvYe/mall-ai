@@ -23,6 +23,11 @@
 
 - `contracts/ai/cb/review/` 同级新增 `split/agent-attribution.json` 观测形状示例（provider 面场景，traceability → SPEC-0046 FR-002/Q2）；执行义务=services 侧 `TestDomainSplitAttribution`（红先行）+ 既有 CDC 复跑证明旧场景零扰动。
 
+## 观测面注记（MN-9）
+
+- split on 形态下，AgentTool 的**伪工具帧**（tool_call/tool_result，工具名=域名）会出现在 wire 面——对旧 consumer 是**可见增量**（按普通工具帧渲染，无害但非零感知）；轨②等价比对显式排除该帧类（research R-7）。
+- C-B 既有 `attribution` **事件类型**（偏好引用面，type enum 9 值之一）与新增 `agent` **payload 字段**正交，命名近似仅此声明防混淆。
+
 ## BINDING.md
 
-- v1.4.0 tag 行（commit 绑定）+ 影响声明（零必须改动 + 默认开关 off 期间字段可为缺省）+ go.mod require 现状注记（主模块维持 v1.3.0 引用位，Go 包内容变化仅 gen 类型加字段——如生成码变化则记录重测）。
+- v1.4.0 tag 行（commit 绑定）+ 影响声明（零必须改动 + 默认开关 off 期间字段可为缺省）+ go.mod require 现状注记（主模块 go.mod 现 require `contracts/ai v1.2.0`（MN-6 修正；0045 BINDING 同口径）；本 delta 如涉生成码变化则记录重测后再议 require 升级）。

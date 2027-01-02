@@ -6,7 +6,7 @@
 ## Phase 1: Setup
 
 - [ ] T001 [mall-ai] 基线与锚点：0045 双 digest 复验（split off 态）记录起点；`.tmp/review/AI-AGENT-SPLIT-01/BASELINE.md`（长期锚一律入库 `specs/0046-agent-split/baselines/`，0044/0045 纪律）。
-- [ ] T002 [mall-ai] `internal/platform/config/`：`AI_AGENT_SPLIT` bool env（默认 false）+ `AIAgentBounds`（每 agent MaxIterations≤8/wall-clock 45s、entry 总 60s——常量单源，改值回 plan）；`internal/platform/metrics/` 新增 `mall_ai_agent_misroute_total{from,to}` 单点注册（防双注册事故纪律）+ config 单测。
+- [ ] T002 [mall-ai] `internal/platform/config/`：`AI_AGENT_SPLIT` bool env（默认 false）+ `AIAgentBounds`（每 agent MaxIterations≤8/wall-clock 45s；**entry 总封顶 90s**=45s×2 重路由最坏路径可容纳，且 ≤ kratos 120s 服务器超时——算术注记入码，改值回 plan，MN-4）+ `AI_MISROUTE_MAX`（默认 1，spec Q6"N=1 并可配"落点，MN-5）；`internal/platform/metrics/` 新增 `mall_ai_agent_misroute_total{from,to}` 单点注册（防双注册事故纪律）+ config 单测。
 
 ## Phase 2: Foundational（红先行——分类标注）
 
@@ -27,12 +27,12 @@
 ## Phase 5: User Story 3 — usage/预算/观测（P1）
 
 - [ ] T010 [mall-ai] S4 usage 聚合用例：子帧 ResponseMeta 经映射入同 turn 累加、单事件不变、recordUsage/预算同源；发现框架丢帧则按 R-3 Risk 锚补搬运（同批 commit）。
-- [ ] T011 [mall-ai] S5/S6/S7 重路由与降级：`misroute_total` 计数、NO_MATCH_HINT 信号判定（R-5）、子 wall-clock 越界→工具错误→entry 兜底话术、终态仍 done；误判保险（已有 draft/tool 事件不重路由）用例。
+- [ ] T011 [mall-ai] S5/S6/S7 重路由与降级（钉名 `TestMisrouteRerouteOnce` / `TestNoRerouteWhenDraftEmitted` / `TestSubWallClockFallbackDone`）：`misroute_total` 计数、NO_MATCH_HINT 信号判定（R-5）、子 wall-clock 越界→工具错误→entry 兜底话术、终态仍 done；误判保险（已有 draft/tool 事件不重路由）用例。
 
 ## Phase 6: User Story 4 — 出口质量与成本门（P1）
 
-- [ ] T012 [mall-ai] 真栈 split on/off 双跑冻结集（quickstart §4）：三面指标对表、token 放大比（中位/p95）计算脚本入 `scripts/`（长期 helper 纪律）、错域率按 D-8 实测；工件 `.tmp/review/AI-AGENT-SPLIT-01/EVAL-GATE.md` + 数值结论入 Release record 预稿。
-- [ ] T013 [mall-ai] 直通时延门复跑（on 态，隔离口径 env `MALL_AI_GUARD_LATENCY` 同族新 `MALL_AI_SPLIT_LATENCY=1` 判 ±10% vs 冻结基线）+ race/seam ×2（绑最终 head）。
+- [ ] T012 [mall-ai] 真栈 split on/off 双跑冻结集（quickstart §4）：三面指标对表、token 放大比（中位/p95）**与单 turn 中位 prompt ≤6.5k（冻结件 §3 判据补列，MN-1）**、计算脚本入 `scripts/`（长期 helper 纪律）、错域率=D-8 定值 **≤6.7%（15 例集内 ≤1 例触发重路由且 0 例因此答错）**，取数路径=prometheus `:19090` 抓取 `misroute_total` + 9111 `/metrics` 快照入工件（MN-10）；工件 `.tmp/review/AI-AGENT-SPLIT-01/EVAL-GATE.md` + 数值结论入 Release record 预稿。
+- [ ] T013 [mall-ai] 直通时延门复跑：新增 `TestSplitLatencyGate`（同 `TestQ1GuardrailLatency` 模式，on/off 同轮 A/B + 冻结基线常量），隔离判定 env `MALL_AI_SPLIT_LATENCY=1` 判 on 态 E2E p95 ≤+10%（基线工件=0045 q1 evidence JSON，T013 判据具体化）+ race/seam ×2（绑最终 head）。
 
 ## Phase 7: User Story 5 — 契约与回退（P2）
 

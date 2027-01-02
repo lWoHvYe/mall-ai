@@ -10,9 +10,9 @@
 | order_aftersales | list_my_orders, get_my_order, list_my_after_sales, get_my_after_sale, draft_cart | — | 身份走 ctx（AI-3），子内不可选他人 |
 | marketing | preview_campaign | preview_campaign, draft_campaign | draft_campaign 仅 admin（策略表+allowlist 双保险，Q4） |
 | ops | — | sales_summary, refund_summary, low_stock | admin 专属 |
-| entry | search_policy, search_knowledge + 4 个 AgentTool（marketing/ops 按 surface 挂载） | 同左 | 知识面留 entry（spec Q1 行） |
+| entry | search_policy, search_knowledge（policy customer 表属实）+ AgentTool{product, order_aftersales, marketing} | **无知识面**（现状 admin 装配不挂 search_policy——policy 表亦禁，GD-AX-01；search_knowledge 虽 policy 允许但 admin 现面无接线，本次不新增）+ AgentTool{marketing, ops} | Q1 裁决"知识面留 entry"仅及 customer surface；admin 知识面如后续要加=独立声明（本单不做隐性放宽，CHK012） |
 
-**Decision**: 每 surface 一套 entry（customer entry 挂 product/order/marketing；admin entry 挂 marketing(含 draft)/ops），AgentTool 按 surface 组装。**Rationale**: 现有双 surface 是授权面（GD-AX 表），子 agent 不得成为跨面通道。**Alternatives**: 全域一把抓单 entry 双面共用=授权面混淆，否。
+**Decision**: 每 surface 一套 entry（customer entry 挂 product/order/marketing；admin entry 挂 marketing(含 draft)/ops），AgentTool 按 surface 组装。`request_admin_review` 属 0045 审核运行专用面，**保持 entry 层 ReviewFlow 装配，不入任何域子 agent**（工具全量对账=15：customer 9 + admin 5 + review 1，MN-3 修正）。**Rationale**: 现有双 surface 是授权面（GD-AX 表），子 agent 不得成为跨面通道。**Alternatives**: 全域一把抓单 entry 双面共用=授权面混淆，否。
 
 ## R-2 归因通道（Q2=A）
 
@@ -43,7 +43,9 @@
 
 ## R-7 回退开关与等价锚（Q6/D-6）
 
-- **Decision**: `AI_AGENT_SPLIT` env（默认 **false** 上线；出口验收+human 复核后另批翻默认——G5 式入账）。off=0045 构造路径字节级不变；on=拆分形态。等价测试：同一脚本模型双跑，事件序列比对**除 `agent` 字段外逐字段相等**（含时序/draft 位点/usage 聚合）。
+- **Decision（MJ-3 两轨定稿）**: `AI_AGENT_SPLIT` env（默认 **false** 上线；出口验收+human 复核后另批翻默认——G5 式入账）。off=0045 构造路径字节级不变；on=拆分形态。等价判据分两轨：
+  - **轨①（特征化锚，T004）**：off vs 0045 基线——双 digest 同族 + 事件序列逐字段一致（off 态无 agent 字段，无"除…外"限定语空转）。
+  - **轨②（on vs off 用户可见面，T015）**：最终答案 delta 文本、draft 事件**位点与数量**、usage 聚合总量、turn_id 贯穿、终态类型五者一致；**AgentTool 伪工具帧（domain 名 tool_call/tool_result）显式排除在比对外**（属可见增量，见 contracts 注记），否则逐字段相等不可能成立。
 
 ## R-8 错误语义映射（Q6 终态不变）
 

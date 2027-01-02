@@ -13,7 +13,7 @@ export TEST_REDIS_ADDR=127.0.0.1:6380            # 既有容器纪律（唯一�
 
 ```bash
 go test -count=1 ./internal/ai/runtime/ -run 'TestDomain' -v
-go test -count=1 ./internal/services/ai/ -run 'TestDomainSplit|TestMisroute|TestNoRerouteWhenDraft' -v
+go test -count=1 ./internal/services/ai/ -run 'TestDomainSplit|TestMisrouteRerouteOnce|TestNoRerouteWhenDraftEmitted|TestSubWallClockFallbackDone' -v
 ```
 期望全 PASS。覆盖面 = data-model S1–S9 校验矩阵。
 
@@ -33,9 +33,10 @@ go test -count=1 ./internal/services/ai/ -run 'TestSplitOffEquivalence' -v   # o
 ## 4. 出口 eval 门（冻结件原样引用，0045 contracts/eval-freeze.md）
 
 ```bash
-# AI_AGENT_SPLIT 是**服务端**开关（compose ai environment 注入，见 0045 stack override 同法），
-# 非 eval 客户端 env——on/off 各起一次服务再跑：
-docker compose ... up -d -e AI_AGENT_SPLIT=true ai    # RUNBOOK 的 DOCKER_CONFIG 免提权口径
+# AI_AGENT_SPLIT 是**服务端**开关——在 0045 stack override 的 ai.environment 块加
+# `AI_AGENT_SPLIT: "true"`（compose up 无 -e 内联旗标，MJ-2 修正），再 up -d ai：
+# export DOCKER_CONFIG=…/.tmp/docker-config DOCKER_HOST=unix://~/.docker/run/docker.sock
+docker compose -p mall -f infra.yml -f services.yml -f ../../../mall-ai/specs/0045-hitl-v2/stack/override-local.yml up -d ai
 AI_EVAL_USER_URL=http://127.0.0.1:18080 AI_EVAL_ADMIN_URL=http://127.0.0.1:18081 \
 AI_EVAL_REDIS_ADDR=127.0.0.1:16379 go run ./cmd/ai-eval -repeat 2
 go run ./cmd/ai-rag-eval -cases deploy/eval/rag-cases.yaml

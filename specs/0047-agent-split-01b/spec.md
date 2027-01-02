@@ -59,7 +59,7 @@
 **Acceptance Scenarios**:
 
 1. Given `AI_AGENT_SPLIT` 未设置（默认），Then 0046 的 off 特征化锚（S8①+双 digest）逐字段不变红。
-2. Given 任何路由机制产出，Then 归因/重路由/防双草案/身份注入/审核链语义与 0046 完全一致（S1–S9 全族仍绿）；路由组件不得消费归因字段做授权判定（AI-3）。**例外指针（MN-D2）**：锁态 NO_MATCH 协议收窄=MJ-1 裁决 A 批准的行为例外（S5 触发面在锁态收窄）；未锁/lowconf/`AI_PREROUTE=off` 三臂逐字段原形由 B5/B6 锚定——B4 对表以本指针为准。
+2. Given 任何路由机制产出，Then 归因/重路由/防双草案/身份注入/审核链语义与 0046 完全一致（S1–S9 全族仍绿）；路由组件不得消费归因字段做授权判定（AI-3）。**例外指针（MN-D2）**：锁态 NO_MATCH 协议收窄=MJ-1 裁决 A 批准的行为例外（S5 触发面在锁态收窄）；未锁/lowconf/`AI_PREROUTE=off` 三臂**除 turn-notes 服务端注记重注入外**逐字段原形（范围追认=0047 出口 human Q1-i，2027-01-02：G5#7 修复有意全臂生效，低置信/off 臂同样受益偏好面；notes 缺席时三臂严格原形）——B5/B6 锚定按此口径，B4 对表以本指针为准。
 3. Given 路由信号与模型自选冲突，Then 授权面以策略表为唯一权威（GD-AX 族不因路由决策放宽；跨面域不可达，含 admin 面 customer 域反向亦然）。
 4. Given 路由机制异常（panic/超时/未配置），Then 行为退化为 0046 现形态（fail-open 到模型自选，绝不 fail-close 掉答复）。
 

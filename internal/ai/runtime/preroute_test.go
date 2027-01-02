@@ -345,3 +345,44 @@ func TestPrerouteOffParity0046(t *testing.T) {
 		t.Fatalf("off-parity leaked 0047 text: %.400v", childIn)
 	}
 }
+
+// TestPrerouteOffArmNotesScope (Q1-i ruling): with preroute absent (no lock)
+// BUT turn notes present, split children still receive the notes
+// re-injection by design (G5#7 fix spans all ON arms), while no hint/narrow
+// text appears; with notes absent the shape is strictly 0046.
+func TestPrerouteOffArmNotesScope(t *testing.T) {
+	var childIn []string
+	ag, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: splitBounds(),
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("oa-1", "product", `{"request":"q"}`)},
+				{assistantText("收尾")},
+			}}, nil
+		},
+		NewChildModel: func(Domain) (model.ToolCallingChatModel, error) {
+			return &capturingModel{capture: func(in []*schema.Message) {
+				for _, m := range in {
+					if m != nil && m.Role == schema.System {
+						childIn = append(childIn, m.Content)
+					}
+				}
+			}, inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("子答")}}}}, nil
+		},
+		Domains: []DomainSpec{{Domain: DomainProduct, Description: "d"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = drainFrames(t, ag, WithTurnNotes(context.Background(), []string{"用户偏好：预算敏感"}))
+	if !anyContains(childIn, "用户偏好：预算敏感") {
+		t.Fatal("off-arm child must still receive notes (Q1-i)")
+	}
+	if anyContains(childIn, "预路由已定域") || anyContains(childIn, "域内查询为空属正常") {
+		t.Fatal("off-arm must not receive lock hint or narrow protocol")
+	}
+	if !anyContains(childIn, "查询结果为空时") {
+		t.Fatal("off-arm keeps 0046 original suffix")
+	}
+}

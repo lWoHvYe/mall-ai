@@ -46,8 +46,8 @@
 | B2 | 词表-桶表-知识面三方对账 | 违例即红（R-3 全四条） |
 | B3 | 锁定期模型越锁调用 | 工具级纠偏、无子执行、rescued+1、turn 仍 done |
 | B4 | 锁内域 NO_MATCH | 单跳重路由照常救回（0046 S5 语义不变）+ 既有 draft 守卫正交（S6） |
-| B5 | lowconf/知识面题 | 行为逐字段=0046 ON 原形（注入关闭、无锁） |
-| B6 | `AI_PREROUTE=off` | 事件面/计数面回 0046 ON 原形（对照位） |
+| B5 | lowconf/知识面题 | 行为逐字段=0046 ON 原形（注入关闭、无锁；**Q1-i 范围**：turn-notes 服务端注记仍重注入子域——notes 缺席时严格原形，双态由 TestPrerouteOffArmNotesScope/TestPrerouteOffParity0046 钉死） |
+| B6 | `AI_PREROUTE=off` | 事件面/计数面回 0046 ON 原形（对照位；Q1-i 范围同 B5——notes 通道独立于 preroute 开关） |
 | B7 | `AI_AGENT_SPLIT=false`（默认） | S8① 特征化与双 digest 零红（off 零扰动含新面） |
 | B8 | 真栈三轮（R-7 协议） | F-1 双门每轮过 ∧ F-2 无回退；工件同 0046 格式 |
 | B9 | 分类器 panic/nil 输入（边界） | recover→lowconf fail-open（US3#4），零副作用 |

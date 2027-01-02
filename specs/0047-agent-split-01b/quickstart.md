@@ -36,7 +36,7 @@ mkdir -p .tmp/docker-config && printf '{\n  "cliPluginsExtraDirs": ["/Users/lWoH
 cd ../gin-kratos-gorm/deploy/compose
 AI_AGENT_SPLIT=true docker compose -p mall -f infra.yml -f services.yml -f ../../../mall-ai/specs/0045-hitl-v2/stack/override-local.yml up -d --build ai
 cd ../../../mall-ai
-# 每轮：ai-eval -repeat 2 + rag + pref(B3：最佳-of-3 中位) + 计数快照；OFF/ON 同轮对照跑 split_amplify.py
+# 每轮：ai-eval -repeat 2（逐题 misroute+preroute 计数差仪表）+ rag + pref（B3 唯一口径见 eval-freeze B3 行）+ 计数快照；OFF/ON 同轮对照跑 split_amplify.py
 go run ./cmd/ai-eval -repeat 2
 curl -s http://127.0.0.1:9111/metrics | grep -E "^mall_ai_agent_(misroute|preroute)"
 python3 scripts/split_amplify.py .tmp/review/AI-AGENT-SPLIT-01B/EVAL-OFF*.txt .tmp/review/AI-AGENT-SPLIT-01B/EVAL-ON*.txt

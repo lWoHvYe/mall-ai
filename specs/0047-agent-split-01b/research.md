@@ -50,7 +50,7 @@
 
 ## R-7 出口取证协议
 
-**Decision**: ≥3 轮真栈（§10.36 三轮口径），每轮=ai-eval -repeat 2 + rag + pref(B3 最佳-of-3 中位) + misroute/preroute 计数快照 + `split_amplify.py` 配对（OFF/ON 同轮重建，容器计数断裂规避=usage 事件级法）。全部工件 `.tmp/review/AI-AGENT-SPLIT-01B/`，数值折叠进 Release record 预稿。
+**Decision**: ≥3 轮真栈（§10.36 三轮口径），每轮=ai-eval -repeat 2（含逐题 misroute+preroute 计数差仪表——reviewer 建议采纳，rescued 题面归因不再回日志刨）+ rag + pref（B3 唯一口径见 eval-freeze B3 行，MN-D1 引用位收敛）+ 计数快照 + `split_amplify.py` 配对（OFF/ON 同轮重建，容器计数断裂规避=usage 事件级法）。全部工件 `.tmp/review/AI-AGENT-SPLIT-01B/`，数值折叠进 Release record 预稿。
 
 ## R-8 防拟合协议（本单最大治理风险的机制化）
 

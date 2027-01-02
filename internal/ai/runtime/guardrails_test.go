@@ -455,10 +455,12 @@ func TestGuardrailMetricsRegistered(t *testing.T) {
 func TestEquivalenceBaselineSnapshot(t *testing.T) {
 	_ = fmt.Sprint
 	root, _ := filepath.Abs(filepath.Join("..", "..", ".."))
-	dir := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01")
-	_ = os.MkdirAll(dir, 0o755)
 	// Baseline lives IN-REPO (AGENTS §7: tests must not depend on .tmp); the
 	// digest is the permanent migration-equivalence anchor for SPEC-0044.
+	// §10.35① convergence: the old .tmp/review/AI-GUARDRAILS-01 scratch dir
+	// creation was DEAD (dir never written) yet regenerated a closed
+	// change-id directory on every suite run — removed (single source = the
+	// in-repo anchor).
 	path := filepath.Join(root, "specs/0044-guardrails-middleware/baselines/equivalence-digest.txt")
 	if os.Getenv("MALL_AI_GUARD_VERIFY") != "" {
 		if _, err := os.Stat(path); err != nil {
@@ -574,11 +576,12 @@ func TestEquivalenceBaselineSnapshot(t *testing.T) {
 		t.Logf("equivalence OK: %s", tag)
 		return
 	}
-	// RECORD mode writes ONLY the .tmp scratch; the committed anchor is
-	// intentionally re-baselined by hand (a plain test run must never
-	// rewrite the gate it measures).
+	// RECORD mode writes a TEST-SCOPED temp file only (G3/§10.35①: never
+	// re-spawn a closed change's .tmp dir; the committed anchor stays the
+	// single source). The anchor itself is intentionally re-baselined by
+	// hand — a plain test run must never rewrite the gate it measures.
 	line := fmt.Sprintf("%s %s\n", tag, time.Now().UTC().Format(time.RFC3339))
-	scratch := filepath.Join(dir, "GUARD-EQUIVALENCE-BASELINE.txt")
+	scratch := filepath.Join(t.TempDir(), "GUARD-EQUIVALENCE-BASELINE.txt")
 	if err := os.WriteFile(scratch, []byte(line), 0o644); err != nil {
 		t.Fatal(err)
 	}

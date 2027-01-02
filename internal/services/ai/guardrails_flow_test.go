@@ -171,8 +171,9 @@ func TestGuardGoldenBaseline(t *testing.T) {
 		t.Logf("golden equivalence OK: %s", tag)
 		return
 	}
-	// RECORD mode -> .tmp scratch only; committed anchor is re-baselined by hand.
-	scratch := filepath.Join(root, ".tmp/review/AI-GUARDRAILS-01/GUARD-GOLDEN-BASELINE.txt")
+	// RECORD mode -> test-scoped temp file (G3/§10.35①: never re-spawn a
+	// closed change's .tmp dir; the committed anchor stays the single source).
+	scratch := filepath.Join(t.TempDir(), "GUARD-GOLDEN-BASELINE.txt")
 	if err := os.MkdirAll(filepath.Dir(scratch), 0o755); err != nil {
 		t.Fatal(err)
 	}

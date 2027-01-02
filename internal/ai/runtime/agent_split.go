@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cloudwego/eino/adk"
@@ -48,6 +49,100 @@ const NO_MATCH_HINT = "NO_MATCH_HINT"
 // source; entry reroute depends on it).
 const domainInstructionSuffix = "\n\n域协议：本题不属于本域或查询结果为空时，回答必须以 " + NO_MATCH_HINT +
 	" 结尾；不得虚构数据，不得越权调用工具。"
+
+// domainInstructionSuffixNarrow is the MJ-1-A (human) LOCKED-state protocol:
+// empty in-domain results are honest answers, NOT a cross-domain signal —
+// only genuinely off-topic questions may emit NO_MATCH_HINT. Applied by the
+// preroute handler via exact-string rewrite of the built instruction, and
+// ONLY while the turn lock is held (unlocked/lowconf/off keep the original
+// suffix byte-for-byte, spec US3#2 exception pointer).
+const domainInstructionSuffixNarrow = "\n\n域协议（锁定）：仅当本题确属其他域时，回答必须以 " + NO_MATCH_HINT +
+	" 结尾；域内查询为空属正常结果，如实作答，不得发 " + NO_MATCH_HINT + "；不得虚构数据，不得越权调用工具。"
+
+// --- SPEC-0047 preroute lock (enforcement side) ---------------------------
+
+// prerouteBypassCap is plan-pinned (D-4): after N refused violations the
+// lock releases fail-open back to the 0046 path (prevents correction loops
+// from becoming the amplification tail).
+const prerouteBypassCap = 2
+
+// PrerouteLockState is shared per turn (pointer in ctx, mutex-guarded:
+// sibling domain tools can execute concurrently, ExecuteSequentially=false).
+type PrerouteLockState struct {
+	mu       sync.Mutex
+	domain   Domain
+	refusals int
+	unlocked bool
+}
+
+type prerouteKey struct{}
+
+// WithPrerouteLock binds a deterministic first-hop decision to the turn.
+func WithPrerouteLock(ctx context.Context, d Domain) context.Context {
+	if d == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, prerouteKey{}, &PrerouteLockState{domain: d})
+}
+
+func prerouteFrom(ctx context.Context) *PrerouteLockState {
+	st, _ := ctx.Value(prerouteKey{}).(*PrerouteLockState)
+	return st
+}
+
+// allows decides a domain-tool execution under the lock: locked-domain and
+// post-cap runs pass; the first cap violations are refused (cb observes).
+func (st *PrerouteLockState) allows(d Domain, observed func()) bool {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if st.unlocked || st.domain == d {
+		return true
+	}
+	st.refusals++
+	if st.refusals > prerouteBypassCap {
+		st.unlocked = true // this call AND subsequent ones run the 0046 path
+		return true
+	}
+	if observed != nil {
+		observed()
+	}
+	return false
+}
+
+// Locked / Unlocked expose lock state to the services-side wiring.
+func (st *PrerouteLockState) Locked() (Domain, bool) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	return st.domain, !st.unlocked && st.domain != ""
+}
+
+// prerouteHandler rewrites per-RUN instructions from the turn lock:
+// entry gets the "pre-decided domain" hint; the locked child gets the
+// narrow protocol. Carrier = ChatModelAgentMiddleware.BeforeAgent, which
+// fires per agent run and may modify runCtx.Instruction (eino v0.9.24
+// chatmodel.go:815-825 source-verified; construction-time channels CANNOT
+// carry per-turn values — PRE-REVIEW MJ-2 finding).
+type prerouteHandler struct {
+	*adk.TypedBaseChatModelAgentMiddleware[*schema.Message]
+	domain Domain // "" = entry
+}
+
+func (h *prerouteHandler) BeforeAgent(ctx context.Context, runCtx *adk.ChatModelAgentContext) (context.Context, *adk.ChatModelAgentContext, error) {
+	st := prerouteFrom(ctx)
+	if st == nil {
+		return ctx, runCtx, nil
+	}
+	locked, active := st.Locked()
+	if !active {
+		return ctx, runCtx, nil
+	}
+	if h.domain == DomainEntry {
+		runCtx.Instruction += "\n\n本轮预路由已定域: " + string(locked) + "（直接调用该域工具，不要改选其他域，不要复述本段协议文字）"
+	} else if h.domain == locked {
+		runCtx.Instruction = strings.Replace(runCtx.Instruction, domainInstructionSuffix, domainInstructionSuffixNarrow, 1)
+	}
+	return ctx, runCtx, nil
+}
 
 // DomainFromAgentName maps framework event agent names onto the closed enum;
 // unknown names attribute to entry (fail-safe, never invented domains).
@@ -121,8 +216,10 @@ type SplitConfig struct {
 
 	// HasDraft reports whether the current turn already produced a draft
 	// action (S6 double-draft guard); OnMisroute observes reroute edges.
+	// OnBypass (SPEC-0047) observes lock violations (rescued metric).
 	HasDraft   func(context.Context) bool
 	OnMisroute func(from, to Domain)
+	OnBypass   func(locked, attempted Domain)
 }
 
 // contractEinoTool exposes an internal tool.BaseTool as a neutral
@@ -177,6 +274,7 @@ func (t contractEinoTool) einoTool() einotool.BaseTool { return t.inner }
 // (Q6: cap enforced by construction — fallback runs its INNER tool directly,
 // so reroute chains can never exceed one hop even if tables misconfigure).
 type boundedTool struct {
+	onBypass   func(locked, attempted Domain)
 	domain     Domain
 	inner      einotool.InvokableTool
 	bounds     AgentBounds
@@ -190,6 +288,20 @@ func (b *boundedTool) Info(ctx context.Context) (*schema.ToolInfo, error) {
 }
 
 func (b *boundedTool) InvokableRun(ctx context.Context, args string, opts ...einotool.Option) (string, error) {
+	// SPEC-0047 turn-lock arm (before any child execution): violations are
+	// refused at tool level with a correction string (never an error
+	// terminal, never executes the wrong domain); after prerouteBypassCap
+	// refusals the lock releases fail-open to the 0046 path.
+	if st := prerouteFrom(ctx); st != nil {
+		if !st.allows(b.domain, func() {
+			if b.onBypass != nil {
+				b.onBypass(st.domain, b.domain)
+			}
+		}) {
+			locked, _ := st.Locked()
+			return fmt.Sprintf("路由已锁定 %s：越域调用被拒，请直接调用 %s 工具。", locked, locked), nil
+		}
+	}
 	// Enforcement model: wall clock via CONTEXT PROPAGATION (framework
 	// agent + provider clients are ctx-cooperative; a non-cooperative tool
 	// would fall back to its own client timeout). If cancellation is ever
@@ -316,7 +428,7 @@ func NewSplitAgent(ctx context.Context, cfg SplitConfig) (contract.Agent, error)
 			Admin:         cfg.Admin,
 			Guardrails:    cfg.Guardrails,
 			Logger:        log,
-		}, cm)
+		}, cm, &prerouteHandler{domain: spec.Domain})
 		if err != nil {
 			return nil, err
 		}
@@ -325,7 +437,7 @@ func NewSplitAgent(ctx context.Context, cfg SplitConfig) (contract.Agent, error)
 		if !ok {
 			return nil, fmt.Errorf("agent tool for %q is not invokable", spec.Domain)
 		}
-		built[spec.Domain] = &boundedTool{domain: spec.Domain, inner: iv, bounds: bounds,
+		built[spec.Domain] = &boundedTool{onBypass: cfg.OnBypass, domain: spec.Domain, inner: iv, bounds: bounds,
 			hasDraft: cfg.HasDraft, onMisroute: cfg.OnMisroute}
 	}
 	for _, spec := range cfg.Domains {
@@ -361,7 +473,7 @@ func NewSplitAgent(ctx context.Context, cfg SplitConfig) (contract.Agent, error)
 		Instruction: cfg.EntryInstruction, MaxIterations: bounds.EntryMaxIter,
 		Tools: tools, Provider: cfg.Provider, Admin: cfg.Admin,
 		Guardrails: cfg.Guardrails, Logger: log, Split: true,
-	}, em)
+	}, em, &prerouteHandler{domain: DomainEntry})
 	if err != nil {
 		return nil, err
 	}

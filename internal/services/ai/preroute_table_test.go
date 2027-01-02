@@ -1,14 +1,18 @@
 package ai
 
 import (
+	"context"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 
+	aiv1 "github.com/lWoHvYe/mall-ai/contracts/ai/api/gen/mall/ai/v1"
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/fakeendpoint"
 )
 
 // SPEC-0047 T007 red group A (table side). API surface pinned here:
@@ -26,7 +30,7 @@ type routeCase struct {
 
 func loadRouteCases(t *testing.T) []routeCase {
 	t.Helper()
-	raw, err := os.ReadFile("../../deploy/eval/domain-route-cases.yaml")
+	raw, err := os.ReadFile("../../../deploy/eval/domain-route-cases.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,8 +133,10 @@ func TestPrerouteLexiconCrossCheck(t *testing.T) {
 	for _, c := range cases {
 		for d, rules := range domainLexicon {
 			for _, r := range rules {
-				if len(r.src) >= 8 && containsSubstrings(c.Prompt, r.src) {
-					t.Fatalf("lexicon rule %s/%s verbatim-copies from prompt %s (R-8 fit-guard)", d, r.id, c.ID)
+				for _, lit := range literalRuns(r.src) {
+					if len([]rune(lit)) >= 8 && strings.Contains(c.Prompt, lit) {
+						t.Fatalf("lexicon rule %s/%s copies literal %q from prompt %s (R-8 fit-guard)", d, r.id, lit, c.ID)
+					}
 				}
 			}
 		}
@@ -180,6 +186,28 @@ func containsStr(v []string, s string) bool {
 
 func containsSubstrings(hay, needle string) bool {
 	return strings.Contains(hay, needle)
+}
+
+// literalRuns extracts contiguous CJK/word literal runs from a regex source
+// (metacharacters/escapes break runs) for the n-gram fit guard.
+func literalRuns(src string) []string {
+	var out []string
+	cur := make([]rune, 0, len(src))
+	flush := func() {
+		if len(cur) > 0 {
+			out = append(out, string(cur))
+			cur = cur[:0]
+		}
+	}
+	for _, r := range src {
+		if unicode.Is(unicode.Han, r) || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+			cur = append(cur, r)
+		} else {
+			flush()
+		}
+	}
+	flush()
+	return out
 }
 
 var _ = regexp.MustCompile

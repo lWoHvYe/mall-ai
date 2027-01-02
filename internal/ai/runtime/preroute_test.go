@@ -158,7 +158,7 @@ func TestPrerouteNarrowRewriteOnlyWhenLocked(t *testing.T) {
 		}
 		return ag
 	}
-	_ = drainFrames(t, build(WithPrerouteLock(context.Background(), DomainOps)), context.Background())
+	_ = drainFrames(t, build(context.Background()), WithPrerouteLock(context.Background(), DomainOps))
 	if !anyContains(seen, "域内查询为空属正常") {
 		t.Fatalf("locked child instruction lacks narrow protocol: %v", seen)
 	}

@@ -129,6 +129,7 @@ func buildSplitADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin b
 		Bounds:     d.AgentBounds,
 		HasDraft:   draftEmitted,
 		OnMisroute: func(from, to runtime.Domain) { metrics.AgentMisroute.WithLabelValues(string(from), string(to)).Inc() },
+		OnBypass:   func(runtime.Domain, runtime.Domain) { metrics.AgentPreroute.WithLabelValues("rescued").Inc() },
 	})
 }
 

@@ -49,7 +49,10 @@ type Config struct {
 	GuardrailsEnabled bool
 	// AgentSplit (SPEC-0046): entry dispatch over domain sub-agents.
 	// Default false = pre-split topology (rollback surface, US5#2).
-	AgentSplit  bool
+	AgentSplit bool
+	// Preroute wires the SPEC-0047 deterministic first-hop layer when
+	// AgentSplit is on (default via cmd: enabled unless AIPrerouteOff).
+	Preroute    bool
 	AgentBounds runtime.AgentBounds
 }
 
@@ -103,6 +106,7 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	d.Guardrails = contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64}
 	d.Logger = logger
 	d.AgentSplit = cfg.AgentSplit
+	d.Preroute = cfg.Preroute
 	d.AgentBounds = cfg.AgentBounds
 	var runner, adminRunner agentRunner
 	if cfg.Enabled {

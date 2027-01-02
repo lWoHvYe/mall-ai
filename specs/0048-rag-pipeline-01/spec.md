@@ -85,3 +85,13 @@
 ## Measurement Baselines
 
 引用不重定义：0045 `contracts/eval-freeze.md` rag 行（5/5=100% 基线，≥80% 阈）；`deploy/eval/rag-cases.yaml`（冻结 5 题，禁改）；0047 末轮 rag 5/5 为最近复证点。本单新增面：存储契约特征化锚（新测试件，入库）。
+
+## Gates & Release Record（0048 出口 human 裁决，2027-01-02；lead 记录）
+
+**Release 定性：`AI-RAG-PIPELINE-01-R1` = 合入 main（REL 裁决）；SPEC-0008 承接 v1.1.0（CANON 裁决，§9 四 gap 关闭+四行 supersession+retired 键写入方）；回归语料门槛写入 0045 eval-freeze（FREEZE 裁决，双锁语料 ≥21/22 常模）。**
+
+- 出口证据（官方三轮 r5–r7 + 复证 r8，修复后代码态）：frozen hit@5 **5/5×3**（=冻结基线水平且过 ≥80% 阈）；回归语料 **21/22×3**（=T009b 旧实现基线，唯一 miss 既有）；chat 面 12/15=80.0%（三失败例=0047 已登记双侧漂移族，名级持久锚见 review 工件 EVAL-GATE 附记；结构组零失败）；最终电池 @ `fe8f4e4`+closure 批全绿（FINAL-HEAD.txt）。
+- 发现轮全量留账（EVAL-GATE/LEDGER）：r1–r4 排序契约回归（G5#7）由表计探针定位（两轮假设后停猜转取证，G2b 合规）；503 服务性瞬时定性有独立证；r5 与修复 commit 的 20s 时序如实注记（严格同 head 三连=r6/r7+r8）。
+- G5 台账 7 项（#1 spec 回写失真、#2 孤儿泄漏缺陷发现与承接、#3 旧裁决残留、#4 C3 未落宣称、#5 AI-1 边界编码前自纠、#6 批量中断宣称失实（fe8f4e4 措辞失锚亦计入）、#7 排序契约回归）——全列于 review 目录 LEDGER，随单闭合。
+- 独立审查：PRE-REVIEW 两轮（0/3/8→APPROVE 附 D 项全闭）；CODE-REVIEW 一组成审（四派，0/2/6，MJ/MN 全闭含键名收敛与 configuration 单源补行）。审查会话三次 429 未降门。
+- canonical 承接：SPEC-0008 v1.1.0 已落字（本批）；`contracts/ai` **零 diff**（本单无 C-A/C-B 触面，AC-RAG-01 停手线全程未触发——embedder 行为面零变化实证于 diff 未触 newEmbedder）。

@@ -42,7 +42,7 @@
 ## Phase 8: Polish & Cross-Cutting
 
 - [x] T016 [mall-ai] SPEC-0040 矩阵：AgentAsTool 事件/sink 跨边界 capability 行（实际面措辞）+ ctx 漂移预警锚注记（R-4③）。
-- [ ] T017 [mall-ai] 全量回归：`make verify`（含既有 eval 门）、0040/0041/0043/0044/0045 全族、真 Redis seam ×2 + `-race`（绑最终 head）、C-A diff 恒空实证；工件齐 `.tmp/review/AI-AGENT-SPLIT-01/`。
+- [x] T017 [mall-ai] 全量回归：`make verify`（含既有 eval 门）、0040/0041/0043/0044/0045 全族、真 Redis seam ×2 + `-race`（绑最终 head）、C-A diff 恒空实证；工件齐 `.tmp/review/AI-AGENT-SPLIT-01/`。
 - [x] T018 [reviewer] PRE-REVIEW（终稿全工件+split-review 清单）：无豁免；findings 清零进 human 门。
 - [x] T019 [human] 批准 spec/实施启动（PRE-REVIEW 后、实现主体前）。
 - [ ] T020 [reviewer] CODE-REVIEW：重点=每构造点哨兵、归因不重不漏、error 无字段、重路由防双草案、off 等价锚真实性、eval 门数字对账。

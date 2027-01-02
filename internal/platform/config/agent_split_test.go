@@ -1,14 +1,17 @@
 package config
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestAgentBoundsDefaults(t *testing.T) {
 	c := &Config{}
 	if err := c.validateAI(); err != nil {
 		t.Fatal(err)
 	}
-	if c.AIAgentMaxIterations != 8 || c.AIAgentWallClock.String() != "45s" ||
-		c.AIEntryWallClockTotal.String() != "90s" || c.AIMisrouteMax != 0 {
+	if c.AIAgentMaxIterations != 8 || c.AIAgentWallClock != 45*time.Second ||
+		c.AIEntryWallClockTotal != 90*time.Second || c.AIMisrouteMax != 0 {
 		t.Fatalf("bounds defaults drifted: %+v", c)
 	}
 	if c.AgentSplitEnabled {
@@ -18,7 +21,7 @@ func TestAgentBoundsDefaults(t *testing.T) {
 	if err := big.validateAI(); err != nil {
 		t.Fatal(err)
 	}
-	if big.AIAgentMaxIterations != 8 || big.AIAgentWallClock.String() != "45s" || big.AIMisrouteMax != 1 {
+	if big.AIAgentMaxIterations != 8 || big.AIAgentWallClock != 45*time.Second || big.AIMisrouteMax != 1 {
 		t.Fatalf("caps not enforced: %+v", big)
 	}
 }

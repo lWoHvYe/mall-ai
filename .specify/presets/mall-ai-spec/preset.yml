@@ -2,12 +2,20 @@ schema_version: "1.0"
 preset:
   id: mall-ai-spec
   name: mall-ai Spec Standards
-  version: "0.1.0"
-  description: Keep upstream Spec Kit templates; append repo rules that behavior changes require tests and necessary verification.
+  version: "0.2.0"
+  description: Keep upstream Spec Kit templates; append mall-ai rules for behavior-only ACs, canonical/delta merge, verification and high-risk evidence.
 requires:
   speckit_version: ">=1.5.1"
 provides:
   templates:
+    - type: template
+      name: spec-template
+      file: spec-template.append.md
+      strategy: append
+    - type: template
+      name: plan-template
+      file: plan-template.append.md
+      strategy: append
     - type: template
       name: tasks-template
       file: tasks-template.append.md

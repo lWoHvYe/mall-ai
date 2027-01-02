@@ -2,9 +2,9 @@
   "schema_version": "1.0",
   "presets": {
     "mall-ai-spec": {
-      "version": "0.1.0",
+      "version": "0.2.0",
       "source": "local",
-      "manifest_hash": "sha256:a892f25ea03da09f11a69fab26e7d516ddaea01f113bcc82da4095b64b76b639",
+      "manifest_hash": "sha256:77f5743663041ed945cf7edbe3c2463bac0bdd00222d4ed7598a82b9c8a29515",
       "enabled": true,
       "priority": 10,
       "registered_commands": {},

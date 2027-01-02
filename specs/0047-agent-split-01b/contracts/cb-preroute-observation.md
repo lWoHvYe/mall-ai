@@ -1,0 +1,30 @@
+# 接口契约（仓内）：预路由观测面与判据形状（SPEC-0047）
+
+> 性质：**非 C-B**。`contracts/ai` 本单零 diff 保持（v1.4.0 载体仍按 0046 B5 缓发随翻正批）。
+> 本文件钉死的是仓内消费者（测试/eval 脚本/运维）可依赖的形状。
+
+## 1. 计数器（prometheus /metrics，9111 端）
+
+| 指标 | label | 语义 |
+|---|---|---|
+| `mall_ai_agent_preroute_total` | `outcome ∈ {hit, lowconf, rescued}` | 每 turn 分类结果一次计数；`rescued`=锁定期越锁调用发生数（不服从诊断位） |
+| `mall_ai_agent_misroute_total` | `{from,to}`（0046 原样） | 重路由触发；本单预期量级大幅下降而**定义不变** |
+
+错域率判定口径（F-1，冻结）：`sum(misroute) / completed turns`，15 例协议下 ≤6.7%（≤1 例/轮触发重路由且 0 例因此答错）。
+
+## 2. 判据集 schema（`deploy/eval/domain-route-cases.yaml`）
+
+- `id` 唯一；`tier ∈ {gate, heldout-rewrite, heldout-mixed}`；`surface ∈ {customer, admin}`；
+- `expect ∈ {product, order_aftersales, marketing, ops, entry-knowledge, lowconf-allowed}`；
+- 表测入口：`go test ./internal/services/ai/ -run TestPrerouteJudgementSet`（exit≠0 ⇔ heldout 首跳 <90% 或 B2 对账违例）；
+- 文件头部注记构建法与来源分层（R-8），任何修改必须同步注记（防"照题改表"）。
+
+## 3. 分类器内部 API（services，测试可见）
+
+`classify(surface string, text string) (domain runtime.Domain, confidence string, basis string)`
+——纯函数、无 IO、无模型；`confidence=="hit"` 时 domain 必属该 surface 合法域集（构造断言）。
+
+## 4. 消费者影响
+
+- gin/BFF：**无**（无事件形状变化；纠偏文本走既有 tool_result 形态，协议 token 由 0046 抑制面净化）。
+- 运维/评测：新增快照位=`preroute_total`（EVAL-GATE 取数表加列，脚本零改）。

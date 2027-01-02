@@ -46,7 +46,7 @@
 - [x] T018 [reviewer] CODE-REVIEW（独立上下文；重点 R3 delta 归因诚实、R2 契约未动实证、R5 回收误删面、R7 门数字与宣称对表、语料防拟合实况）；findings 全闭环
 - [x] T019 [human] 出口门：三轮表+DELTAS 终表+G5 台账呈报；Release 定性（合入 main；0008 版本推进由 human 裁）
 - [x] T020 writeback：SPEC-0008 canonical 落字（按 T019 裁决）、0040 matrix RAG 行（若涉）、pilot 出口记录（mall-governance 提权单文件）、open-work 收口行（含 0008 gaps 清零声明）
-- [ ] T021 收口：`/speckit-converge`、真栈拆除 + `stack.env` 绞碎、`.tmp/review/AI-RAG-PIPELINE-01/` 按 §7 清理（数值折叠）、终报告（live §4 格式）
+- [x] T021 收口：`/speckit-converge`、真栈拆除 + `stack.env` 绞碎、`.tmp/review/AI-RAG-PIPELINE-01/` 按 §7 清理（数值折叠）、终报告（live §4 格式）〔converge 0 findings（0008 v1.1.0 承接+四族测试+回收器+门账全对号，无未完项需追加）；main=5c49a70 已验；pilot §10.43 登记；真栈拆除、stack.env 绞碎、review 目录按 §7 清理（数值折叠 spec Release record/EVAL-GATE 摘要行）〕
 
 ## Dependencies（执行序）
 

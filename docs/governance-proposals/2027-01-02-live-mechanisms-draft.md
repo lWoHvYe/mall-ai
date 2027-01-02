@@ -1,6 +1,6 @@
 # live 协作文档增补草案（G1–G4，2027-01-02 复盘机制化）
 
-> **状态：已采纳（human A 全文采纳，2027-01-02）**——条文已按本稿入 live §3/§5/§7；本文件保留为溯源草案，不再作为待办。
+> **历史提案（2027-01-02，已采纳）**：human A 全文采纳；条文已入 mall-governance `governance/ai-2a-workspace-collaboration.md` live §3/§5/§7。当前规范以 live 文档为准；本文件仅保留原始提案与采纳溯源，不再作为活规则维护或待办。
 
 > 目标文件：`mall-governance/governance/ai-2a-workspace-collaboration.md`（live，试点中）。
 > 以下为**建议插入位置 + 建议条文原文**；未获采纳前 live 不改（本节即草案正本，取代 §10.31 的"待裁决"悬置状态）。

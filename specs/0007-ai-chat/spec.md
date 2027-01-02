@@ -62,7 +62,7 @@ adr: [0001, 0020, 0050]
 
 - breaker open -> Unavailable；stream failure -> error event；success reset。
 - 事件（v2，`AI-STREAM-V2-01-R1` 起）：`delta`/`tool_call`/`tool_result`/`usage`/`done`/`error` 由本阶段实际产生；`draft`/`attribution` 语义同前；`interrupt` 为词汇保留（产生端=阶段 4），阶段 2 任何流不得出现。空答案 -> error；客户端断开 -> canceled。v1 `tool` 类型退役，切换后不再产生（历史读取容忍，一次性改名经 §4.1 授权，不构成 additive 违例）。每个已接受 turn 的事件都带同一 server-issued `turn_id`；`draft` 还带同 turn 的 `action_id`/`action_type`；BFF 本地合成的 mid-stream error 复用最后已知 turn_id。
-- **域归因观测字段（SPEC-0046，opt-in）**：拆分拓扑（`AI_AGENT_SPLIT`，默认 off）开启时，`delta`/`tool_call`/`tool_result` 的 payload 可带可选 string `agent` ∈ {product, order_aftersales, marketing, ops}（缺失=entry；`draft` 经 `action_type` 封闭映射恢复归因、`usage` 不带——T021-B4 追认口径）。纯观测面，不得参与授权/路由判定（AI-3）；错误终态不带归因。C-B 正式 schema 载体（tag contracts/ai/v1.4.0）**授权缓发**，随 5b 默认翻正批发布（T021-B5）；消费者按未知字段忽略降级兜底（0046 cb-agent-attribution.md）。
+- **域归因观测字段（SPEC-0046，opt-in）**：拆分拓扑（`AI_AGENT_SPLIT`，默认 off）开启时，`delta`/`tool_call`/`tool_result` 的 payload 可带可选 string `agent` ∈ {product, order_aftersales, marketing, ops}（缺失=entry；`draft` 经 `action_type` 封闭映射恢复归因、`usage` 不带——T021-B4 追认口径）。纯观测面，不得参与授权/路由判定（AI-3）；错误终态不带归因。C-B 正式载体**已发布**：`contracts/ai v1.4.0`（0047 B2 裁决，形状权威 `contracts/ai/cb/split/agent-attribution.json` + wire-mapping agent 行）。且随 0047 B1-a，`AI_AGENT_SPLIT` 默认已 **true**——归因字段属默认面观测（`false` 回退位保留 flat 形态）。消费者零必须改动（忽略/缺失=entry 降级兜底）。
 - 完成后 append user/assistant 到 session；append 失败只 warn。
 - 非 admin 偏好 prompt + attribution；空偏好不发送；admin 不加载偏好。
 - draft 只来自当前 turn action sink，且 1 个 turn 至多 1 个 action-bearing proposal；多于 1 个则整个 turn 失败（无 done/history/draft，不是 last-wins）。旧 per-user `PopRecent` 跨 turn/session 重放退役；无当前 turn sink 不发 draft，也不转发 tool JSON。

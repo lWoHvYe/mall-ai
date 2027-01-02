@@ -20,7 +20,8 @@
 | `AI_CIRCUIT_FAILURES` / `AI_CIRCUIT_COOLDOWN` | `5` / `60s` | 连续失败熔断 |
 | `AI_PRICE_*_CENTS_PER_1K` | `0` | 成本指标可选价格（非计费） |
 | `AI_RAG_ENABLED` | `true` | Redis Search 检索开关 |
-| `AI_AGENT_SPLIT` | `false` | SPEC-0046 域拆分拓扑总开关（**opt-in，split-on 未 Release**）；关闭=0045 flat 形态逐字段等价（`TestSplitOffEquivalence`+双 digest），开启面 exit 条件见 spec Release record/5b |
+| `AI_AGENT_SPLIT` | **`true`**（0047 B1-a 翻正） | SPEC-0046 域拆分拓扑：官方三轮达标后默认 ON（题级错域 0/15×3；放大 0.78–0.79×/1.34–1.61××3；pref run-中位 4）；回退位 `false`=0045 flat 形态逐字段等价锚不变（`TestSplitOffEquivalence`+双 digest）；发布观察项=rescued/denied 首周关注 |
+| `AI_PREROUTE` | 未设=启用 | SPEC-0047 确定性预路由（split-ON 内的首跳锁：词表单源+锁执行+turn-notes）；`off/false/0`=回 0046 ON 原形（除 turn-notes，Q1-i 范围）；三态计数 `mall_ai_agent_preroute_total{outcome}` |
 | `AI_MISROUTE_MAX` | 未设=1 | 错域单跳重路由上限：显式 `0`=禁用重路由网（操作者选择）；非法/越界值（>3 或不可解析）**回落 1**——不得静默禁用（T002/MN-3 语义，单测钉死） |
 | `AI_AGENT_*` 上界（非 env，代码单源） | 8/45s/90s/12 | 子 agent MaxIterations≤8、子 wall-clock 45s、entry 总封顶 90s（=45×2 最坏重路由路径 ≤ kratos 120s）、entry 路由轮 EntryMaxIter≤12；数值 plan 定死（D-5），改值回 plan；wall-clock 执行=ctx 传播协作取消 |
 | `ai:hitl:*` 键面（非 env） | 30m TTL | HITL：checkpoint（**SPEC-0045 起值=完整 agent 态**，64KiB 上限双向 fail-closed，实测基线 26.9KiB；含框定草案正文副本，敏感度同 action payload 域）/meta（权威：state/draft_hash/绑定/**review_version=v2 悬崖主判**/reason_code）/owner。旧形态 checkpoint 在 version 主判下拒恢复（等价过期不存在） |

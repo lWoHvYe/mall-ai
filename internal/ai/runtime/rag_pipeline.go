@@ -205,14 +205,14 @@ func (e *RAGEngine) Search(ctx context.Context, query string, vec []float32, lim
 	if err != nil {
 		return nil, fmt.Errorf("rag knn search: %w", err)
 	}
-	knnDocs = RAGCanonicalRank(knnDocs)
+	knnDocs = RAGCanonicalRank(knnDocs, true) // vector distance: ascending
 	lexDocs, lexErr := func() ([]RAGDoc, error) {
 		tokens := RAGQueryTokens(query)
 		if len(tokens) == 0 {
 			return nil, nil
 		}
 		docs, err := e.deps.LexicalSearch(ctx, tokens, fetch)
-		return RAGCanonicalRank(docs), err
+		return RAGCanonicalRank(docs, false), err // BM25: descending
 	}()
 	if lexErr != nil {
 		if e.deps.OnFallback != nil {
@@ -302,19 +302,18 @@ func ragUniqueTokens(tokens []string) []string {
 	return out
 }
 
-// RAGCanonicalRank re-sorts a retrieved list by (score desc, id asc) when
-// the storage surfaced relevance scores (RESP3), making tied ranks between
-// runs deterministic (Δ5: parity drift evidence 2027-01-02 — Redis returns
-// equal-BM25 hits in arbitrary arrival order). Lists without scores keep
-// arrival order (rank was already the only signal).
-func RAGCanonicalRank(docs []RAGDoc) []RAGDoc {
-	// Unconditional: all-zero scores mean the storage gave us NO usable
-	// relevance signal between ties (KNN cosine distance ties parse as 0
-	// here — forensics 2027-01-02), and arrival order in that case is
-	// arbitrary per index; id-lexicographic is the only stable semantics.
+// RAGCanonicalRank orders a retrieved list by relevance direction + id
+// tiebreak, making tied ranks deterministic across builds (Δ5). Direction is
+// per retrieval kind — gate-round forensics 2027-01-02: KNN surfaces a
+// DISTANCE (lower = more relevant; sorting desc inverted the vector list and
+// collapsed hit@5), while BM25 surfaces a score (higher = more relevant).
+func RAGCanonicalRank(docs []RAGDoc, lowerIsBetter bool) []RAGDoc {
 	sort.SliceStable(docs, func(i, j int) bool {
 		if docs[i].Score == docs[j].Score {
 			return docs[i].ID < docs[j].ID
+		}
+		if lowerIsBetter {
+			return docs[i].Score < docs[j].Score
 		}
 		return docs[i].Score > docs[j].Score
 	})

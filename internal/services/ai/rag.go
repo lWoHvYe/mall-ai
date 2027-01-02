@@ -541,8 +541,13 @@ func (r *redisRAG) Search(ctx context.Context, query string, limit int) ([]ragDo
 				"FT.SEARCH", r.index,
 				fmt.Sprintf("*=>[KNN %d @embedding $vec AS score]", k),
 				"PARAMS", "2", "vec", encodeVector(v),
-				"WITHSCORES", "DIALECT", "2",
-				"RETURN", "4", "kind", "title", "content", "product_id",
+				// SORTBY score (the KNN alias = COSINE distance ascending) is
+				// the ORIGINAL ordering contract; the WITHSCORES-only variant
+				// lost vector ordering entirely (gate forensics 2027-01-02).
+				// RETURN surfaces the alias value so the engine canonicalizes
+				// distance ties deterministically.
+				"SORTBY", "score", "DIALECT", "2",
+				"RETURN", "5", "kind", "title", "content", "product_id", "score",
 			}
 			raw, err := r.client.Do(ctx, args...).Result()
 			if err != nil {
@@ -714,7 +719,7 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 				doc.Content = value
 			case "product_id":
 				_, _ = fmt.Sscan(value, &doc.ProductID)
-			case "__resp_score__":
+			case "__resp_score__", "score":
 				var f float64
 				if _, err := fmt.Sscan(value, &f); err == nil {
 					doc.Score = f

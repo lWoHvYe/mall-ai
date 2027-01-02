@@ -1,5 +1,5 @@
 {
-  "$comment": "SPEC-0046 Q2=A(+B4 narrowing)/SPEC-0047 carrier. Additive observation shape for the split topology (AI_AGENT_SPLIT default ON since 0047 B1-a). payload_json internals are intentionally NOT constrained by events.schema.json; this scenario fixes the PRODUCER shape consumers may rely on and the degradation contract (unknown/absent agent = entry).",
+  "$comment": "SPEC-0046 Q2=A(+B4 narrowing)/SPEC-0047 carrier. Additive observation shape for the split topology (AI_AGENT_SPLIT default ON since 0047 B1-a). Structured payload branches (tool_call/tool_result) gain an OPTIONAL agent enum in events.schema.json; free-form payloads (delta) and the no-attribution types (draft/usage/error) are untouched. This scenario pins the producer shape + degradation contract (unknown/absent agent = entry).",
   "id": "cb-split-agent-attribution",
   "traces": ["SPEC-0046 spec.md Q2 ruling", "SPEC-0046 Release record B4", "specs/0046-agent-split/contracts/cb-agent-attribution.md", "SPEC-0047 spec.md Q1-i"],
   "surface": "provider->consumer (SSE v2)",

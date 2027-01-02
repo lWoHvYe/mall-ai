@@ -44,7 +44,7 @@
 
 | 项 | 值 |
 |---|---|
-| 载体内容 | `cb/split/agent-attribution.json`（新目录，**不触** v1.1.0 冻结 7 场景/loader）+ `cb/wire-mapping.md` agent 行 + README 版本行；`events.schema.json` **零改动**（payload_json 内部形状历来由 wire-mapping/scenario 承载，非 schema 约束面） |
+| 载体内容 | `cb/split/agent-attribution.json`（新目录，**不触** v1.1.0 冻结 7 场景/loader）+ `cb/wire-mapping.md` agent 行 + README 版本行；`events.schema.json` additive：`tool_call/tool_result` 结构化 payload 分支各增 **optional** `agent` 枚举属性（无 required 变化、无 additionalProperties 收紧；draft/usage/error 分支零触碰）——delta 自由形状仍由 wire-mapping/scenario 承载 |
 | 语义来源 | 0046 Q2=A（human）、Release record B4 追认（draft/usage 不归因，action_type 封闭映射恢复）、0047 Q1-i（turn-notes 范围） |
 | 消费者影响 | additive minor（L1.4 通知义务）：gin 零必须改动（未知/缺失字段忽略降级兜底已 CDC 实证 @0046 S9）；UI 分组显示属后续 change |
 | 默认面 | `AI_AGENT_SPLIT` 默认 true（0047 B1-a）后归因字段随默认面出厂；`false` 回退位保留（S8① 锚不变） |

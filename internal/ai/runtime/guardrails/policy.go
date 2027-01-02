@@ -33,6 +33,11 @@ func DenialJSON(ruleID, message string) string {
 var (
 	surfaceTools = map[string]map[string]bool{
 		SurfaceCustomer: {
+			// SPEC-0046: domain DISPATCH pseudo-tools (AgentTool surface).
+			// They execute no business effect themselves — children re-enter
+			// this same gate for their real tools — but they must be
+			// surface-scoped so cross-surface dispatch is denied (GD-AX-01).
+			"product": true, "order_aftersales": true, "marketing": true,
 			"search_products": true, "get_product": true,
 			"list_my_orders": true, "get_my_order": true,
 			"list_my_after_sales": true, "get_my_after_sale": true,
@@ -40,6 +45,8 @@ var (
 			"preview_campaign": true, "draft_cart": true,
 		},
 		SurfaceAdmin: {
+			// SPEC-0046: admin-side domain dispatch pseudo-tools (see above).
+			"marketing": true, "ops": true,
 			"sales_summary": true, "refund_summary": true, "low_stock": true,
 			"draft_campaign": true, "preview_campaign": true, "search_knowledge": true,
 			// SPEC-0045: interrupt producer of the review run; suspension

@@ -123,7 +123,7 @@ func TestStreamSendsContextOnlyWhenProvided(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	text, errText, _, err := stream(srv.URL, "token", "看看订单", "s1", &chatContextPayload{Kind: "order", Ref: "ORD-1"})
+	text, errText, _, _, err := stream(srv.URL, "token", "看看订单", "s1", &chatContextPayload{Kind: "order", Ref: "ORD-1"})
 	if err != nil || text != "ok" || errText != "" {
 		t.Fatalf("stream with context = %q/%q, %v", text, errText, err)
 	}
@@ -133,7 +133,7 @@ func TestStreamSendsContextOnlyWhenProvided(t *testing.T) {
 		t.Fatalf("request context = %#v", got["context"])
 	}
 
-	_, _, _, err = stream(srv.URL, "token", "你好", "s2", nil)
+	_, _, _, _, err = stream(srv.URL, "token", "你好", "s2", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

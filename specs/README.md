@@ -25,6 +25,7 @@
 | [SPEC-0043](0043-session-scope-v2/spec.md) | SPEC-0007（gap #2/#3/#6 + AC-AIC-13/14 目标态；ADR-0002 AI-CSB 承接） | **merged 2027-01-01** | Release `AI-SESSION-V2-01-R1`；服务端会话 scope 键迁移（AI-SS-01..06 入 SPEC-0007 v1.4.0）+ 16 窗 LRU/侧车共命运 + C-A `contracts/ai v1.2.0`（Q6=B optional）+ gap #2/#3/#6 关闭；限制披露见包内 Release record |
 | [SPEC-0044](0044-guardrails-middleware/spec.md) | **released v1.0.0（Release `AI-GUARDRAILS-01-R1`，human 2027-01-01）** | lead | 阶段 3.5 `AI-GUARDRAILS-01`：Eino v0.9 Handlers 挂载三类护栏（输入框定/输出 PII·价格·承诺拦截/动作前置 gate），默认开启（`AI_GUARDRAILS_ENABLED`）；还债两笔定格（迁移等价三证+§12#2 真 checkpoint 定稿）；AI-GD-01..06 已并入 SPEC-0006 §4.2；门槛实测入 Release record |
 | [SPEC-0045](0045-hitl-v2/spec.md) | **released v1.0.0（Release `AI-HITL-V2-01-R1`，human 2027-01-02）** | lead | 阶段 4 `AI-HITL-V2-01`：模型驱动 HITL interrupt/checkpoint（D4 五段位 B/A/A/A/A 定死）；外部契约零变化（C-A diff 空实证），C-B additive tag `contracts/ai/v1.3.0`；确定性 review agent 退役、装配哨兵制度化；AI-HV-01..06 已并入 SPEC-0006 §4.3 |
+| [SPEC-0046](0046-agent-split/spec.md) | **opt-in 合入（Release `AI-AGENT-SPLIT-01-R1`，human 2027-01-02 T021）** | lead | 阶段 5 域拆分拓扑（Q1=B 四域=两面并集）：`AI_AGENT_SPLIT` 默认 **off**；**split-on 未 Release**——错域率 55%≫6.7% 与放大 p95 3.12×>2.5× 双量化门 FAIL（三轮真栈），5b 专项出口=双门达标方可议翻正（B2）；归因观测面/C-B 载体 v1.4.0 授权缓发（B4/B5，contracts 零 diff 保持）；G5 台账 6 项（含历史 blob 自纠）见 spec《Gates & Release Record》 |
 
 ## 跨仓指针（正文不在本仓）
 

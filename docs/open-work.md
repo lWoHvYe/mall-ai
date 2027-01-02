@@ -34,8 +34,8 @@
 - SPEC-0007 #5（真实模型 live context eval/UAT/第二客户 live）→ follow-up；按 §12-4 A 为 known limitation
 - SPEC-0007 #6（session-reuse residual；SPEC-0039 停止后重登记）→ **closed 2027-01-01（Release `AI-SESSION-V2-01-R1`，SPEC-0043）**：服务端 scope 强制重键（AI-SS-01..06 入 SPEC-0007 v1.4.0；20 条/TTL 断言重写为 scope 存储版 `TestScopeWindowCapsToMaxMessages`，强度不降）。
 - SPEC-0008 #1–#4（reconcile/provider recovery/index 保留/RAG 失败隔离）→ 阶段 6 Release `AI-RAG-PIPELINE-01`
-- SPEC-0010 #1–#6（OpsBrief 测试/webhook/DLQ/锁/links）→ 阶段 5 Release `AI-AGENT-SPLIT-01` 或独立 OpsBrief change
-- SPEC-0011 #1–#3（feedback Redis 汇总/preferences 真 Redis/失败隔离）→ 阶段 2/5 对应 change（最迟阶段 5 Release）
+- SPEC-0010 #1–#6（OpsBrief 测试/webhook/DLQ/锁/links）→ 独立 OpsBrief change（阶段 5 以 opt-in 合入收口，未承载该批债——见下方阶段 5 记录）
+- SPEC-0011 #1–#3（feedback Redis 汇总/preferences 真 Redis/失败隔离）→ 阶段 2/5 对应 change；preferences 面已随 B3 重冻结协议更新判定法，本体债转 5b/独立 change
 
 ## 阶段 1 完成记录与剩余后续
 
@@ -67,3 +67,13 @@
 - **新观察行**：completed_without_interrupt 后 action claim 悬挂属现状 fail-closed 语义（无孤儿 checkpoint，action 需人工重发草案）；`ai:hitl:*` 值形态换代披露入 configuration.md；C-B tag `v1.3.0` 与分支 negative.yaml 改述的注释性差异已在 BINDING 登记（未来 minor 吸收）。
 - **继承观察期（0044）**：denied/词表误拦首周观察继续，审核运行同面复用不新增豁免。
 - **下一步**：阶段 5 及以后排期由 human 决定；本单无新增治理欠账。
+
+
+## 阶段 5（`AI-AGENT-SPLIT-01-R1`，2027-01-02）收口记录
+
+- **定性**：opt-in 合入 main（`AI_AGENT_SPLIT` 默认 off，等价锚 S8①②全绿）；**split-on 未 Release**。量化依据（三轮真栈，工件在会话 review 目录，收口后按 §7 清理，数值已折叠进 spec Release record）：错域率 55% > 6.7% 门；放大 med 0.76× 过 / p95 3.12× > 2.5× 门；单 turn 中位 prompt 3,543 ≤ 6.5k 过。
+- **5b 出口条件（B2 授权记账）**：错域率 ≤6.7% 且放大双阈值过（候选路径：检索式预路由/题面预消歧/更强模型面复测）；达标后方可议默认翻正 + `contracts/ai v1.4.0` 载体发布（B5 缓发对子项）。
+- **pref 门重冻结协议（B3）已回写** 0045 `contracts/eval-freeze.md` §1：同题最佳-of-3 取中位再过 ≥3/5 阈（活模型摆动实证：OFF 侧 2/5~3/5）。
+- **G5 缺陷台账（并入 R1 定性，6 项）**：归因范围收窄（B4 追认）/customer 面 marketing 幻影域（已修+R-1 记账）/S2 落库-可执行分层/历史 12MB blob（filter-branch 全清+强推，SHA 平移注记在案）/services 偶发红×2 已定位修复（harness 1s 窗 ×split 多往返；splitSvc=30s，负载×3 绿）/MJ-4 split-token+entry-echo 残留声明。
+- **gin brief 状态**：`cross-repo/bff-ai-timeout.md`（1s 客户端超时 + Start 竞态）owner=root/gin，本单未触碰；到期=阶段 5 出口记录，现转 5b 持续跟踪（mall 侧栈已收拆）。
+- **下一步**：5b 排期由 human 决定；本单新增治理回写=pilot §10.32 出口记录（含 G5 模板首次完整使用）。

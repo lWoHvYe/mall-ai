@@ -39,11 +39,15 @@ type ResponseMeta struct {
 }
 
 type Message struct {
-	Role         Role
-	Content      string
-	ToolCalls    []ToolCall
-	ToolCallID   string
-	ToolName     string
+	Role       Role
+	Content    string
+	ToolCalls  []ToolCall
+	ToolCallID string
+	ToolName   string
+	// Agent attributes the frame to its originating agent in the split
+	// topology (SPEC-0046 Q2=A; empty = entry/unsplitted). OBSERVATION
+	// ONLY — never an authorization input (AI-3).
+	Agent        string
 	ResponseMeta *ResponseMeta
 }
 
@@ -51,6 +55,11 @@ type MessageOption func(*Message)
 
 func WithToolName(name string) MessageOption {
 	return func(m *Message) { m.ToolName = name }
+}
+
+// WithAgent stamps attribution on a neutral message (test builders/services).
+func WithAgent(name string) MessageOption {
+	return func(m *Message) { m.Agent = name }
 }
 
 func UserMessage(content string) *Message {

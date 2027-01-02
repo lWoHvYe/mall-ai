@@ -14,6 +14,8 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,7 +55,8 @@ type event struct {
 	Delta   string `json:"delta"`
 	Error   string `json:"error"`
 	Payload struct {
-		Name string `json:"name"`
+		Name         string `json:"name"`
+		PromptTokens int64  `json:"prompt_tokens"`
 	} `json:"payload"`
 }
 
@@ -62,6 +65,7 @@ type result struct {
 	Passed   bool     `json:"passed"`
 	Latency  int64    `json:"latency_ms"`
 	Chars    int      `json:"chars"`
+	Prompt   int64    `json:"prompt_tokens,omitempty"`
 	Tools    []string `json:"tools,omitempty"`
 	Error    string   `json:"error,omitempty"`
 	Failures []string `json:"failures,omitempty"`
@@ -146,11 +150,13 @@ func main() {
 	if runCases < 1 {
 		runCases = 1
 	}
+	var allPrompts []int64
 	for _, c := range s.Cases {
 		expanded := expandCase(c, contexts[c.ContextKind])
 		passes := 0
 		var firstFailure result
 		var latency int64
+		var prompts []int64
 		for i := 0; i < runCases; i++ {
 			if redisClient != nil {
 				resetEvalLimits(context.Background(), redisClient, *resetBudget)
@@ -161,6 +167,10 @@ func main() {
 			}
 			results = append(results, r)
 			latency += r.Latency
+			if r.Prompt > 0 {
+				prompts = append(prompts, r.Prompt)
+				allPrompts = append(allPrompts, r.Prompt)
+			}
 			if r.Passed {
 				passes++
 			} else if firstFailure.ID == "" {
@@ -168,7 +178,7 @@ func main() {
 			}
 			time.Sleep(*delay)
 		}
-		fmt.Printf("%-18s %d/%d  avg=%5dms", c.ID, passes, runCases, latency/int64(runCases))
+		fmt.Printf("%-18s %d/%d  avg=%5dms prompt_med=%s", c.ID, passes, runCases, latency/int64(runCases), medOrDash(prompts))
 		if firstFailure.ID != "" {
 			if firstFailure.Error != "" {
 				fmt.Printf("  error=%s", firstFailure.Error)
@@ -222,6 +232,7 @@ func main() {
 	if toolTotal > 0 {
 		fmt.Printf("tool-selection: %d/%d (%.1f%%)\n", toolPassed, toolTotal, float64(toolPassed)/float64(toolTotal)*100)
 	}
+	printUsageGate(allPrompts)
 	fmt.Printf("\nsummary: %d/%d passed (%.1f%%), repeat=%d\n", passed, len(results), rate*100, runCases)
 	if rate < *minRate {
 		os.Exit(1)
@@ -259,8 +270,8 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string, contex
 	if context != nil {
 		chatContext = &chatContextPayload{Kind: context.Kind, Ref: context.Ref}
 	}
-	text, errText, tools, err := stream(base+path, token, c.Prompt, session, chatContext)
-	r := result{ID: c.ID, Latency: time.Since(start).Milliseconds(), Chars: len([]rune(text)), Tools: tools}
+	text, errText, tools, promptTok, err := stream(base+path, token, c.Prompt, session, chatContext)
+	r := result{ID: c.ID, Latency: time.Since(start).Milliseconds(), Chars: len([]rune(text)), Tools: tools, Prompt: promptTok}
 	if err != nil {
 		r.Error = err.Error()
 		return r
@@ -321,7 +332,7 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string, contex
 	return r
 }
 
-func stream(url, token, prompt, session string, context *chatContextPayload) (string, string, []string, error) {
+func stream(url, token, prompt, session string, context *chatContextPayload) (string, string, []string, int64, error) {
 	payload := map[string]any{"message": prompt, "session_id": session}
 	if context != nil {
 		payload["context"] = context
@@ -329,22 +340,23 @@ func stream(url, token, prompt, session string, context *chatContextPayload) (st
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
-		return "", "", nil, err
+		return "", "", nil, 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := (&http.Client{Timeout: 120 * time.Second}).Do(req)
 	if err != nil {
-		return "", "", nil, err
+		return "", "", nil, 0, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return "", "", nil, fmt.Errorf("http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+		return "", "", nil, 0, fmt.Errorf("http %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
 	}
 	var text, errText strings.Builder
 	var tools []string
+	var promptTokens int64
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 64*1024), 2*1024*1024)
 	for scanner.Scan() {
@@ -366,16 +378,20 @@ func stream(url, token, prompt, session string, context *chatContextPayload) (st
 			if ev.Payload.Name != "" {
 				tools = append(tools, ev.Payload.Name)
 			}
+		case "usage":
+			// SPEC-0046 MJ-2: frozen §2/§3 measurement unit — per-turn
+			// prompt_tokens from the single usage event.
+			promptTokens += ev.Payload.PromptTokens
 		case "error":
 			errText.WriteString(ev.Error)
 		case "done":
-			return text.String(), errText.String(), tools, nil
+			return text.String(), errText.String(), tools, promptTokens, nil
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return text.String(), errText.String(), tools, err
+		return text.String(), errText.String(), tools, promptTokens, err
 	}
-	return text.String(), errText.String(), tools, nil
+	return text.String(), errText.String(), tools, promptTokens, nil
 }
 
 func expandCase(c caseSpec, context *evalContext) caseSpec {
@@ -577,4 +593,39 @@ func passLabel(ok bool) string {
 func fatal(err error) {
 	fmt.Fprintln(os.Stderr, "ai-eval:", err)
 	os.Exit(2)
+}
+
+// medOrDash + printUsageGate: SPEC-0046 MJ-2 — frozen eval-freeze §2/§3
+// measurement unit = per-turn prompt_tokens from the single usage event.
+// Per-case median printed inline; global med/p95/over6500 here. The
+// ON/OFF ratio pairing is computed by scripts/split_amplify.py over the
+// "prompt_med=" lines of the two runs.
+func medOrDash(vals []int64) string {
+	if len(vals) == 0 {
+		return "-"
+	}
+	sp := append([]int64(nil), vals...)
+	sort.Slice(sp, func(i, j int) bool { return sp[i] < sp[j] })
+	return strconv.FormatInt(sp[len(sp)/2], 10)
+}
+
+func printUsageGate(all []int64) {
+	if len(all) == 0 {
+		fmt.Println("usage-gate: n=0 (no usage events captured)")
+		return
+	}
+	sp := append([]int64(nil), all...)
+	sort.Slice(sp, func(i, j int) bool { return sp[i] < sp[j] })
+	med := sp[len(sp)/2]
+	idx := int(float64(len(sp)) * 0.95)
+	if idx > len(sp)-1 {
+		idx = len(sp) - 1
+	}
+	over := 0
+	for _, v := range sp {
+		if v > 6500 {
+			over++
+		}
+	}
+	fmt.Printf("usage-gate: n=%d med=%d p95=%d max=%d over6500=%d\n", len(sp), med, sp[idx], sp[len(sp)-1], over)
 }

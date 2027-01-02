@@ -13,6 +13,7 @@ import (
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
 	"github.com/lWoHvYe/mall-ai/internal/ai/runtime/contract"
 	"github.com/redis/go-redis/v9"
 	"google.golang.org/grpc/codes"
@@ -46,6 +47,10 @@ type Config struct {
 	RuntimeNS string
 	// GuardrailsEnabled mounts the SPEC-0044 handler chain in runtime.
 	GuardrailsEnabled bool
+	// AgentSplit (SPEC-0046): entry dispatch over domain sub-agents.
+	// Default false = pre-split topology (rollback surface, US5#2).
+	AgentSplit  bool
+	AgentBounds runtime.AgentBounds
 }
 
 // Service streams assistant turns. It never touches business state directly:
@@ -97,6 +102,8 @@ func NewService(ctx context.Context, cfg Config, provider ProviderConfig, d deps
 	// this service builds (customer + admin surfaces share the switch).
 	d.Guardrails = contract.GuardrailConfig{Enabled: cfg.GuardrailsEnabled, AuditSampleRate: 64}
 	d.Logger = logger
+	d.AgentSplit = cfg.AgentSplit
+	d.AgentBounds = cfg.AgentBounds
 	var runner, adminRunner agentRunner
 	if cfg.Enabled {
 		built, err := buildADKAgent(ctx, provider, d, false)
@@ -390,6 +397,18 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		if chunk == nil {
 			continue
 		}
+		if chunk.Agent != "" && strings.Contains(chunk.Content, runtime.NO_MATCH_HINT) {
+			// MJ-4: NO_MATCH_HINT is an internal routing protocol token; it
+			// must not reach user deltas, tool_result payloads, or session
+			// history. Suppression is exact-substring on attributed (child)
+			// frames before any role dispatch. Two documented residuals
+			// (round-2 MN-d1): a model that SPLITS the token across deltas,
+			// and an UNATTRIBUTED (entry) frame that ECHOES the token —
+			// neither is stripped. Pinned as whole-token/attributed-only in
+			// TestSplitHintSuppression; entry echo is mitigated by the
+			// routing instruction forbidding protocol recitation.
+			chunk.Content = strings.ReplaceAll(chunk.Content, runtime.NO_MATCH_HINT, "")
+		}
 		if chunk.Role == contract.RoleTool {
 			name := chunk.ToolName
 			if name == "" {
@@ -411,13 +430,13 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 				_ = sendEvent(&aiv1.AIChatEvent{Type: "draft", DraftJson: string(p.data), ActionId: p.actionID, ActionType: p.actionType})
 			}
 			if !replaced {
-				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_result", PayloadJson: toolResultPayload(name, true, chunk.Content)})
+				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_result", PayloadJson: withAgent(toolResultPayload(name, true, chunk.Content), chunk.Agent)})
 			}
 			continue
 		}
 		if chunk.Role == contract.RoleAssistant && len(chunk.ToolCalls) > 0 {
 			for _, call := range chunk.ToolCalls {
-				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_call", PayloadJson: toolCallPayload(call.Function.Name, call.Function.Arguments)})
+				_ = sendEvent(&aiv1.AIChatEvent{Type: "tool_call", PayloadJson: withAgent(toolCallPayload(call.Function.Name, call.Function.Arguments), chunk.Agent)})
 			}
 		}
 		if chunk.ResponseMeta != nil && chunk.ResponseMeta.Usage != nil {
@@ -428,7 +447,7 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 			continue
 		}
 		answer.WriteString(chunk.Content)
-		if err := sendEvent(&aiv1.AIChatEvent{Type: "delta", Delta: chunk.Content}); err != nil {
+		if err := sendEvent(&aiv1.AIChatEvent{Type: "delta", Delta: chunk.Content, PayloadJson: attributionPayload(chunk.Agent)}); err != nil {
 			result = "canceled"
 			return err
 		}

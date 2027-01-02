@@ -70,6 +70,13 @@ type pendingDraft struct {
 
 type draftSinkKey struct{}
 
+// draftEmitted reports whether the current turn already published any draft
+// action (SPEC-0046 S6 double-draft guard for reroute decisions).
+func draftEmitted(ctx context.Context) bool {
+	s, _ := ctx.Value(draftSinkKey{}).(*draftSink)
+	return s != nil && s.actionCount() > 0
+}
+
 func withDraftSink(ctx context.Context) (context.Context, *draftSink) {
 	s := &draftSink{}
 	return context.WithValue(ctx, draftSinkKey{}, s), s

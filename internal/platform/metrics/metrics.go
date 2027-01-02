@@ -17,6 +17,13 @@ var (
 		Help: "HITL dual-authority validation rejections by kind.",
 	}, []string{"kind"})
 
+	// AgentMisroute counts entry-side domain reroutes (SPEC-0046 Q6;
+	// OBSERVATION ONLY — no authorization/terminal meaning).
+	AgentMisroute = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_agent_misroute_total",
+		Help: "Entry-side reroute attempts between domain agents by origin and target.",
+	}, []string{"from", "to"})
+
 	HitlInterruptEvents = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "mall_ai_hitl_interrupt_events_total",
 		Help: "Structured interrupt notices produced by review runs (provider observation surface).",
@@ -421,6 +428,7 @@ func init() {
 		AIRAGDocuments, AIRAGBuildSeconds, AIRAGVersions, AIRAGConsumerPending,
 		GuardrailInputAnnotations, GuardrailOutputInterceptions, GuardrailActionDenials,
 		HitlReviewRuns, HitlValidationRejections, HitlInterruptEvents,
+		AgentMisroute,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,

@@ -59,6 +59,10 @@ type Deps struct {
 	Guardrails contract.GuardrailConfig
 	// Logger wires the runtime audit lines (MN-08); nil = discard in runtime.
 	Logger *slog.Logger
+	// AgentSplit/AgentBounds (SPEC-0046): zero value = pre-split topology
+	// (default-off, US5#2 rollback surface).
+	AgentSplit  bool
+	AgentBounds runtime.AgentBounds
 }
 
 type deps = Deps

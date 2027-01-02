@@ -18,3 +18,8 @@
 - proto→SSE 的 `payload_json`→`payload` 由 BFF 解析重封装；前端只见解析后的对象。
 - v1 `tool` 类型在切换窗口后不再产生；历史兼容读取不入本契约（排空切换策略，Release record 披露）。
 - turn_id 在全部事件（含 BFF 合成 error）上同值：回归断言见 `scenarios/turn-identity.yaml`。
+## agent 归因（C-B v1.4.0 行，SPEC-0046 B4 口径 / SPEC-0047 载体）
+
+| 字段 | producer | 出现 | consumer 义务 |
+|---|---|---|---|
+| `payload.agent` ∈ {product, order_aftersales, marketing, ops} | split 拓扑子域帧（streamEino 归一枚举） | delta/tool_call/tool_result 可选；缺失=entry/预拆分形态 | 可忽略（未知/缺失降级=entry）；仅观测面，**不得**参与授权/路由（AI-3）；draft 经 `action_type` 封闭映射恢复、usage/error 无归因 |

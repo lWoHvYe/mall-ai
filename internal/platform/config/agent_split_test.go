@@ -46,14 +46,16 @@ func TestMisrouteEnvSemantics(t *testing.T) {
 			t.Fatal("explicit 0 must stay 0")
 		}
 	})
-	t.Run("out of range ignored", func(t *testing.T) {
-		t.Setenv("AI_MISROUTE_MAX", "9")
-		c := &Config{AIMisrouteMax: 1}
-		if err := applyEnv(c); err != nil {
-			t.Fatal(err)
-		}
-		if c.AIMisrouteMax != 1 {
-			t.Fatal("out-of-range value must not apply")
+	t.Run("illegal values fall back to plan default", func(t *testing.T) {
+		for _, v := range []string{"9", "abc", "-1"} {
+			t.Setenv("AI_MISROUTE_MAX", v)
+			c := &Config{}
+			if err := applyEnv(c); err != nil {
+				t.Fatal(err)
+			}
+			if c.AIMisrouteMax != 1 {
+				t.Fatalf("AI_MISROUTE_MAX=%q must not silent-disable reroute, got %d", v, c.AIMisrouteMax)
+			}
 		}
 	})
 }

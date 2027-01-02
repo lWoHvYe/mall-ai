@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -19,15 +18,6 @@ import (
 // frozen stage-2 Q1 constants (74/76 ms), +10% ceiling for the on-path,
 // same convention family as MALL_AI_GUARD_LATENCY (0045).
 func TestSplitLatencyGate(t *testing.T) {
-	script := func(d time.Duration) []*schema.Message {
-		return []*schema.Message{
-			{Role: schema.Assistant, Content: "为你", ResponseMeta: &schema.ResponseMeta{}},
-			{Role: schema.Assistant, Content: "找到 2 件键盘"},
-			{Role: schema.Assistant, Content: "，机械键盘 ¥299.00"},
-			{Role: schema.Assistant, Content: "、静音键盘 ¥199.00。"},
-		}
-	}
-	_ = script
 	measure := func(build func() (contract.Agent, error)) (ttfb, e2e []float64) {
 		ag, err := build()
 		if err != nil {
@@ -63,14 +53,21 @@ func TestSplitLatencyGate(t *testing.T) {
 		return newAgentWithModel(context.Background(), AgentConfig{Name: "off", Instruction: "x", MaxIterations: 3}, cm)
 	})
 	onTTFB, onE2E := measure(func() (contract.Agent, error) {
-		cm, _ := newModel(contract.ProviderConfig{})
-		_ = cm
+		// MN-4: the ON path must include a REAL child hop (entry
+		// tool_call -> AgentTool -> child answer -> entry summary), else the
+		// gate measures only the wrapper. Same user-visible payload family
+		// as the OFF script (two visible assistant texts).
 		ag, err := NewSplitAgent(context.Background(), SplitConfig{
 			Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
-			Bounds:   AgentBounds{MaxIterations: 8, WallClock: 5 * time.Second, TotalWallClock: 9 * time.Second},
-			NewModel: newModel,
+			Bounds: AgentBounds{MaxIterations: 8, WallClock: 5 * time.Second, TotalWallClock: 9 * time.Second},
+			NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+				return &scriptModel{rounds: [][]*schema.Message{
+					{assistantToolCall("sl-e", "product", `{"request":"找键盘"}`)},
+					{assistantText("已推荐：")},
+				}}, nil
+			},
 			NewChildModel: func(Domain) (model.ToolCallingChatModel, error) {
-				return &scriptModel{rounds: [][]*schema.Message{{assistantText("子答：机械键盘 ¥299.00 静音键盘 ¥199.00")}}}, nil
+				return &scriptModel{rounds: [][]*schema.Message{{assistantText("机械键盘 ¥299.00 静音键盘 ¥199.00")}}}, nil
 			},
 			Domains: []DomainSpec{{Domain: DomainProduct, Description: "d"}},
 		})
@@ -78,10 +75,13 @@ func TestSplitLatencyGate(t *testing.T) {
 	})
 	p95 := func(v []float64) float64 { return percentile(v, 0.95) }
 	med := func(v []float64) float64 { return percentile(v, 0.50) }
-	t.Logf("split-latency OFF: ttfb med=%.2fms p95=%.2fms | e2e med=%.2fms p95=%.2fms", med(offTTFB), p95(offE2E), med(offE2E), p95(offE2E))
-	t.Logf("split-latency ON : ttfb med=%.2fms p95=%.2fms | e2e med=%.2fms p95=%.2fms", med(onTTFB), p95(onE2E), med(onE2E), p95(onE2E))
+	t.Logf("split-latency OFF: ttfb med=%.2fms p95=%.2fms | e2e med=%.2fms p95=%.2fms", med(offTTFB), p95(offTTFB), med(offE2E), p95(offE2E))
+	t.Logf("split-latency ON : ttfb med=%.2fms p95=%.2fms | e2e med=%.2fms p95=%.2fms", med(onTTFB), p95(onTTFB), med(onE2E), p95(onE2E))
 	if os.Getenv("MALL_AI_SPLIT_LATENCY") != "" {
-		// Frozen stage-2 Q1 E2E p95 baseline = 76.0ms; on-path ceiling +10%.
+		// In-process wrapper-overhead check ONLY (scripted models, no
+		// network): frozen stage-2 Q1 E2E p95 baseline = 76.0ms, ceiling
+		// +10%. Primary live evidence = ai-eval max_latency 30s untouched
+		// on both sides (EVAL-GATE artifact); MN-4 wording aligned.
 		const baselineE2Ep95 = 76.0
 		if p95(onE2E) > baselineE2Ep95*1.10 {
 			t.Fatalf("SPLIT LATENCY GATE: on-path E2E p95 %.1fms exceeds frozen baseline %.1fms +10%%", p95(onE2E), baselineE2Ep95)
@@ -105,5 +105,3 @@ func percentile(vals []float64, p float64) float64 {
 	}
 	return s[idx]
 }
-
-var _ = fmt.Sprint

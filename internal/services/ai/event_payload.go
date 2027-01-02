@@ -118,7 +118,13 @@ func attributionPayload(agent string) string {
 	if agent == "" {
 		return ""
 	}
-	return `{"agent":"` + agent + `"}`
+	// marshal (never concat): producer-side normalization is the closed enum
+	// TODAY, but the payload boundary re-validates by construction (MJ-5).
+	enc, err := json.Marshal(map[string]string{"agent": agent})
+	if err != nil {
+		return ""
+	}
+	return string(enc)
 }
 
 // toolCallPayload is the cb tool_call envelope: {"name","arguments"}.

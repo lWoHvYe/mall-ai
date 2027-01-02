@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"strings"
 	"time"
@@ -65,6 +64,7 @@ func DomainFromAgentName(name string) Domain {
 // source; runtime re-clamps defensively — changes go BACK TO PLAN).
 type AgentBounds struct {
 	MaxIterations  int
+	EntryMaxIter   int // entry router iterations (SPEC-0046 MN-2; zero => plan default 12, ceiling 12)
 	WallClock      time.Duration
 	TotalWallClock time.Duration
 	MisrouteMax    int
@@ -82,6 +82,9 @@ func (b AgentBounds) clamped() AgentBounds {
 	}
 	if b.MisrouteMax < 0 {
 		b.MisrouteMax = 1
+	}
+	if b.EntryMaxIter <= 0 || b.EntryMaxIter > 12 {
+		b.EntryMaxIter = 12
 	}
 	return b
 }
@@ -187,13 +190,19 @@ func (b *boundedTool) Info(ctx context.Context) (*schema.ToolInfo, error) {
 }
 
 func (b *boundedTool) InvokableRun(ctx context.Context, args string, opts ...einotool.Option) (string, error) {
+	// Enforcement model: wall clock via CONTEXT PROPAGATION (framework
+	// agent + provider clients are ctx-cooperative; a non-cooperative tool
+	// would fall back to its own client timeout). If cancellation is ever
+	// broken upstream, this is the single place to add a watchdog race.
 	c, cancel := context.WithTimeout(ctx, b.bounds.WallClock)
 	out, err := b.inner.InvokableRun(c, args, opts...)
 	cancel()
 	if err != nil {
-		// Tool-level error stays a tool result for the entry model (Q6:
-		// never escalates to a turn error terminal by itself).
-		return out, err
+		// Q6: a child-domain failure (wall-clock, model error, iteration
+		// overflow) stays TOOL-LEVEL: it is delivered to the entry model as
+		// an error-result string so the turn can still finish with fallback
+		// wording; it never escalates to a turn error terminal by itself.
+		return fmt.Sprintf("domain %s unavailable: %v", b.domain, err), nil
 	}
 	if b.fallback == nil || b.bounds.MisrouteMax == 0 {
 		return out, nil
@@ -241,7 +250,9 @@ type clockBoundStream struct {
 
 func (s *clockBoundStream) Recv() (*contract.Message, error) {
 	m, err := s.inner.Recv()
-	if errors.Is(err, io.EOF) {
+	if err != nil {
+		// io.EOF and any terminal error both release the deadline ctx;
+		// Close stays the contract-level backstop (MN-7a).
 		s.cancel()
 	}
 	return m, err
@@ -335,7 +346,7 @@ func NewSplitAgent(ctx context.Context, cfg SplitConfig) (contract.Agent, error)
 	}
 	entry, err := buildChatModelAgent(ctx, AgentConfig{
 		Name: entryName, Description: cfg.EntryDescription,
-		Instruction: cfg.EntryInstruction, MaxIterations: 12,
+		Instruction: cfg.EntryInstruction, MaxIterations: bounds.EntryMaxIter,
 		Tools: tools, Provider: cfg.Provider, Admin: cfg.Admin,
 		Guardrails: cfg.Guardrails, Logger: log, Split: true,
 	}, em)

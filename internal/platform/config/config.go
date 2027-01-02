@@ -785,6 +785,8 @@ func applyEnv(c *Config) error {
 	if v, ok := os.LookupEnv("AI_MISROUTE_MAX"); ok {
 		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n >= 0 && n <= 3 {
 			c.AIMisrouteMax = n // explicit 0 = reroute disabled (operator choice)
+		} else {
+			c.AIMisrouteMax = 1 // ILLEGAL value => plan default, never silent-disable (MN-3)
 		}
 	} else if c.AIMisrouteMax == 0 {
 		c.AIMisrouteMax = 1 // unset => plan default N=1

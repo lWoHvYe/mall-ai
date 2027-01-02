@@ -397,6 +397,15 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 		if chunk == nil {
 			continue
 		}
+		if chunk.Agent != "" && strings.Contains(chunk.Content, runtime.NO_MATCH_HINT) {
+			// MJ-4: NO_MATCH_HINT is an internal routing protocol token; it
+			// must not reach user deltas, tool_result payloads, or session
+			// history. Suppression is exact-substring on attributed (child)
+			// frames before any role dispatch; a model that splits the token
+			// across deltas leaves a residual — best-effort, pinned as
+			// whole-token-only in TestSplitHintSuppression.
+			chunk.Content = strings.ReplaceAll(chunk.Content, runtime.NO_MATCH_HINT, "")
+		}
 		if chunk.Role == contract.RoleTool {
 			name := chunk.ToolName
 			if name == "" {

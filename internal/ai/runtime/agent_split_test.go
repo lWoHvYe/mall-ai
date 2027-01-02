@@ -280,3 +280,204 @@ func TestSubBoundsEnforced(t *testing.T) {
 		t.Fatal("sub-agent overflow must not break the entry turn (Q6 tool-level semantics)")
 	}
 }
+
+// --- SPEC-0046 quickstart-pinned names (CODE-REVIEW MJ-3) -----------------
+// Fresh model instances per test: the combined TestRerouteOnceAndDraftGuard
+// shared its entry scriptModel across passes, so its guard pass replayed the
+// final text-only round (child never fired) — vacuous. These named tests are
+// non-vacuous by construction (each rebuilds entry/child scripts).
+
+func TestMisrouteRerouteOnce(t *testing.T) {
+	var mis [][2]string
+	var productCalls, opsCalls int
+	agent, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: splitBounds(),
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("ro-1", "product", `{"request":"q"}`)},
+				{assistantText("entry 收尾")},
+			}}, nil
+		},
+		NewChildModel: func(d Domain) (model.ToolCallingChatModel, error) {
+			if d == DomainProduct {
+				return &countingModel{inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("商品域做不了 " + NO_MATCH_HINT)}}}, n: &productCalls}, nil
+			}
+			// fallback ALSO mismatches: proves the direct-inner hop cannot
+			// chain (its own reroute arm is bypassed).
+			return &countingModel{inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("经营域也做不了 " + NO_MATCH_HINT)}}}, n: &opsCalls}, nil
+		},
+		OnMisroute: func(from, to Domain) { mis = append(mis, [2]string{string(from), string(to)}) },
+		Domains: []DomainSpec{
+			{Domain: DomainProduct, Description: "d1", Fallback: DomainOps},
+			{Domain: DomainOps, Description: "d2", Fallback: DomainProduct}, // hop-back bait
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := agent.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawFallback bool
+	for {
+		m, e := st.Recv()
+		if e != nil {
+			break
+		}
+		if m != nil && strings.Contains(m.Content, "经营域也做不了") {
+			sawFallback = true
+		}
+	}
+	st.Close()
+	if !sawFallback {
+		t.Fatal("single-hop fallback answer did not surface")
+	}
+	if len(mis) != 1 || mis[0] != [2]string{"product", "ops"} {
+		t.Fatalf("misroute must fire exactly once, got %v", mis)
+	}
+	if productCalls != 1 || opsCalls != 1 {
+		t.Fatalf("hop-back bait executed: productCalls=%d opsCalls=%d", productCalls, opsCalls)
+	}
+}
+
+func TestNoRerouteWhenDraftEmitted(t *testing.T) {
+	var mis [][2]string
+	var opsCalls int
+	agent, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: splitBounds(),
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("dg-1", "product", `{"request":"q"}`)},
+				{assistantText("entry 收尾")},
+			}}, nil
+		},
+		NewChildModel: func(d Domain) (model.ToolCallingChatModel, error) {
+			if d == DomainProduct {
+				return &scriptModel{rounds: [][]*schema.Message{
+					{assistantText("商品域做不了 " + NO_MATCH_HINT)},
+				}}, nil
+			}
+			return &countingModel{inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("经营域答案")}}}, n: &opsCalls}, nil
+		},
+		HasDraft:   func(context.Context) bool { return true }, // S6 guard armed
+		OnMisroute: func(from, to Domain) { mis = append(mis, [2]string{string(from), string(to)}) },
+		Domains: []DomainSpec{
+			{Domain: DomainProduct, Description: "d1", Fallback: DomainOps},
+			{Domain: DomainOps, Description: "d2"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := agent.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawFirst bool
+	for {
+		m, e := st.Recv()
+		if e != nil {
+			break
+		}
+		if m != nil && strings.Contains(m.Content, "商品域做不了") {
+			sawFirst = true
+		}
+	}
+	st.Close()
+	if len(mis) != 0 || opsCalls != 0 {
+		t.Fatalf("reroute fired despite existing draft (S6): mis=%v opsCalls=%d", mis, opsCalls)
+	}
+	if !sawFirst {
+		t.Fatal("first-domain answer must surface unchanged when guard trips")
+	}
+}
+
+// delayedModel simulates a slow child so the per-child wall-clock branch of
+// boundedTool (not the iteration cap) is exercised (S7).
+type delayedModel struct {
+	d     time.Duration
+	inner *scriptModel
+}
+
+func (m *delayedModel) WithTools(_ []*schema.ToolInfo) (model.ToolCallingChatModel, error) {
+	return m, nil
+}
+func (m *delayedModel) Generate(ctx context.Context, in []*schema.Message, o ...model.Option) (*schema.Message, error) {
+	time.Sleep(m.d)
+	return m.inner.Generate(ctx, in, o...)
+}
+func (m *delayedModel) Stream(ctx context.Context, in []*schema.Message, o ...model.Option) (*schema.StreamReader[*schema.Message], error) {
+	// Cooperative like real provider clients (HTTP honors ctx): the wall
+	// clock is enforced BY CONTEXT PROPAGATION; a client that ignored
+	// cancellation would fall back to its own request timeout (bounded),
+	// documented in agent_split.go.
+	t := time.NewTimer(m.d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-t.C:
+		return m.inner.Stream(ctx, in, o...)
+	}
+}
+
+func TestSubWallClockFallbackDone(t *testing.T) {
+	bounds := AgentBounds{MaxIterations: 8, WallClock: 20 * time.Millisecond,
+		TotalWallClock: 60 * time.Second, MisrouteMax: 1}
+	var mis [][2]string
+	agent, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: bounds,
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("wc-1", "product", `{"request":"q"}`)},
+				{assistantText("超时兜底收尾")},
+			}}, nil
+		},
+		NewChildModel: func(Domain) (model.ToolCallingChatModel, error) {
+			return &delayedModel{d: 120 * time.Millisecond, inner: &scriptModel{rounds: [][]*schema.Message{
+				{assistantText("迟到的子答")},
+			}}}, nil
+		},
+		OnMisroute: func(from, to Domain) { mis = append(mis, [2]string{string(from), string(to)}) },
+		Domains:    []DomainSpec{{Domain: DomainProduct, Description: "d1"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := agent.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawFinal, sawLate bool
+	var recvErrs int
+	for {
+		m, e := st.Recv()
+		if e != nil {
+			recvErrs++
+			break
+		}
+		if m == nil {
+			continue
+		}
+		if strings.Contains(m.Content, "超时兜底收尾") {
+			sawFinal = true
+		}
+		if strings.Contains(m.Content, "迟到的子答") {
+			sawLate = true
+		}
+	}
+	st.Close()
+	if sawLate {
+		t.Fatal("wall-clock exceeded but late child answer still surfaced")
+	}
+	if !sawFinal {
+		t.Fatal("child wall-clock breach must stay tool-level: entry must still reach its final turn")
+	}
+	if len(mis) != 0 {
+		t.Fatalf("timeout must not count as misroute: %v", mis)
+	}
+}

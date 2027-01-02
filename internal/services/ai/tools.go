@@ -61,7 +61,10 @@ type Deps struct {
 	Logger *slog.Logger
 	// AgentSplit/AgentBounds (SPEC-0046): zero value = pre-split topology
 	// (default-off, US5#2 rollback surface).
-	AgentSplit  bool
+	AgentSplit bool
+	// Preroute (SPEC-0047): deterministic first-hop lock INSIDE the split
+	// topology; false = 0046 ON shape byte-for-byte (B6 escape arm).
+	Preroute    bool
 	AgentBounds runtime.AgentBounds
 }
 

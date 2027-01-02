@@ -169,6 +169,12 @@ type Config struct {
 	AIAgentWallClock      time.Duration
 	AIEntryWallClockTotal time.Duration
 	AIMisrouteMax         int
+	// AIPrerouteOff is the SPEC-0047 explicit escape hatch: true = disable
+	// deterministic pre-routing inside the split topology (0046 ON 原形).
+	// Zero value (unset/illegal env) = ENABLED — the escape hatch must
+	// never fail-open into the known-bad 55% misroute path (fail-toward-
+	// repair; contrast AI_MISROUTE_MAX where 0 is a valid operator choice).
+	AIPrerouteOff bool
 	// AIRateLimit requests per user per AIRateWindow.
 	AIRateLimit  int
 	AIRateWindow time.Duration
@@ -239,14 +245,21 @@ func Load(service string) (*Config, error) {
 		AIModel:              "deepseek-chat",
 		AIMaxTokens:          1024,
 		AITimeout:            30 * time.Second,
-		AIRateLimit:          20,
-		AIRateWindow:         10 * time.Minute,
-		EmbeddingProvider:    "hash",
-		EmbeddingBaseURL:     "https://api.openai.com/v1",
-		EmbeddingModel:       "text-embedding-3-small",
-		EmbeddingDim:         256,
-		AICircuitFailures:    5,
-		AICircuitCooldown:    60 * time.Second,
+		// SPEC-0047 B1-a (human 2027-01-02): the split topology ships ON
+		// by default after three official gate rounds PASS (case-level
+		// misroute 0/15 x3; amplification 0.78-0.79x/1.34-1.61x x3; pref
+		// run-median ON 4). Rollback arm = AI_AGENT_SPLIT=false (S8①
+		// off-anchors unchanged). Bare-struct zero value stays false for
+		// unit semantics; the flip lives at the Load boundary.
+		AgentSplitEnabled: true,
+		AIRateLimit:       20,
+		AIRateWindow:      10 * time.Minute,
+		EmbeddingProvider: "hash",
+		EmbeddingBaseURL:  "https://api.openai.com/v1",
+		EmbeddingModel:    "text-embedding-3-small",
+		EmbeddingDim:      256,
+		AICircuitFailures: 5,
+		AICircuitCooldown: 60 * time.Second,
 		// R1 settlement default is the legacy paid consumer; shadow/settled
 		// need an explicit env switch plus a valid approval row.
 		FulfillmentSettleConsumerMode: FulfillmentSettleConsumerPaid,
@@ -772,6 +785,14 @@ func applyEnv(c *Config) error {
 	if v, ok := os.LookupEnv("AI_AGENT_SPLIT"); ok && strings.TrimSpace(v) != "" {
 		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
 			c.AgentSplitEnabled = b
+		}
+	}
+	if v, ok := os.LookupEnv("AI_PREROUTE"); ok {
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "off", "false", "0":
+			c.AIPrerouteOff = true
+		default:
+			c.AIPrerouteOff = false // on/true/illegal => enabled (fail-toward-repair, single documented rule)
 		}
 	}
 	if v := os.Getenv("AI_AGENT_MAX_ITERATIONS"); v != "" {

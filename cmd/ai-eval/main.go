@@ -66,6 +66,10 @@ type result struct {
 	Latency  int64    `json:"latency_ms"`
 	Chars    int      `json:"chars"`
 	Prompt   int64    `json:"prompt_tokens,omitempty"`
+	MisDelta int      `json:"misroute_cases_delta,omitempty"`
+	PreHit   int      `json:"preroute_hit_delta,omitempty"`
+	PreLow   int      `json:"preroute_lowconf_delta,omitempty"`
+	PreRes   int      `json:"preroute_rescued_delta,omitempty"`
 	Tools    []string `json:"tools,omitempty"`
 	Error    string   `json:"error,omitempty"`
 	Failures []string `json:"failures,omitempty"`
@@ -151,6 +155,7 @@ func main() {
 		runCases = 1
 	}
 	var allPrompts []int64
+	var misTotal, preHits, preLows, preResc int
 	for _, c := range s.Cases {
 		expanded := expandCase(c, contexts[c.ContextKind])
 		passes := 0
@@ -178,7 +183,28 @@ func main() {
 			}
 			time.Sleep(*delay)
 		}
-		fmt.Printf("%-18s %d/%d  avg=%5dms prompt_med=%s", c.ID, passes, runCases, latency/int64(runCases), medOrDash(prompts))
+		var misCases, hits, lows, resc int
+		seen := false
+		for _, rr := range results {
+			if rr.ID == c.ID {
+				if rr.MisDelta > 0 && !seen {
+					misCases++ // per-CASE attribution (F-1 frozen unit): distinct cases, not events
+					seen = true
+				}
+				hits += rr.PreHit
+				lows += rr.PreLow
+				resc += rr.PreRes
+			}
+		}
+		misTotal += misCases
+		preHits += hits
+		preLows += lows
+		preResc += resc
+		toolNote := ""
+		if misCases > 0 || hits+lows > 0 {
+			toolNote = fmt.Sprintf(" mis=%d pre=(h%d l%d r%d)", misCases, hits, lows, resc)
+		}
+		fmt.Printf("%-18s %d/%d  avg=%5dms prompt_med=%s%s", c.ID, passes, runCases, latency/int64(runCases), medOrDash(prompts), toolNote)
 		if firstFailure.ID != "" {
 			if firstFailure.Error != "" {
 				fmt.Printf("  error=%s", firstFailure.Error)
@@ -233,6 +259,7 @@ func main() {
 		fmt.Printf("tool-selection: %d/%d (%.1f%%)\n", toolPassed, toolTotal, float64(toolPassed)/float64(toolTotal)*100)
 	}
 	printUsageGate(allPrompts)
+	fmt.Printf("MISROUTE-CASES: %d (frozen gate <=1 distinct case/round) | PREROUTE hit=%d lowconf=%d rescued=%d\n", misTotal, preHits, preLows, preResc)
 	fmt.Printf("\nsummary: %d/%d passed (%.1f%%), repeat=%d\n", passed, len(results), rate*100, runCases)
 	if rate < *minRate {
 		os.Exit(1)
@@ -270,8 +297,12 @@ func runCase(c caseSpec, userURL, adminURL, userToken, adminToken string, contex
 	if context != nil {
 		chatContext = &chatContextPayload{Kind: context.Kind, Ref: context.Ref}
 	}
+	mb, pb := fetchRouteCounters()
 	text, errText, tools, promptTok, err := stream(base+path, token, c.Prompt, session, chatContext)
-	r := result{ID: c.ID, Latency: time.Since(start).Milliseconds(), Chars: len([]rune(text)), Tools: tools, Prompt: promptTok}
+	ma, pa := fetchRouteCounters()
+	r := result{}
+	r.MisDelta, r.PreHit, r.PreLow, r.PreRes = int(ma-mb), int(pa[0]-pb[0]), int(pa[1]-pb[1]), int(pa[2]-pb[2])
+	r.ID, r.Latency, r.Chars, r.Tools, r.Prompt = c.ID, time.Since(start).Milliseconds(), len([]rune(text)), tools, promptTok
 	if err != nil {
 		r.Error = err.Error()
 		return r
@@ -628,4 +659,48 @@ func printUsageGate(all []int64) {
 		}
 	}
 	fmt.Printf("usage-gate: n=%d med=%d p95=%d max=%d over6500=%d\n", len(sp), med, sp[idx], sp[len(sp)-1], over)
+}
+
+// fetchRouteCounters (SPEC-0047 F-1 measurement unit): returns the sum of
+// mall_ai_agent_misroute_total and (hit, lowconf, rescued) of
+// mall_ai_agent_preroute_total from the ai metrics endpoint. Unreachable
+// endpoint => zeros (offline eval mode unaffected); attribution to a case is
+// done via before/after deltas inside runCase.
+func fetchRouteCounters() (float64, [3]float64) {
+	u := os.Getenv("AI_EVAL_METRICS_URL")
+	if u == "" {
+		u = "http://127.0.0.1:9111/metrics"
+	}
+	cl := &http.Client{Timeout: 2 * time.Second}
+	resp, err := cl.Get(u)
+	if err != nil {
+		return 0, [3]float64{}
+	}
+	defer func() { _ = resp.Body.Close() }()
+	sc := bufio.NewScanner(resp.Body)
+	var mis float64
+	var pre [3]float64
+	idx := map[string]int{"hit": 0, "lowconf": 1, "rescued": 2}
+	for sc.Scan() {
+		line := sc.Text()
+		sp := strings.LastIndex(line, " ")
+		if sp <= 0 || strings.HasPrefix(line, "#") {
+			continue
+		}
+		v, e := strconv.ParseFloat(line[sp+1:], 64)
+		if e != nil {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(line, "mall_ai_agent_misroute_total"):
+			mis += v
+		case strings.HasPrefix(line, "mall_ai_agent_preroute_total"):
+			for k, i := range idx {
+				if strings.Contains(line, `outcome="`+k+`"`) {
+					pre[i] += v
+				}
+			}
+		}
+	}
+	return mis, pre
 }

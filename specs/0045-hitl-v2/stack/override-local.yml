@@ -45,7 +45,7 @@ services:
     environment:
       AI_RATE_LIMIT: "500"
       # SPEC-0046 出口门用壳层插值开关（默认 false=0045 形态）
-      AI_AGENT_SPLIT: "${AI_AGENT_SPLIT:-false}"
+      AI_AGENT_SPLIT: "${AI_AGENT_SPLIT:-true}"  # 0047 B1-a: default ON (shell knob kept for rollback/off-arm testing)
       AI_RATE_WINDOW: 10m
       # 尾段 429 实为 AI_DAILY_TOKEN_BUDGET=200000 撞线（评测 30+ turn 真实用量）；
       # 评测窗口提高预算，非产品默认变更

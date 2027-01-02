@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -694,5 +695,87 @@ func TestSplitVisibleParity(t *testing.T) {
 		if !ok || got != want {
 			t.Fatalf("visible-tuple drift on %q: off=%q on=%q", k, want, got)
 		}
+	}
+}
+
+// TestSplitScenarioReplay (C-B carrier, 0047 B2): replay the split event
+// surface against contracts/ai/cb/split/agent-attribution.json — the closed
+// vocabulary, absent=entry rule, draft/usage/error no-attribution rule and
+// the NO_MATCH_HINT wire hygiene. This test is the provider side of the
+// v1.4.0 scenario binding.
+func TestSplitScenarioReplay(t *testing.T) {
+	raw, err := os.ReadFile("../../../contracts/ai/cb/split/agent-attribution.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Expectations struct {
+			AgentVocabulary []string `json:"agent_vocabulary"`
+			PerEventType    map[string]struct {
+				Agent string `json:"agent"`
+			} `json:"per_event_type"`
+		} `json:"expectations"`
+	}
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	vocab := map[string]bool{}
+	for _, v := range spec.Expectations.AgentVocabulary {
+		vocab[v] = true
+	}
+	srv := fakeendpoint.New("deepseek-chat",
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "rp1", Type: "function", Name: "product", ArgsDelta: `{"request":"推荐一款手机"}`}},
+			{Finish: "tool_calls"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", Content: "推荐机械键盘"},
+			{Finish: "stop"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", Content: "已为您推荐。"},
+			{Finish: "stop", Usage: &fakeendpoint.Usage{PromptTokens: 40, CompletionTokens: 16, TotalTokens: 56}},
+		}},
+	)
+	defer srv.Close()
+	d, prov := splitDepsWith(srv.URL(), false, func(dd *Deps) { dd.Preroute = true })
+	runner, err := buildADKAgent(context.Background(), prov, d, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, _, stream := splitSvc(t, runner)
+	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 21, SessionId: "replay-1", Message: "推荐一款手机"}, stream); err != nil {
+		t.Fatal(err)
+	}
+	seenAttributed := false
+	for _, ev := range stream.events {
+		pl := ev.GetPayloadJson()
+		if strings.Contains(pl, runtime.NO_MATCH_HINT) {
+			t.Fatalf("protocol token on wire (%s)", ev.GetType())
+		}
+		var m map[string]any
+		if pl != "" {
+			if err := json.Unmarshal([]byte(pl), &m); err != nil {
+				t.Fatalf("%s payload not JSON: %v", ev.GetType(), err)
+			}
+			if a, ok := m["agent"].(string); ok {
+				if a == "entry" || !vocab[a] {
+					t.Fatalf("agent value %q outside closed vocabulary (absent=entry rule)", a)
+				}
+				seenAttributed = true
+			}
+		}
+		switch ev.GetType() {
+		case "draft", "usage", "error":
+			if strings.Contains(pl, `"agent"`) {
+				t.Fatalf("%s must carry NO attribution per B4 carrier shape", ev.GetType())
+			}
+		}
+	}
+	if !seenAttributed {
+		t.Fatal("split stream produced no attributed frame (carrier would be vacuous)")
+	}
+	if last := stream.events[len(stream.events)-1].GetType(); last != "done" {
+		t.Fatalf("terminal = %s, want done", last)
 	}
 }

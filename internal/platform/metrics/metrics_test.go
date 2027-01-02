@@ -30,3 +30,40 @@ func TestRefundReviewAndAC27AMetricsRegistered(t *testing.T) {
 		}
 	}
 }
+
+// TestAgentCounterDefinitions (SPEC-0047 MN-3): names, label sets, and the
+// single init-site registration for the agent routing counters.
+func TestAgentCounterDefinitions(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	if err := reg.Register(AgentMisroute); err != nil {
+		t.Fatalf("AgentMisroute not registrable: %v", err)
+	}
+	if err := reg.Register(AgentPreroute); err != nil {
+		t.Fatalf("AgentPreroute not registrable: %v", err)
+	}
+	AgentMisroute.Reset()
+	AgentMisroute.WithLabelValues("product", "order_aftersales").Inc()
+	AgentPreroute.Reset()
+	AgentPreroute.WithLabelValues("hit").Inc()
+	AgentPreroute.WithLabelValues("lowconf").Inc()
+	AgentPreroute.WithLabelValues("rescued").Inc()
+	mfs, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mf := range mfs {
+		switch mf.GetName() {
+		case "mall_ai_agent_misroute_total":
+			if len(mf.GetMetric()[0].GetLabel()) != 2 {
+				t.Fatalf("misroute label set drifted: %v", mf.GetMetric()[0].GetLabel())
+			}
+		case "mall_ai_agent_preroute_total":
+			if len(mf.GetMetric()[0].GetLabel()) != 1 {
+				t.Fatalf("preroute label set must be exactly {outcome}: %v", mf.GetMetric()[0].GetLabel())
+			}
+			if mf.GetMetric()[0].GetLabel()[0].GetName() != "outcome" {
+				t.Fatalf("preroute label name: %v", mf.GetMetric()[0].GetLabel())
+			}
+		}
+	}
+}

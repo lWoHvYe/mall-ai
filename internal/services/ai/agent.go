@@ -42,6 +42,15 @@ type agentRunner = contract.Agent
 // the documented rollback surface (AI_GUARDRAILS_ENABLED=false).
 
 func buildADKAgent(ctx context.Context, cfg ProviderConfig, d Deps, admin bool) (agentRunner, error) {
+	if d.AgentSplit && d.Preroute {
+		// SPEC-0047: deterministic pre-route decision rides the turn ctx
+		// (enforcement lives in runtime); off keeps the exact 0046 path.
+		splitAg, err := buildSplitADKAgent(ctx, cfg, d, admin)
+		if err != nil {
+			return nil, err
+		}
+		return &prerouteRunner{inner: splitAg, admin: admin}, nil
+	}
 	if d.AgentSplit {
 		// SPEC-0046 topology; bounds re-clamped inside runtime (single
 		// source in platform config -> Deps).

@@ -4,53 +4,283 @@
   "title": "AI SSE event contract v2 (C-B)",
   "description": "Per-event SSE JSON envelope emitted by mall-ai runtime and forwarded by gin BFF; proto-level mapping in cb/wire-mapping.md. Authority: SPEC-0041 + ADR-0004 (human 2027-01-01). Consumers MUST apply unknown-type degradation: type not in enum => skip + warn/metrics, stream MUST NOT break.",
   "type": "object",
-  "required": ["type", "turn_id"],
+  "required": [
+    "type",
+    "turn_id"
+  ],
   "properties": {
     "type": {
-      "enum": ["delta", "tool_call", "tool_result", "interrupt", "draft", "attribution", "usage", "done", "error"],
-      "x-reserved-emitters": {"interrupt": "chat SSE: MUST NOT emit (SPEC-0045 R5); review-run observation surface emits per cb/review/interrupt-event.schema.json (SPEC-0045 AI-HV)"},
-      "x-retired": {"tool": "v1 legacy type, never emitted after stage-2 cutover; tolerated on historical reads only"}
+      "enum": [
+        "delta",
+        "tool_call",
+        "tool_result",
+        "interrupt",
+        "draft",
+        "attribution",
+        "usage",
+        "done",
+        "error"
+      ],
+      "x-reserved-emitters": {
+        "interrupt": "chat SSE: MUST NOT emit (SPEC-0045 R5); review-run observation surface emits per cb/review/interrupt-event.schema.json (SPEC-0045 AI-HV)"
+      },
+      "x-retired": {
+        "tool": "v1 legacy type, never emitted after stage-2 cutover; tolerated on historical reads only"
+      }
     },
-    "turn_id": {"type": "string", "minLength": 1, "description": "server-issued; identical on every event of one turn (AI-TA-01)"},
-    "delta": {"type": "string"},
-    "error": {"type": "string"},
-    "draft_json": {"type": "string"},
-    "action_id": {"type": "string"},
-    "action_type": {"type": "string"},
-    "attribution_json": {"type": "string"},
-    "payload": {"description": "structured payload; presence rules per type (allOf below)"}
+    "turn_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "server-issued; identical on every event of one turn (AI-TA-01)"
+    },
+    "delta": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "draft_json": {
+      "type": "string"
+    },
+    "action_id": {
+      "type": "string"
+    },
+    "action_type": {
+      "type": "string"
+    },
+    "attribution_json": {
+      "type": "string"
+    },
+    "payload": {
+      "description": "structured payload; presence rules per type (allOf below)"
+    }
   },
   "allOf": [
-    {"if": {"properties": {"type": {"const": "delta"}}},
-     "then": {"required": ["delta"]}},
-    {"if": {"properties": {"type": {"const": "tool_call"}}},
-     "then": {"required": ["payload"], "properties": {"payload": {
-       "type": "object", "required": ["name", "arguments"],
-       "properties": {"name": {"type": "string", "minLength": 1}, "arguments": {"type": "string"}}}}}},
-    {"if": {"properties": {"type": {"const": "tool_result"}}},
-     "then": {"required": ["payload"], "properties": {"payload": {
-       "type": "object", "required": ["name", "ok"],
-       "properties": {"name": {"type": "string", "minLength": 1}, "ok": {"type": "boolean"},
-                      "summary": {"type": "string", "maxLength": 256, "description": "redacted/truncated per ADR-0004 d4; never raw PII"},
-                      "truncated": {"type": "boolean"}}}}}},
-    {"if": {"properties": {"type": {"const": "usage"}}},
-     "then": {"required": ["payload"], "properties": {"payload": {
-       "type": "object", "required": ["prompt_tokens", "completion_tokens", "total_tokens"],
-       "properties": {"prompt_tokens": {"type": "integer", "minimum": 0},
-                      "completion_tokens": {"type": "integer", "minimum": 0},
-                      "total_tokens": {"type": "integer", "minimum": 0},
-                      "cost_cents": {"type": "integer", "minimum": 0}}}}}},
-    {"if": {"properties": {"type": {"const": "draft"}}},
-     "then": {"required": ["draft_json", "action_id", "action_type"],
-              "description": "one action-bearing proposal per turn max (FR-012 semantics unchanged)"}},
-    {"if": {"properties": {"type": {"const": "attribution"}}},
-     "then": {"required": ["attribution_json"]}},
-    {"if": {"properties": {"type": {"const": "error"}}},
-     "then": {"required": ["error"]}},
-    {"if": {"properties": {"type": {"const": "interrupt"}}},
-     "then": {"required": ["payload"], "x-reserved": true, "properties": {"payload": {
-       "type": "object", "description": "chat-stream MUST NOT emit interrupt (SPEC-0045 R5; stage-4+). The review-run interrupt surface has its own artifact at ../review/interrupt-event.schema.json (SPEC-0045 carrier ruling); no turn_id rides the chat envelope for that surface."}}}},
-    {"if": {"properties": {"type": {"const": "done"}}},
-     "then": {"description": "terminal marker; turn had non-empty answer else error is emitted instead (AC-AIC-06 replacement)"}}
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "delta"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "delta"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool_call"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "name",
+              "arguments"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "arguments": {
+                "type": "string"
+              },
+              "agent": {
+                "type": "string",
+                "enum": [
+                  "product",
+                  "order_aftersales",
+                  "marketing",
+                  "ops"
+                ],
+                "description": "SPEC-0046/0047 attribution (observation-only, AI-3): originating domain of this frame; ABSENT means entry/pre-split producer. Never an authorization input."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tool_result"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "name",
+              "ok"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 256,
+                "description": "redacted/truncated per ADR-0004 d4; never raw PII"
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "agent": {
+                "type": "string",
+                "enum": [
+                  "product",
+                  "order_aftersales",
+                  "marketing",
+                  "ops"
+                ],
+                "description": "SPEC-0046/0047 attribution (observation-only, AI-3): originating domain of this frame; ABSENT means entry/pre-split producer. Never an authorization input."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "usage"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "required": [
+              "prompt_tokens",
+              "completion_tokens",
+              "total_tokens"
+            ],
+            "properties": {
+              "prompt_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "completion_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total_tokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cost_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "draft"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "draft_json",
+          "action_id",
+          "action_type"
+        ],
+        "description": "one action-bearing proposal per turn max (FR-012 semantics unchanged)"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "attribution"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "attribution_json"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "interrupt"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "payload"
+        ],
+        "x-reserved": true,
+        "properties": {
+          "payload": {
+            "type": "object",
+            "description": "chat-stream MUST NOT emit interrupt (SPEC-0045 R5; stage-4+). The review-run interrupt surface has its own artifact at ../review/interrupt-event.schema.json (SPEC-0045 carrier ruling); no turn_id rides the chat envelope for that surface."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "done"
+          }
+        }
+      },
+      "then": {
+        "description": "terminal marker; turn had non-empty answer else error is emitted instead (AC-AIC-06 replacement)"
+      }
+    }
   ]
 }

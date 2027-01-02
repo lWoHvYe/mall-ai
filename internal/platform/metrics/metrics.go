@@ -24,6 +24,14 @@ var (
 		Help: "Entry-side reroute attempts between domain agents by origin and target.",
 	}, []string{"from", "to"})
 
+	// AgentPreroute counts deterministic pre-route outcomes (SPEC-0047;
+	// OBSERVATION ONLY per contracts/cb-preroute-observation.md §1; the
+	// misroute metric's definition/labels are deliberately untouched).
+	AgentPreroute = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "mall_ai_agent_preroute_total",
+		Help: "Deterministic pre-route decisions by outcome (hit|lowconf|rescued).",
+	}, []string{"outcome"})
+
 	HitlInterruptEvents = prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "mall_ai_hitl_interrupt_events_total",
 		Help: "Structured interrupt notices produced by review runs (provider observation surface).",
@@ -429,6 +437,7 @@ func init() {
 		GuardrailInputAnnotations, GuardrailOutputInterceptions, GuardrailActionDenials,
 		HitlReviewRuns, HitlValidationRejections, HitlInterruptEvents,
 		AgentMisroute,
+		AgentPreroute,
 		AIRAGTruncated, AIRAGRebuildFailures, QuotesCleaned,
 		AIPreferenceLoadFailures, InventoryLedgerRows, InventoryLedgerOldestSeconds, InventoryLedgerArchived, AIFeedback,
 		AfterSaleRestockBacklog, AfterSaleRestockOldestSeconds,

@@ -77,3 +77,11 @@
 - **G5 缺陷台账（并入 R1 定性，6 项）**：归因范围收窄（B4 追认）/customer 面 marketing 幻影域（已修+R-1 记账）/S2 落库-可执行分层/历史 12MB blob（filter-branch 全清+强推，SHA 平移注记在案）/services 偶发红×2 已定位修复（harness 1s 窗 ×split 多往返；splitSvc=30s，负载×3 绿）/MJ-4 split-token+entry-echo 残留声明。
 - **gin brief 状态**：`cross-repo/bff-ai-timeout.md`（1s 客户端超时 + Start 竞态）owner=root/gin，本单未触碰；到期=阶段 5 出口记录，现转 5b 持续跟踪（mall 侧栈已收拆）。
 - **下一步**：5b 排期由 human 决定；本单新增治理回写=pilot §10.32 出口记录（含 G5 模板首次完整使用）。
+
+
+## 阶段 5b（`AI-AGENT-SPLIT-01B-R1`，2027-01-02）收口记录
+
+- **结果**：预路由三层修复达标（三轮官方门全过，数值折叠 spec Release record），`AI_AGENT_SPLIT` 默认翻正 true；C-B `contracts/ai v1.4.0` 载体发布（L1.4 通知 brief：`specs/0047-agent-split-01b/cross-repo/carrier-notice.md`，gin 侧换正式版+重跑契约测试独立合入为消费方动作）。
+- **观察窗**：rescued（不服从率）与 denied 族首周关注（configuration.md）；回退位 `AI_AGENT_SPLIT=false`（等价锚在）。
+- **判据集/词表长期资产**：`deploy/eval/domain-route-cases.yaml`（gate/heldout/blind 分层+再冻结规则）+ preroute 表测族入常跑；翻正后任何词表改动须带判据集注记（防背题再犯）。
+- **5b 残账（非本单范围）**：SPEC-0010/0011 债务指针维持；D 模型面复测预案未触发（A 路径达标）；嵌入检索式（0047 R-1 备选 B）留作后续可选强化。

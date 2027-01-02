@@ -222,6 +222,7 @@ func runService(cfg *config.Config, logger *slog.Logger) {
 		RuntimeNS:              cfg.AIRuntimeNS,
 		GuardrailsEnabled:      cfg.AIGuardrailsEnabled,
 		AgentSplit:             cfg.AgentSplitEnabled,
+		Preroute:               !cfg.AIPrerouteOff,
 		AgentBounds: airuntime.AgentBounds{MaxIterations: cfg.AIAgentMaxIterations, WallClock: cfg.AIAgentWallClock,
 			TotalWallClock: cfg.AIEntryWallClockTotal, MisrouteMax: cfg.AIMisrouteMax},
 		CircuitCooldown: cfg.AICircuitCooldown,

@@ -1,0 +1,21 @@
+{
+  "$comment": "SPEC-0046 Q2=A(+B4 narrowing)/SPEC-0047 carrier. Additive observation shape for the split topology (AI_AGENT_SPLIT default ON since 0047 B1-a). Structured payload branches (tool_call/tool_result) gain an OPTIONAL agent enum in events.schema.json; free-form payloads (delta) and the no-attribution types (draft/usage/error) are untouched. This scenario pins the producer shape + degradation contract (unknown/absent agent = entry).",
+  "id": "cb-split-agent-attribution",
+  "traces": ["SPEC-0046 spec.md Q2 ruling", "SPEC-0046 Release record B4", "specs/0046-agent-split/contracts/cb-agent-attribution.md", "SPEC-0047 spec.md Q1-i"],
+  "surface": "provider->consumer (SSE v2)",
+  "expectations": {
+    "agent_vocabulary": ["product", "order_aftersales", "marketing", "ops"],
+    "entry_representation": "absent (no literal 'entry' value is produced)",
+    "per_event_type": {
+      "delta": {"agent": "optional; present iff frame originated inside a domain child (attributed)"},
+      "tool_call": {"agent": "optional; same rule"},
+      "tool_result": {"agent": "optional; same rule; protocol token NO_MATCH_HINT never present (suppressed)"},
+      "draft": {"agent": "absent; producer recovered via action_type closed map (campaign_draft->marketing, cart_draft->order_aftersales)"},
+      "usage": {"agent": "absent; turn-level aggregation has no single producer"},
+      "error": {"agent": "absent (terminal decoupled from attribution, anti-mislabel)"}
+    },
+    "consumer_degradation": "ignore unknown/absent agent (0046 C-B minor discipline; gin CDC re-run at 0046 final head proven, S9)",
+    "authorization": "observation-only; never an input to authz/routing (AI-3)"
+  },
+  "replay": "internal/services/ai TestSplitScenarioReplay"
+}

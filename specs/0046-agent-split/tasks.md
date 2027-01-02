@@ -36,7 +36,7 @@
 
 ## Phase 7: User Story 5 — 契约与回退（P2）
 
-- [ ] T014 [mall-ai] C-B：events.schema.json 可选 `agent` 字段（五处 payload，error 除外）、wire-mapping 行、`cb/split/agent-attribution.json` 场景 + services 重放测试 `TestSplitScenarioReplay`（0045 载体纪律沿用：frozen set/loader 不动）；tag `contracts/ai/v1.4.0` + BINDING 自携。
+- [x] T014 [mall-ai] C-B：events.schema.json 可选 `agent` 字段（五处 payload，error 除外）、wire-mapping 行、`cb/split/agent-attribution.json` 场景 + services 重放测试 `TestSplitScenarioReplay`（0045 载体纪律沿用：frozen set/loader 不动）；tag `contracts/ai/v1.4.0` + BINDING 自携。。〔T021-B5 关闭：载体**授权缓发**随 5b 翻正——contracts 零 diff 实证保持，非欠账〕
 - [x] T015 [mall-ai] S8/S9：off 等价锚转正式测试常跑（默认套件内低成本版）；旧 consumer 兼容=既有 CDC/`TestCbScenarios*` 复跑零扰动记录。
 
 ## Phase 8: Polish & Cross-Cutting
@@ -47,8 +47,8 @@
 - [x] T019 [human] 批准 spec/实施启动（PRE-REVIEW 后、实现主体前）。
 - [x] T020 [reviewer] CODE-REVIEW：重点=每构造点哨兵、归因不重不漏、error 无字段、重路由防双草案、off 等价锚真实性、eval 门数字对账。
 - [x] T021 [human] 批准合入 main + Release record（含 on/off 数据、放大比、错域率、默认 off 上线与翻正另批计划——G5 入账定性）。〔裁决 B1–B5 全文折叠于 spec.md《Gates & Release Record》；T014 按 B5 关闭=授权缓发〕
-- [ ] T022 [mall-ai] canonical 回写（自携）：SPEC-0007 事件归因条款、SPEC-0006 拆分行映射（如需）、specs/README/README、open-work（gin brief 状态同步）、docs/configuration `AI_AGENT_SPLIT` 行、pilot §10.32+ 出口记录（含 G5 缺陷入账模板首用）。
-- [ ] T023 [mall-ai] 收口：baselines 落库、最终头四件套复跑、`/speckit-converge`、`.tmp` 按 §7 清理、final report（push/逐项回写/blockers）。
+- [x] T022 [mall-ai] canonical 回写（自携）：SPEC-0007 事件归因条款、SPEC-0006 拆分行映射（如需）、specs/README/README、open-work（gin brief 状态同步）、docs/configuration `AI_AGENT_SPLIT` 行、pilot §10.32+ 出口记录（含 G5 缺陷入账模板首用）。。〔回写清单完成：SPEC-0007 观测字段条款/eval-freeze B3 协议/spec+README+configuration+open-work 各行/pilot §10.34（gov main）；历史 blob 与 flake root-cause 已入 G5 台账〕
+- [x] T023 [mall-ai] 收口：baselines 落库、最终头四件套复跑、`/speckit-converge`、`.tmp` 按 §7 清理、final report（push/逐项回写/blockers）。。〔收口：无新长期锚（digest 不变，C-A 零 diff）；speckit-converge **converged**（0 findings，tasks 字节不变）；最终电池 @ `9c00e7b` 全绿记录 FINAL-HEAD.txt；真栈已拆除、stack.env 绞碎、review 工件目录按 §7 清理〕
 
 ## Dependencies
 

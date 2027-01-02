@@ -1,6 +1,6 @@
 # contracts/ai —— ai 域机器契约（C-A / C-B）
 
-> **权威归属**：Contract DRI = human；契约草稿 Orchestrator（唯一写入者）= lead agent；契约仓合入审批 = human。所有权指针见 mall-governance `governance/ownership-matrix.md`。
+> **权威归属**：Contract DRI = human；契约草稿 Orchestrator（唯一写入者）= 按任务授权指定（[AGENTS.md](../../AGENTS.md) §1 职责帽）；契约仓合入审批 = human。所有权指针见 mall-governance `governance/ownership-matrix.md`。
 > **内容边界**（L1.5 契约权威三分）：本目录只承接**机器接口**（proto / 事件 schema / 生成代码）与 **scenarios**；业务行为权威是 ai 域 canonical spec，不在本目录，也不得在本目录复制第二套业务 Canonical。跨域不变量场景放 `scenarios/`（阶段 2 起）。
 > **版本发布**：Go 子模块 `github.com/lWoHvYe/mall-ai/contracts/ai`；契约正式版本随契约 PR 合入 `main` 打 tag `contracts/ai/v1.0.0`（契约包是 schema，不等服务 Release）。草稿/预发布只供联调，不得进消费方 `main`（L1.5）。
 

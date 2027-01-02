@@ -1,7 +1,7 @@
 ---
 id: SPEC-0041
 title: AI Runtime v2 阶段 2：真流式与事件协议 v2
-status: approved
+status: released
 version: 1.0.0
 updated_at: 2027-01-01
 owner: lead
@@ -18,7 +18,7 @@ adr: []
 
 **Feature Branch**: `0041-ai-stream-v2`
 **Created**: 2027-01-01
-**Status**: Approved 1.0.0（human 2027-01-01 批准；T009。PRE-REVIEW=pre-reviewer-0041b：首轮 BLOCK→修复→复核 PASS，checklist 18/18。实现/验证/Release 待完成）
+**Status**: **Released — `AI-STREAM-V2-01-R1`**（human 2027-01-01；T032 授权合入+发布；Release record 见文末）。原批准注记：Approved 1.0.0（T009；PRE-REVIEW=pre-reviewer-0041b：首轮 BLOCK→修复→复核 PASS，checklist 18/18）。
 **Risk class**: **高**（SSE 对外契约变更 + action 判定面；提案 §6 行 2）。完整原生路径 + **实施前独立 PRE-REVIEW（本次无豁免）** + 实施后独立 CODE-REVIEW。
 **Input**: 提案 rev 0.5 §4-D2/C2/C4、§5-2/§5-4、§6 行 2、§8 行 1/行 3/行 6、§11 风险 2/3；§12-4 A（live known limitation）、§12-5（RAG 属阶段 6）；mall-ai `AI-RUNTIME-V2-01-R1` Release（阶段 1 基座）；governance live 文档 §2.1 L-A/§2.2 契约切片/§3 机制清单；pilot §10.20/§10.21（C-B 增量演进纪律、机制门最小集）。
 

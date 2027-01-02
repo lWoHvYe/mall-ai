@@ -1,7 +1,7 @@
 ---
 id: SPEC-0043
 title: AI Runtime v2 阶段 3：服务端会话 scope 与键迁移
-status: approved
+status: released
 version: 1.0.0
 updated_at: 2027-01-01
 owner: lead
@@ -19,7 +19,7 @@ contracts: ["contracts/ai v1.2.0（Q6=B：AIFeedbackRequest additive optional �
 
 **Feature Branch**: `0043-session-scope-v2`（起点 `origin/main@514ae19`，声明于 `.tmp/review/AI-SESSION-SCOPE-V2-01/START.md`）
 **Created**: 2027-01-01
-**Status**: Approved（human 2027-01-01，T004；PRE-REVIEW 两轮：首轮 BLOCK→折叠→复审 APPROVE WITH COMMENTS→comments 清零；Phase 2+ 解锁）
+**Status**: **Released — `AI-SESSION-V2-01-R1`**（human 2027-01-01，T020 批准合入+发布；Release record 见文末）。原批准注记：Approved（T004；PRE-REVIEW 两轮：首轮 BLOCK→折叠→复审 APPROVE WITH COMMENTS→comments 清零）。
 **Risk class**: **高**（状态悬崖=AI 服务会话状态键迁移；提案 §6 行 3、§10.24 硬要求）。完整原生路径 + 实施前独立 PRE-REVIEW（**无豁免**）+ 实施后独立 CODE-REVIEW。首个真破坏性状态悬崖：旧键不迁移、切换即失效。
 **路由**: **mall-ai 主导 + 一次 C-A additive 契约动作**（键权威在本仓；Q6=B 使 `contracts/ai` 出现 optional 字段 minor→v1.2.0，走草稿 SHA→human→tag 契约工作流；旧消费方 wire 兼容，gin 无必须跟进，BFF 若填充新字段属可选后续 change；不拉 root 控制面，人类裁决与出口记录留治理位——pilot §10.24 + human Q6 裁决 2027-01-01）。
 **Input**: 提案 §4-D3（键决策表**原样定死**）、§4-C7（悬崖披露）、§6 在途状态处置表、§5-4/§5-5（出口量化口径）；ADR-0002 AI-CSB-01..06 承接表；SPEC-0007 §9 gap #2/#3/#6（expiry=本 Release）；SPEC-0040/0041 Release 基座；SPEC-0032 FR-011 与 SPEC-0039 FR-009 披露措辞先例。

@@ -30,6 +30,7 @@
 - `specs/<id>/` 是唯一作者工作区。`spec.md`、`plan.md`、`tasks.md` 是正式 SDD 产物；`research.md`、`data-model.md`、`contracts/`、`quickstart.md`、`checklists/` 按需生成，可提交并保留结构；不为了目录整齐硬造空文件。
 - **Spec 要短而可执行**：一个 change/outcome 一个 change packet；一个 domain/capability 一份 canonical spec。普通 change 的 spec 以 1–2 页为目标，只写行为、边界、AC 与关键约束，不写代码 walkthrough，不把 plan/ADR 原文复制进来。
 - `spec.md` 的项目追加部分只有 `AC | 验收标准` 验收表、状态所有权/ADR/INV 链接与最小测试要求；审查报告、逐轮批准记录与澄清摘要不写进 spec。
+- spec 头部 `**Status**` 与 frontmatter `status` 反映终态（`Released — <release_id>`、`opt-in 合入 — <id>` 等）；过程态（Draft/Approved/Gates-passed）只在正文记录；Release 时两处同步更新，与文末 Release record 一致，不留与终态相反的过程状态。
 - AC 表只写目标行为，不写验证状态、检查类型、检查引用、审查者或日期；测试函数/路径、命令、commit SHA、CI 与运行结果留在测试、CI、PR 或 Review，不反向复制进 Spec。
 - `plan.md` 是设计文档，不是交付管理表。Spec Kit 原生 Summary / Technical Context / Constitution Check / Project Structure / tests / complexity 等按需使用。复杂、高风险或跨服务变更可按需说明验证策略；不要求每条 AC 在 plan 有验证矩阵行。
 - `tasks.md` 保持官方依赖/阶段/并行标记；每条任务引用相关 AC/ADR/INV。行为变更必须有测试与验证任务，写清动作与预期结果；验证任务完成前不得勾选。

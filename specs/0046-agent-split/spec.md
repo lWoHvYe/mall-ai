@@ -2,7 +2,7 @@
 
 **Feature Branch**: `0046-agent-split`（起点 `origin/main@32491c0`，声明于 `.tmp/review/AI-AGENT-SPLIT-01/START.md`，含 eino v0.9.24 框架事实源码实证）
 **Created**: 2027-01-02
-**Status**: Draft（**Q1–Q6 已全部 human 裁决 2027-01-02**：B / A / A / A / A / A+主动重路由；待 plan/tasks/analyze → PRE-REVIEW → human 批准）
+**Status**: **opt-in 合入 — `AI-AGENT-SPLIT-01-R1`**（human 2027-01-02，T021；Q1–Q6 裁决见下表；**默认翻正由 SPEC-0047 B1-a 承接**，split-on 量化门 FAIL 细节见《Gates & Release Record》）。
 **Risk class**: **中高**（办事写入口经子 agent 路径=审批/写入口/身份边界延伸；AGENTS §4）。PRE-REVIEW 无豁免 + CODE-REVIEW；human 门两处。
 **路由**: **mall-ai 单仓**（pilot §10.30）：C-A 零改动；C-B **additive minor**（事件面若需 agent 归因字段，降级策略兜底，consumer 无必须改动）；gin BFF 超时 brief 为出口前留账项。
 **Input**: 提案 D5/§5-4；pilot §10.28（阶段 4 移交）/§10.30（本单 gate open + 判据锚定）；0045 冻结件（eval 容差/token 放大/usage 基线）；START.md 框架事实 1–5。

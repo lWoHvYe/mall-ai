@@ -14,8 +14,8 @@
 
 | # | 问题 | 选项 | 裁决 |
 |---|---|---|---|
-| Q1 | §8 行 4 定性：**行为变更 vs 纯实现替换** | A 纯实现替换（检索构成冻结：hybrid 语义+词面+RRF+rerank 与 top-k 逐题不变，`make ai-rag-eval` 对冻结基线不劣化 + 存储契约字节级兼容即为其证据）/ B 行为变更（借迁移调整 top-k 构成） | [NEEDS CLARIFICATION: 定性选 A 还是 B？建议 A——B 触发 AC-RAG-03 行为 AC 变更 + 冻结基线重议，且 embedder 契约面（AC-RAG-01）有 L-A 苗头] |
-| Q2 | §9#3 旧索引清理/保留策略（现"待定不自动删"） | a 保留最近 2 个已发布版本，构建成功清扫更旧（指针/alias 指向对象永不删，清理失败仅告警不阻断）/ b 全量保留+仅运维 runbook（现状成文化）/ c 时限 TTL | [NEEDS CLARIFICATION: 清理策略选哪种？建议 a（有界保留+安全护栏+可回滚一步）] |
+| Q1 | §8 行 4 定性：**行为变更 vs 纯实现替换** | A 纯实现替换 / B 行为变更（借迁移调整 top-k 构成） | ✅ **B（human 2027-01-02）：行为变更**。后果链（本单承接）：①AC-RAG-03 构成变更走 canonical supersession（0008 §4 该 AC 行随收口批更新，引本裁决为据）；②出口门"不劣化于冻结基线"原样冻结有效（rag 5/5×3 仍是硬门）；③机制面证据增设：入库检索回归语料（≥20 查询+期望文档，`deploy/eval/rag-pipeline-cases.yaml`，与冻结 5 题分离，0047 R-8 先例）承接构成变化判别力，frozen 5 题禁改；④embedder 契约（AC-RAG-01）停手上报线不因 B 放松 |
+| Q2 | §9#3 旧索引清理/保留策略 | a 有界保留 keep-2 / b 全量保留+runbook / c TTL / 自定义 | ✅ **自定义（human 2027-01-02）："旧索引清除即可，不必保留"**。落地口径（作者工程化，PRE-REVIEW 可核）：发布成功+指针切换后回收旧版本（无保留档），仅对在途读读者设切换宽限（≥2×`RAG_ALIAS_REFRESH`，非回滚保留）；pointer/alias/在建目标三集合永不删；清理失败告警不阻断；"指针回滚旧版"通道随之废止——0008 §8 该行随收口批 canonical supersession 改写（回滚=重建） |
 | Q3 | §9#1/#2/#4 判定 | 三缺口写入本单 tasks（测试/健康位补全） | **继承**（作者判定，§12-6 行 3 三类之一：均为"新实现出现同类测试义务"；#3 随 Q2 决策**关闭**原 gap——策略落定即消失） |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -29,7 +29,7 @@
 **Acceptance Scenarios**:
 
 1. Given 迁移后的索引构建路径，When 全量 build 一轮，Then 写出的 index/prefix/文档字段/embedding 字节级等价格（特征化对表：同 embedder 同语料 → 同 doc id/字段值哈希），发布 pointer/alias 流程不变。
-2. Given 检索入口已实现 eino Retriever 形态，When 同一查询走新栈，Then top-k 结果与迁移前逐题一致（题集=rag-cases 5 题 + 既有 rag 测试族；Q1=A 态）。
+2. Given 检索入口已实现 eino Retriever 形态且构成经本单调整（Q1=B），When 跑回归语料（入库 ≥20 查询+期望文档，`deploy/eval/rag-pipeline-cases.yaml`，与冻结 5 题分离），Then 回归语料 hit@5 不低于迁移前基线（在最终旧实现上先采一次基线入工件），且冻结 5 题门 5/5×3 不劣化。
 3. Given eino 抽象为**适配层**（非重写），Then 现有 RAGSearcher/RAGIndex 消费面（service/工具/cmd）无签名破坏；embedder 行为契约（AC-RAG-01：hash 确定性/dim、openai wire 请求形状）不变——若任何实现路径迫使 AC-RAG-01 变更，**停手上报 root**（§10.42）。
 
 ---
@@ -51,9 +51,10 @@
 
 ## Edge Cases & Known Limitations *(mandatory)*
 
+- **回归语料防拟合**（0047 教训移植）：语料先于构成调整撰写入库；调整仅以"回归语料+冻结门"双证据推进；"照语料写死特例"=审查必问项。
 - **半新半旧禁令（D6）**：迁移期间禁止新栈与旧栈读写同一 alias——整链切换 + 特征化锚对表，或分 index 名并行验证后再切。本单取整链路线（代码级替换，无并存态）。
 - **eino-ext 缺位**：模块缓存仅有 eino 核心 + eino-ext/model-openai；**无网络拉包**（GOPROXY=off 纪律）。迁移只用 eino 核心接口自实现适配器；任何"必须引入 eino-ext 组件"的发现=范围变更，停手上报。
-- **rerank/RRF 不外包**：提案明示 eino-ext 未证一等 rerank 抽象——构成保留自研，仅经 Retriever 出口组装。
+- **rerank/RRF 不外包**：构成算法保留自研（Q1=B 允许调参与换融合，不允许把 rerank 让渡给不存在的第三方抽象）。
 - **清理误删风险**：Q2=a 的清扫必须校验 pointer/alias/在建目标三集合后再删；测试含"清理撞上并发 build"负例。
 - **hit@5 波动**：rag-cases 仅 5 题（100% 冻结基线）——不劣化=5/5 三轮；任何 4/5 即失败入账（禁缩题集/禁换判据）。
 
@@ -66,7 +67,7 @@
 ## Requirements *(mandatory)*
 
 - **FR-001**: 索引与检索的文档概念面必须经 eino 核心抽象表达（`schema.Document`/`indexer.Indexer`/`retriever.Retriever` 适配），适配器为薄层；业务组合（版本化/alias/pointer/consumer/reconcile/RRF/rerank）保留自有实现（提案 D6 拆分线）。
-- **FR-002**: 检索构成冻结（Q1=A 态）：迁移前后同查询 top-k 逐题一致；`ai:rag:*` 存储契约字节级兼容（特征化锚钉死）。
+- **FR-002**: 构成变更受治理（Q1=B 态）：每项 top-k/融合/rerank 差异必须在 plan 列"构成 delta 清单"（动机+预期+证据位），禁止无主改动；`ai:rag:*` 存储契约结构兼容（键面/字段格式不变；文档内容随构成允许变化并由回归语料兜住）。
 - **FR-003**: AC-RAG-01 embedder 行为契约不得变更；实现路径若迫使变更=停手上报 root 判级（L-A 苗头，§10.42 原文义务）。
 - **FR-004**: §9 缺口按 Q2/Q3 处置：#1/#2/#4 继承（测试落地）；#3 关闭（策略成文+测试+runbook）。
 - **FR-005**: C-A/C-B 契约零 diff（`git diff origin/main..HEAD -- contracts/ai/api contracts/ai/proto` 恒空；cb 无新增需求）；SPEC-0007/SearchKnowledge 行为面不动。
@@ -75,7 +76,7 @@
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: 三轮 rag 门 5/5×3 ∧ 逐题 top-k 一致性用例绿（Q1=A 冻结构成证据）。
+- **SC-001**: 三轮 rag 门 5/5×3 ∧ 回归语料不低于迁移前基线 ∧ 构成 delta 清单逐项有证据位（Q1=B 证据链）。
 - **SC-002**: §9 #1–#4 全处置有锚（reconcile/swap+健康/清理策略/故障注入四族测试入库并常跑）。
 - **SC-003**: 存储契约特征化锚（键面结构/文档字段哈希）+ C-A 零 diff + 0046/0047 全族回归绿 + `make verify` 绿。
 - **SC-004**: 两闸审查无 blocker 出闸；G5 台账随单；Q1/Q2 human 裁决回写后无悬空。

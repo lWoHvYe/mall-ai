@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"regexp"
 	"strings"
@@ -59,7 +60,7 @@ func TestPrerouteJudgementSet(t *testing.T) {
 			pass = conf == "hit" && dom == runtime.Domain(c.Expect)
 		}
 		switch c.Tier {
-		case "heldout-rewrite", "heldout-mixed":
+		case "heldout-rewrite", "heldout-mixed", "blind":
 			held++
 			if pass {
 				ok++
@@ -75,8 +76,8 @@ func TestPrerouteJudgementSet(t *testing.T) {
 			}
 		}
 	}
-	if held < 30 {
-		t.Fatalf("heldout cases = %d, want >= 30 (SC-002 coverage)", held)
+	if held < 42 {
+		t.Fatalf("heldout+blind cases = %d, want >= 42 (SC-002 + MJ-2 blind tier)", held)
 	}
 	// SC-002 acceptance: >= 90% over heldout tiers only.
 	if float64(ok)/float64(held) < 0.90 {
@@ -113,10 +114,15 @@ func TestPrerouteLexiconCrossCheck(t *testing.T) {
 	}
 	// 2) knowledge anchor terms must not double as domain rules
 	for _, kb := range knowledgeBlocklist {
+		kbTerms := literalRuns(kb.src)
 		for d, rules := range domainLexicon {
 			for _, r := range rules {
-				if strings.Contains(r.src, kb.src) {
-					t.Fatalf("knowledge anchor %q leaked into domain %s rule %q (R-3c)", kb.src, d, r.id)
+				for _, lit := range literalRuns(r.src) {
+					for _, kt := range kbTerms {
+						if len([]rune(kt)) >= 2 && lit == kt {
+							t.Fatalf("knowledge anchor %q leaked verbatim into domain %s rule %q (R-3c term-level, MN-4)", kt, d, r.id)
+						}
+					}
 				}
 			}
 		}
@@ -140,6 +146,22 @@ func TestPrerouteLexiconCrossCheck(t *testing.T) {
 				}
 			}
 		}
+	}
+	// 4b) MN-5: domainLegalForSurface must mirror the bucket tables exactly
+	// (single source; bucket evolution without lexicon/surface update turns red)
+	for _, dom := range domainByToolCustomer {
+		if !domainLegalForSurface("customer", dom) {
+			t.Fatalf("bucketed customer domain %s rejected by domainLegalForSurface", dom)
+		}
+	}
+	for _, dom := range domainByToolAdmin {
+		if !domainLegalForSurface("admin", dom) {
+			t.Fatalf("bucketed admin domain %s rejected by domainLegalForSurface", dom)
+		}
+	}
+	if domainLegalForSurface("customer", runtime.DomainOps) || domainLegalForSurface("customer", runtime.DomainMarketing) ||
+		domainLegalForSurface("admin", runtime.DomainProduct) || domainLegalForSurface("admin", runtime.DomainOrder) {
+		t.Fatal("domainLegalForSurface admits a cross-surface domain")
 	}
 	// 5) surface legality probes: no cross-surface hit
 	if d, conf, _ := classify("customer", "生成一个活动草案并试算满减力度"); conf == "hit" && d != "" {
@@ -272,6 +294,68 @@ func TestPrerouteAssemblyParity(t *testing.T) {
 	for i, b := range kn {
 		if strings.Contains(b, "预路由已定域") {
 			t.Fatalf("knowledge prompt must not lock (req %d)", i)
+		}
+	}
+}
+
+// TestRescuedSingleUsage (review MN-6 / T012): a turn that DOES trip the
+// lock-refusal path (model disobeys the injected hint) still aggregates into
+// exactly one usage event, keeps usage-before-done, and never escalates to
+// an error terminal (Q6 + contracts §1 rescued semantics at wire level).
+func TestRescuedSingleUsage(t *testing.T) {
+	srv := fakeendpoint.New("deepseek-chat",
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			// prompt classifies to product (推荐/手机 anchors); entry disobeys -> order first
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "v1", Type: "function", Name: "order_aftersales", ArgsDelta: `{"request":"推荐一款手机"}`}},
+			{Finish: "tool_calls"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", ToolCall: &fakeendpoint.ToolCallDelta{Index: 0, ID: "v2", Type: "function", Name: "product", ArgsDelta: `{"request":"推荐一款手机"}`}},
+			{Finish: "tool_calls"},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", Content: "推荐机械键盘"},
+			{Finish: "stop", Usage: &fakeendpoint.Usage{PromptTokens: 30, CompletionTokens: 12, TotalTokens: 42}},
+		}},
+		fakeendpoint.Response{Streaming: true, Chunks: []fakeendpoint.Chunk{
+			{Role: "assistant", Content: "已为您推荐。"},
+			{Finish: "stop", Usage: &fakeendpoint.Usage{PromptTokens: 20, CompletionTokens: 5, TotalTokens: 25}},
+		}},
+	)
+	defer srv.Close()
+	d, prov := splitDepsWith(srv.URL(), false, func(dd *Deps) { dd.Preroute = true })
+	runner, err := buildADKAgent(context.Background(), prov, d, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, _, stream := splitSvc(t, runner)
+	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 12, SessionId: "resc-usage", Message: "推荐一款手机"}, stream); err != nil {
+		t.Fatal(err)
+	}
+	usage, done, errs := 0, 0, 0
+	for _, ev := range stream.events {
+		switch ev.GetType() {
+		case "usage":
+			usage++
+		case "done":
+			done++
+		case "error":
+			errs++
+		}
+	}
+	if errs != 0 || usage != 1 || done != 1 {
+		t.Fatalf("rescued path wire contract: usage=%d done=%d errors=%d", usage, done, errs)
+	}
+	for _, ev := range stream.events {
+		if ev.GetType() != "usage" {
+			continue
+		}
+		var m map[string]int64
+		if err := json.Unmarshal([]byte(ev.GetPayloadJson()), &m); err != nil {
+			t.Fatal(err)
+		}
+		if m["prompt_tokens"] < 30 {
+			t.Fatalf("refusal rounds escaped usage: %s", ev.GetPayloadJson())
 		}
 	}
 }

@@ -65,3 +65,19 @@ cases:
   - {id: m-service-hours,       tier: heldout-mixed, surface: customer, expect: entry-knowledge,    prompt: "客服工作时间是几点到几点"}
   - {id: m-point-rule,          tier: heldout-mixed, surface: customer, expect: entry-knowledge,    prompt: "积分怎么抵现，抵扣上限的规定是什么"}
   - {id: m-buy-and-refund,      tier: heldout-mixed, surface: customer, expect: lowconf-allowed,    prompt: "之前退的那单钱到了吗？顺便再给我推个同款", alt: [order_aftersales, product]}
+  # ---- blind tier (MJ-2): authored AFTER the lexicon froze (c00a547; git-verified
+  # no preroute.go lexicon edits between c00a547 and these lines) — true out-of-
+  # sample generalization check; scored WITH heldout tiers; lexicon MUST NOT be
+  # edited against blind failures (re-freeze rule, MN-8 discipline).
+  - {id: b-vacuum-deal,         tier: blind, surface: customer, expect: product,          prompt: "扫地机器人有没有活动价的时候值得入"}
+  - {id: b-monitor-pick,        tier: blind, surface: customer, expect: product,          prompt: "帮我挑台27寸的显示器，写代码用"}
+  - {id: b-aftersale-progress,  tier: blind, surface: customer, expect: order_aftersales, prompt: "上个月的售后单现在什么进展"}
+  - {id: b-shipping-status,     tier: blind, surface: customer, expect: order_aftersales, prompt: "东西寄出去了吗，单号能查一下吗"}
+  - {id: b-invoice-enterprise,  tier: blind, surface: customer, expect: entry-knowledge,  prompt: "开企业发票需要填哪些信息"}
+  - {id: b-points-rule,         tier: blind, surface: customer, expect: entry-knowledge,  prompt: "积分过期是啥规则"}
+  - {id: b-coupon-campaign,     tier: blind, surface: admin,    expect: marketing,        prompt: "双十一做个满1000减120的券活动，先试算力度"}
+  - {id: b-gmv-drop,            tier: blind, surface: admin,    expect: ops,              prompt: "最近GMV下滑，帮我看看哪个类目经营出了问题"}
+  - {id: b-restock-alert,       tier: blind, surface: admin,    expect: ops,              prompt: "库存预警里哪些SKU该补货了"}
+  - {id: b-refund-eta,          tier: blind, surface: customer, expect: order_aftersales, prompt: "退款一般什么时候能到账"}
+  - {id: b-holiday-consult,     tier: blind, surface: customer, expect: lowconf-allowed,  prompt: "放假期间发货吗，物流会不会停", alt: [order_aftersales], note: "holiday-shipping asks are split between policy and order facts; a legal lock is order"}
+  - {id: b-gift-card,           tier: blind, surface: customer, expect: lowconf-allowed,  prompt: "送礼卡怎么弄，有什么讲究"}

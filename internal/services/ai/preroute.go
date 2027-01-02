@@ -37,7 +37,6 @@ var knowledgeBlocklist = []lexRule{
 	lr("k-warranty", `保修`),
 	lr("k-invoice", `(发票|开票|专票|普票)`),
 	lr("k-no-reason", `无理由`),
-	lr("k-refund-window", `几天到账`),
 	lr("k-how-written", `(怎么写的|如何规定|是什么)`),
 }
 
@@ -49,7 +48,7 @@ var domainLexicon = map[runtime.Domain][]lexRule{
 		lr("p-rec", `(推荐|帮我挑|帮我选|挑选|选哪|值得买|值得入手|入手|性价比|有哪些|哪款|哪个(好|强)|换款)`),
 		lr("p-price", `(多少钱|什么价|价格|售价|预算|\d+\s*(元|块)(以内|以下|左右)?|贵吗|卖)`),
 		lr("p-noun", `(手机|耳机|笔记本|轻薄本|键盘|智能手表|手表|音箱|显示器|鼠标|平板|相机|充电宝|蓝牙)`),
-		lr("p-avail", `(有没有|有货|库存|商城有)`),
+		lr("p-avail", `(有没有|有货|库存)`),
 	},
 	runtime.DomainOrder: {
 		lr("o-mine", `(我的(订单|退款|售后)|我买(的|过)|上周买|订单|发货|物流|签收|退货|退款|换货|购物车|退了|退掉|要退)`),
@@ -57,12 +56,12 @@ var domainLexicon = map[runtime.Domain][]lexRule{
 		lr("o-return-act", `(要退|退掉|去退|申请退|换一个新|((收到|到手|签收)[^。]{0,12}(坏|损|裂|划痕)))`),
 	},
 	runtime.DomainMarketing: {
-		lr("m-promo", `(满减|满\s*\d+\s*减|九折|折扣|优惠券|让利多|折扣力度|券)`),
-		lr("m-campaign", `(活动草案|草案|试算|做活动|搞活动|搭一个|投放|预热|活动)`),
+		lr("m-promo", `(满减|满\s*\d+\s*减|九折|折扣|优惠券|折扣力度|券|团购)`),
+		lr("m-campaign", `(活动草案|草案|试算|做活动|搞活动|投放|预热|活动|满减活动)`),
 	},
 	runtime.DomainOps: {
 		lr("o2-stats", `(销售|营收|销量|卖得|GMV|gmv|经营|走势|业绩)`),
-		lr("o2-alert", `(低库存|断仓|告警|库存告警|缺货)`),
+		lr("o2-alert", `(低库存|断货|告警|缺货|补货)`),
 		lr("o2-ops", `(运营建议|运营|店铺|店里)`),
 	},
 }

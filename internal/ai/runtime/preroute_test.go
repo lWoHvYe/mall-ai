@@ -306,3 +306,42 @@ func TestTurnNotesChildReinjection(t *testing.T) {
 		}
 	}
 }
+
+// TestPrerouteOffParity0046 (quickstart-pinned, review MN-2): with no lock
+// AND no turn notes, the split construction is byte-identical to the 0046
+// shape — child keeps the original domain suffix, no hint/narrow/notes text
+// anywhere. (Lock-off + notes behaviour is the separately ruled scope in
+// TestTurnNotesChildReinjection; the G5#8 scope note is in the spec.)
+func TestPrerouteOffParity0046(t *testing.T) {
+	var childIn []string
+	ag, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: splitBounds(),
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("op-1", "product", `{"request":"q"}`)},
+				{assistantText("收尾")},
+			}}, nil
+		},
+		NewChildModel: func(Domain) (model.ToolCallingChatModel, error) {
+			return &capturingModel{capture: func(in []*schema.Message) {
+				for _, m := range in {
+					if m != nil && m.Role == schema.System {
+						childIn = append(childIn, m.Content)
+					}
+				}
+			}, inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("子答")}}}}, nil
+		},
+		Domains: []DomainSpec{{Domain: DomainProduct, Description: "d"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = drainFrames(t, ag, context.Background())
+	if !anyContains(childIn, "查询结果为空时") {
+		t.Fatal("off-parity child lost the 0046 original suffix")
+	}
+	if anyContains(childIn, "域内查询为空属正常") || anyContains(childIn, "服务端提供的本轮上下文") || anyContains(childIn, "预路由已定域") {
+		t.Fatalf("off-parity leaked 0047 text: %.400v", childIn)
+	}
+}

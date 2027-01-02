@@ -99,5 +99,5 @@
 - **B3（pref 重冻结）**：同题最佳-of-3 取中位再过 ≥3/5 阈；已回写 0045 eval-freeze.md §1（本裁决为其修订授权）。
 - **B4（Q2 追认）**：归因范围实现形态获追认——delta/tool_call/tool_result 带 `agent`；draft 经 action_type 封闭映射恢复、usage 不归因（G5-①）。
 - **B5（C-B 载体）**：**v1.4.0 tag 缓发**随 5b 翻正；contracts/ai 本单零 diff 保持（T014 关闭为"授权缓发"，非欠账）；SPEC-0007 已注记字段属实验拓扑观测面。
-- **G5 闸内缺陷台账（合入前定性=并入 R1，无 R2）**：①归因范围收窄（B4 追认）；②customer 面 marketing 幻影域（MN-5 反向断言暴露，指令+表已修，R-1/data-model 记账）；③S2 落库/可执行分层口径（turns.Done 硬锚）；④历史混入 12MB 编译产物（filter-branch 全清 + 强推，重写后电池重绑；c035008→平移注记在收口提交）；⑤一次性 services rc=1 观察项（10 轮不可复现，seam×2 兜底）；⑥MJ-4 残留面（split-token/entry-echo 双声明，测试钉主路径）。
+- **G5 闸内缺陷台账（合入前定性=并入 R1，无 R2）**：①归因范围收窄（B4 追认）；②customer 面 marketing 幻影域（MN-5 反向断言暴露，指令+表已修，R-1/data-model 记账）；③S2 落库/可执行分层口径（turns.Done 硬锚）；④历史混入 12MB 编译产物（filter-branch 全清 + 强推，重写后电池重绑；c035008→平移注记在收口提交）；⑤services 套件偶发红×2（根因已定位=共享 harness `newV2Service` 钉 `Timeout:1s`，拆分拓扑 3–6 模型往返在高负载下越窗；round-3 修复 `splitSvc` 提至 30s，12 烧核负载 ×3 连跑绿；早期"不可复现"表述更正——低频负载敏感即复现）；⑥MJ-4 残留面（split-token/entry-echo 双声明，测试钉主路径）。
 - 独立审查三轮：PRE-REVIEW APPROVE WITH COMMENTS（13 项闭环）→ CODE-REVIEW 第一轮 REQUEST CHANGES（12 项）→ 第三轮 **APPROVE WITH COMMENTS（0/0/4，本提交闭环）**。

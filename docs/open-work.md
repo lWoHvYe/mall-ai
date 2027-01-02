@@ -74,6 +74,6 @@
 - **定性**：opt-in 合入 main（`AI_AGENT_SPLIT` 默认 off，等价锚 S8①②全绿）；**split-on 未 Release**。量化依据（三轮真栈，工件在会话 review 目录，收口后按 §7 清理，数值已折叠进 spec Release record）：错域率 55% > 6.7% 门；放大 med 0.76× 过 / p95 3.12× > 2.5× 门；单 turn 中位 prompt 3,543 ≤ 6.5k 过。
 - **5b 出口条件（B2 授权记账）**：错域率 ≤6.7% 且放大双阈值过（候选路径：检索式预路由/题面预消歧/更强模型面复测）；达标后方可议默认翻正 + `contracts/ai v1.4.0` 载体发布（B5 缓发对子项）。
 - **pref 门重冻结协议（B3）已回写** 0045 `contracts/eval-freeze.md` §1：同题最佳-of-3 取中位再过 ≥3/5 阈（活模型摆动实证：OFF 侧 2/5~3/5）。
-- **G5 缺陷台账（并入 R1 定性，6 项）**：归因范围收窄（B4 追认）/customer 面 marketing 幻影域（已修+R-1 记账）/S2 落库-可执行分层/历史 12MB blob（filter-branch 全清+强推，SHA 平移注记在案）/一次性 services rc=1 观察项（10 轮不可复现）/MJ-4 split-token+entry-echo 残留声明。
+- **G5 缺陷台账（并入 R1 定性，6 项）**：归因范围收窄（B4 追认）/customer 面 marketing 幻影域（已修+R-1 记账）/S2 落库-可执行分层/历史 12MB blob（filter-branch 全清+强推，SHA 平移注记在案）/services 偶发红×2 已定位修复（harness 1s 窗 ×split 多往返；splitSvc=30s，负载×3 绿）/MJ-4 split-token+entry-echo 残留声明。
 - **gin brief 状态**：`cross-repo/bff-ai-timeout.md`（1s 客户端超时 + Start 竞态）owner=root/gin，本单未触碰；到期=阶段 5 出口记录，现转 5b 持续跟踪（mall 侧栈已收拆）。
 - **下一步**：5b 排期由 human 决定；本单新增治理回写=pilot §10.32 出口记录（含 G5 模板首次完整使用）。

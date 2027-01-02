@@ -18,6 +18,17 @@ import (
 
 // SPEC-0046 T004/T007 services-side tests.
 
+// splitSvc is newV2Service with a sane turn budget: the shared harness pins
+// Timeout=1s (0045 single-round scripts); the split topology needs 3-6 model
+// round-trips per turn and the 1s window flaked twice under host load
+// (round-3 flake hunt). All split chat tests use this.
+func splitSvc(t *testing.T, a agentRunner) (*Service, *fakeSessions, *fakeChatStream) {
+	t.Helper()
+	svc, sessions, stream := newV2Service(t, a)
+	svc.cfg.Timeout = 30 * time.Second
+	return svc, sessions, stream
+}
+
 func splitDeps(t *testing.T, bounds runtime.AgentBounds) (Deps, ProviderConfig, *fakeendpoint.Server) {
 	t.Helper()
 	srv := fakeendpoint.New("deepseek-chat",
@@ -310,7 +321,7 @@ func TestSplitDraftCrossBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, _, stream := newV2Service(t, runner)
+	svc, _, stream := splitSvc(t, runner)
 	svc.adminAgent = runner // admin surface chat (split topology)
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 1, Admin: true, SessionId: "split-draft", Message: "建活动草案"}, stream); err != nil {
 		t.Fatal(err)
@@ -381,7 +392,7 @@ func TestSplitConcurrentDoubleDraftFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, _, stream := newV2Service(t, runner)
+	svc, _, stream := splitSvc(t, runner)
 	svc.adminAgent = runner
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 1, Admin: true, SessionId: "split-2draft", Message: "建两个草案"}, stream); err != nil {
 		t.Fatal(err)
@@ -441,7 +452,7 @@ func TestSplitChildIdentityDeny(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, _, stream := newV2Service(t, runner)
+	svc, _, stream := splitSvc(t, runner)
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 7, SessionId: "split-identity", Message: "查订单"}, stream); err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +503,7 @@ func TestSplitUsageAggregation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, _, stream := newV2Service(t, runner)
+	svc, _, stream := splitSvc(t, runner)
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 3, SessionId: "split-usage", Message: "推荐键盘"}, stream); err != nil {
 		t.Fatal(err)
 	}
@@ -550,7 +561,7 @@ func TestSplitHintSuppression(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, sessions, stream := newV2Service(t, runner)
+	svc, sessions, stream := splitSvc(t, runner)
 	if err := svc.Chat(&aiv1.AIChatRequest{UserId: 5, SessionId: "split-hint", Message: "经营问题"}, stream); err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +652,7 @@ func TestSplitVisibleParity(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		svc, _, stream := newV2Service(t, runner)
+		svc, _, stream := splitSvc(t, runner)
 		svc.adminAgent = runner
 		if err := svc.Chat(&aiv1.AIChatRequest{UserId: 1, Admin: true, SessionId: sid, Message: "建活动草案"}, stream); err != nil {
 			t.Fatal(err)

@@ -33,9 +33,11 @@ go test -count=1 ./internal/services/ai/ -run 'TestSplitOffEquivalence' -v   # o
 ## 4. 出口 eval 门（冻结件原样引用，0045 contracts/eval-freeze.md）
 
 ```bash
-# 真栈起好后，split on/off 各跑一遍：
+# AI_AGENT_SPLIT 是**服务端**开关（compose ai environment 注入，见 0045 stack override 同法），
+# 非 eval 客户端 env——on/off 各起一次服务再跑：
+docker compose ... up -d -e AI_AGENT_SPLIT=true ai    # RUNBOOK 的 DOCKER_CONFIG 免提权口径
 AI_EVAL_USER_URL=http://127.0.0.1:18080 AI_EVAL_ADMIN_URL=http://127.0.0.1:18081 \
-AI_EVAL_REDIS_ADDR=127.0.0.1:16379 AI_AGENT_SPLIT=true go run ./cmd/ai-eval -repeat 2
+AI_EVAL_REDIS_ADDR=127.0.0.1:16379 go run ./cmd/ai-eval -repeat 2
 go run ./cmd/ai-rag-eval -cases deploy/eval/rag-cases.yaml
 go run ./cmd/ai-pref-eval
 ```

@@ -42,6 +42,8 @@
 
 **Decision**: 整链一次性切换（代码级），无双栈：特征化锚=①`ai:rag:*` 键面结构（pointer JSON 字段集、versioned index 命名、文档字段名集）测试断言；②未改构成部分（KNN 查询体、FT 索引 schema）字节级对表。切换风险由"同一 build 产物自证"消化（新栈全量重建 + 双 harness 通过即切）。
 
+**Cache determinism note (pre-empted)**: query cache (`ai:rag:q:<writeIndex>:*`) and semantic cache (`ai:rag:sem:<writeIndex>`) are **version-scoped** — P2 parity tests run against freshly built versioned prefixes per case and must still flush both namespaces per assertion (no cross-run leakage; TTL 5m/10m otherwise pollutes repeat runs).
+
 **Alternatives**: 双 alias 灰度（引入并存态=违 D6 半新半旧禁令，否）。
 
 ## R-6 §9#2 健康位

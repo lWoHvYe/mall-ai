@@ -5,7 +5,7 @@
 
 ## events.schema.json
 
-- delta/tool_call/tool_result/draft/usage 的 payload 对象各增可选属性：
+- delta/tool_call/tool_result 的 payload 对象各增可选属性（**draft/usage 不带归因**：draft 依 frozen wire-mapping 形态无 payload，producer 经 `action_type` 封闭映射恢复；usage 为 turn 级聚合无单一 producer——对 Q2"A 各事件类型"的实质收窄已在 data-model §2 与 G5 台账记录）：
 
 ```json
 "agent": {"enum": ["entry", "product", "order_aftersales", "marketing", "ops"],

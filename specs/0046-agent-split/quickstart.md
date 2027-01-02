@@ -12,10 +12,11 @@ export TEST_REDIS_ADDR=127.0.0.1:6380            # 既有容器纪律（唯一�
 ## 1. 单元/conformance（红→绿链在 tasks）
 
 ```bash
-go test -count=1 ./internal/ai/runtime/ -run 'TestDomain' -v
-go test -count=1 ./internal/services/ai/ -run 'TestDomainSplit|TestMisrouteRerouteOnce|TestNoRerouteWhenDraftEmitted|TestSubWallClockFallbackDone' -v
+go test -count=1 ./internal/ai/runtime/ -run 'TestDomainFromAgentName|TestSplitAttribution|TestMisrouteRerouteOnce|TestNoRerouteWhenDraftEmitted|TestSubWallClockFallbackDone|TestSubBoundsEnforced' -v
+go test -count=1 ./internal/services/ai/ -run 'TestDomainToolSurfaceMap|TestDomainSplitAttributionEvents|TestSplitDraftCrossBoundary|TestSplitConcurrentDoubleDraftFails|TestSplitChildIdentityDeny|TestSplitUsageAggregation|TestSplitHintSuppression|TestAttributionPayloadHardening' -v
 ```
 期望全 PASS。覆盖面 = data-model S1–S9 校验矩阵。
+**纪律（MJ-3 教训）**：`-run` 无匹配时 go test 静默 exit=0——核对 `--- PASS` 行数与用例数一致，勿只信 rc。
 
 ## 2. 每个 agent 构造点哨兵（§10.27/G5 纪律）
 
@@ -27,7 +28,8 @@ go test -count=1 ./internal/services/ai/ -run 'TestDomainAssemblySentinel' -v
 ## 3. 回退开关等价锚（R-7/S8）
 
 ```bash
-go test -count=1 ./internal/services/ai/ -run 'TestSplitOffEquivalence' -v   # off/on 双跑序列比对
+go test -count=1 ./internal/services/ai/ -run 'TestSplitOffEquivalence' -v    # 轨①：off 态特征化（对 0045 事件形态）
+go test -count=1 ./internal/services/ai/ -run 'TestSplitVisibleParity' -v      # 轨②：on vs off 用户可见不变量（五元组，声明式增益注明）
 ```
 
 ## 4. 出口 eval 门（冻结件原样引用，0045 contracts/eval-freeze.md）

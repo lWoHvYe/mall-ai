@@ -38,3 +38,13 @@
 > 落在分支后续 commit——发布快照与分支现文存在**纯注释性差异**，按纪律**不回改已推 tag**；
 > 该差异随 0045 合入 main 后由下一次契约 tag（未来 v1.3.1+）自然吸收，消费端零影响
 > （场景 yaml 非 Go 包内容，gin 绑定行为不变）。
+
+
+## C-B v1.4.0（SPEC-0046 观测面 + SPEC-0047 载体，human 0047-B2，2027-01-02）
+
+| 项 | 值 |
+|---|---|
+| 载体内容 | `cb/split/agent-attribution.json`（新目录，**不触** v1.1.0 冻结 7 场景/loader）+ `cb/wire-mapping.md` agent 行 + README 版本行；`events.schema.json` **零改动**（payload_json 内部形状历来由 wire-mapping/scenario 承载，非 schema 约束面） |
+| 语义来源 | 0046 Q2=A（human）、Release record B4 追认（draft/usage 不归因，action_type 封闭映射恢复）、0047 Q1-i（turn-notes 范围） |
+| 消费者影响 | additive minor（L1.4 通知义务）：gin 零必须改动（未知/缺失字段忽略降级兜底已 CDC 实证 @0046 S9）；UI 分组显示属后续 change |
+| 默认面 | `AI_AGENT_SPLIT` 默认 true（0047 B1-a）后归因字段随默认面出厂；`false` 回退位保留（S8① 锚不变） |

@@ -103,3 +103,22 @@ func TestPrerouteEnvSemantics(t *testing.T) {
 		t.Fatal("illegal AI_PREROUTE must not disable pre-route")
 	}
 }
+
+func TestLoadAgentSplitDefaultOn(t *testing.T) {
+	clearConfigEnv(t)
+	c, err := Load("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.AgentSplitEnabled {
+		t.Fatal("SPEC-0047 B1-a: loader default must be split-ON")
+	}
+	t.Setenv("AI_AGENT_SPLIT", "false")
+	c2, err := Load("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c2.AgentSplitEnabled {
+		t.Fatal("AI_AGENT_SPLIT=false rollback arm must hold")
+	}
+}

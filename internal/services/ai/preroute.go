@@ -166,3 +166,16 @@ func (r *prerouteRunner) Stream(ctx context.Context, input []*contract.Message) 
 	}
 	return r.inner.Stream(ctx, input)
 }
+
+// systemNotesOf extracts the server-injected system messages (preference /
+// order context prompts) from the assembled turn input; entry keeps them in
+// history, the runtime handler mirrors them into child instructions.
+func systemNotesOf(turns []*contract.Message) []string {
+	var out []string
+	for _, m := range turns {
+		if m != nil && m.Role == contract.RoleSystem && m.Content != "" {
+			out = append(out, m.Content)
+		}
+	}
+	return out
+}

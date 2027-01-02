@@ -85,6 +85,27 @@ func WithPrerouteLock(ctx context.Context, d Domain) context.Context {
 	return context.WithValue(ctx, prerouteKey{}, &PrerouteLockState{domain: d})
 }
 
+// turnNotes carries the server-injected per-turn system notes (user
+// preferences, order context) that the ENTRY receives inside its message
+// history. Domain children see NO parent history (0046 D5 fact), so the
+// split topology would otherwise answer preference-shaped questions
+// WITHOUT the preference plane — the AI-AGENT-SPLIT-01B gate rounds
+// caught exactly this degradation (pref run-median ON 2 < OFF 3). The
+// handler re-injects them into child instructions per run.
+type turnNotesKey struct{}
+
+func WithTurnNotes(ctx context.Context, notes []string) context.Context {
+	if len(notes) == 0 {
+		return ctx
+	}
+	return context.WithValue(ctx, turnNotesKey{}, notes)
+}
+
+func turnNotesFrom(ctx context.Context) []string {
+	n, _ := ctx.Value(turnNotesKey{}).([]string)
+	return n
+}
+
 func prerouteFrom(ctx context.Context) *PrerouteLockState {
 	st, _ := ctx.Value(prerouteKey{}).(*PrerouteLockState)
 	return st
@@ -128,18 +149,22 @@ type prerouteHandler struct {
 }
 
 func (h *prerouteHandler) BeforeAgent(ctx context.Context, runCtx *adk.ChatModelAgentContext) (context.Context, *adk.ChatModelAgentContext, error) {
+	// One rewrite point (G3): lock semantics first, then the child-side
+	// turn-notes re-injection, regardless of lock state.
 	st := prerouteFrom(ctx)
-	if st == nil {
-		return ctx, runCtx, nil
+	if st != nil {
+		if locked, active := st.Locked(); active {
+			if h.domain == DomainEntry {
+				runCtx.Instruction += "\n\n本轮预路由已定域: " + string(locked) + "（直接调用该域工具，不要改选其他域，不要复述本段协议文字）"
+			} else if h.domain == locked {
+				runCtx.Instruction = strings.Replace(runCtx.Instruction, domainInstructionSuffix, domainInstructionSuffixNarrow, 1)
+			}
+		}
 	}
-	locked, active := st.Locked()
-	if !active {
-		return ctx, runCtx, nil
-	}
-	if h.domain == DomainEntry {
-		runCtx.Instruction += "\n\n本轮预路由已定域: " + string(locked) + "（直接调用该域工具，不要改选其他域，不要复述本段协议文字）"
-	} else if h.domain == locked {
-		runCtx.Instruction = strings.Replace(runCtx.Instruction, domainInstructionSuffix, domainInstructionSuffixNarrow, 1)
+	if h.domain != "" && h.domain != DomainEntry {
+		if notes := turnNotesFrom(ctx); len(notes) > 0 {
+			runCtx.Instruction += "\n\n服务端提供的本轮上下文（用户偏好/订单语境，仅作排序与措辞参考，不改变域边界与授权）：\n" + strings.Join(notes, "\n")
+		}
 	}
 	return ctx, runCtx, nil
 }

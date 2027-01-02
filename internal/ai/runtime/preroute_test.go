@@ -257,3 +257,52 @@ func anyContains(v []string, sub string) bool {
 }
 
 var _ = time.Second
+
+// TestTurnNotesChildReinjection: server-side system notes (preferences/order
+// context) reach the CHILD instruction via ctx re-injection even though
+// children see no parent history (0046 D5), and the ENTRY handler does not
+// duplicate them (they are already messages in its input).
+func TestTurnNotesChildReinjection(t *testing.T) {
+	var childSeen, entrySeen []string
+	ag, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: splitBounds(),
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &capturingModel{capture: func(in []*schema.Message) {
+				for _, m := range in {
+					if m != nil && m.Role == schema.System {
+						entrySeen = append(entrySeen, m.Content)
+					}
+				}
+			}, inner: &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("tn-1", "product", `{"request":"q"}`)},
+				{assistantText("收尾")},
+			}}}, nil
+		},
+		NewChildModel: func(Domain) (model.ToolCallingChatModel, error) {
+			return &capturingModel{capture: func(in []*schema.Message) {
+				for _, m := range in {
+					if m != nil && m.Role == schema.System {
+						childSeen = append(childSeen, m.Content)
+					}
+				}
+			}, inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("子答")}}}}, nil
+		},
+		Domains: []DomainSpec{{Domain: DomainProduct, Description: "d"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithTurnNotes(context.Background(), []string{"用户偏好：预算敏感，偏好远峰品牌"})
+	_ = drainFrames(t, ag, ctx)
+	if !anyContains(childSeen, "用户偏好：预算敏感") {
+		t.Fatalf("child instruction lacks turn notes: %.400v", childSeen)
+	}
+	for _, e := range entrySeen {
+		// notes ride in ENTRY as history messages (legitimate); the handler
+		// must not ALSO weld them into the instruction template.
+		if strings.Contains(e, "服务端提供的本轮上下文") {
+			t.Fatal("entry instruction duplicated notes via handler")
+		}
+	}
+}

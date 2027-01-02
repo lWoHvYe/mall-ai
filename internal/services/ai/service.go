@@ -361,6 +361,13 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 	defer func() {
 		s.recordUsage(ctx, usageDay, req.GetUserId(), promptTokens, completionTokens)
 	}()
+	// SPEC-0047: split children see no parent history (0046 D5); pass the
+	// server-side per-turn system notes through the ctx channel so the
+	// runtime handler re-injects them into child instructions (pref/order
+	// context parity between flat and split topologies).
+	if sysNotes := systemNotesOf(turns); len(sysNotes) > 0 {
+		ctx = runtime.WithTurnNotes(ctx, sysNotes)
+	}
 	out, err := runner.Stream(ctx, turns)
 	if err != nil {
 		result = "error"

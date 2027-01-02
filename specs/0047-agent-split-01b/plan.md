@@ -63,7 +63,7 @@ specs/0047-agent-split-01b/
 
 ```text
 internal/services/ai/
-├── preroute.go                  # NEW: 分类器纯函数 + 域词表（单源）+ turn 锁 ctx 注入
+├── preroute.go                  # NEW: 分类器纯函数 + 域词表（单源）+ turn 锁 ctx 注入（装配层注入，无新 agent 类型）
 ├── domain_agents.go             # entry 指令注入预路由提示；装配挂载 preroute
 ├── domain_split_test.go         # +预路由/锁/三态计数用例族
 ├── preroute_table_test.go       # NEW: 判据集表测（≥30 题面，含 eval 外变体）

@@ -8,22 +8,22 @@
 ## Phase 1: Setup & Gates
 
 - [ ] T001 基线锚定：`go test -count=1 -run 'TestEquivalenceBaselineSnapshot|TestGuardGoldenBaseline' ./internal/ai/runtime/ ./internal/services/ai/` 复验 exit=0；`.tmp/review/AI-AGENT-SPLIT-01B/BASELINE.md` 记录起点 head + 0046 前测数字（EVAL-ON3 misroute 16/29、AMPLIFY med 0.76×/p95 3.12×——从 spec Release record 转录，含指针）；§10.35① 已收口 commit 指针登记
-- [ ] T002 `internal/platform/config/config.go` + `agent_split_test.go`：`AI_PREROUTE`（默认启用∈split-on 内；`off`=0046 ON 原形，LookupEnv 语义对齐 AI_MISROUTE_MAX 纪律）+ `internal/platform/metrics/metrics.go` 注册 `mall_ai_agent_preroute_total{outcome}`（单点注册，label 集 per contracts §1；`mall_ai_agent_misroute_total` 定义零改动断言入测）
+- [ ] T002 `internal/platform/config/config.go` + `agent_split_test.go`：`AI_PREROUTE`（默认启用∈split-on 内；`off`=0046 ON 原形，LookupEnv 语义对齐 AI_MISROUTE_MAX 纪律）+ `internal/platform/metrics/metrics.go` 注册 `mall_ai_agent_preroute_total{outcome}`（单点注册，label 集 per contracts §1 且 outcome 枚举以 data-model.md `§4 观测计数器.outcome` 为唯一源；`mall_ai_agent_misroute_total` 定义零改动断言入测）
 - [ ] T003 [P] `specs/0047-agent-split-01b/checklists/split-review.md`：沿用 0046 CHK001–017 框架 + 本单新增审查位（R-8 防拟合专审词条来源、B2 三方对账强度、锁 fail-open 面、D 备选触发合规性）
 - [ ] T004 [reviewer] PRE-REVIEW（终稿全工件 + spec 裁决表 + 本 tasks，独立上下文只读）：findings 清零进 T005
 - [ ] T005 [human] 批准 spec/实施启动（PRE-REVIEW 后、实现主体前）
 
 ## Phase 2: Foundational（红先行）
 
-- [ ] T006 [P] [US1] 判据集资产 `deploy/eval/domain-route-cases.yaml`：头部 R-8 分层构建法注记；`gate` 层=eval 15 例原文（仅门用）；`heldout-rewrite`+`heldout-mixed` ≥30 题（含 0046 三轮错域形状：product↔order、ops↔marketing 相邻混叠、多轮指代、知识面误触、闲聊拒判）；期望域按 data-model 域枚举/`entry-knowledge`/`lowconf-allowed` 三态
+- [ ] T006 [P] [US1] 判据集资产 `deploy/eval/domain-route-cases.yaml`：头部 R-8 分层构建法注记；`gate` 层=eval 15 例原文（仅门用）；`heldout-rewrite`+`heldout-mixed` ≥30 题（含 0046 三轮错域形状：product↔order、ops↔marketing 相邻混叠、多轮指代、知识面误触、闲聊拒判）；期望域取值以 data-model.md `§5 判据集文件.expect` 枚举为唯一源（`entry-knowledge`/`lowconf-allowed` 两态语义同表）
 - [ ] T007 [US1] 红灯组 A（表测面，先于实现）`internal/services/ai/preroute_table_test.go`：`TestPrerouteJudgementSet`（读 T006 集跑 classify 纯函数：heldout 首跳 ≥90%；gate 层仅报告不判死）、`TestPrerouteLexiconCrossCheck`（R-3 四条对账：每域非空锚/桶表键覆盖/知识面词 ∉ 域词条/审核词汇不入表）——红（`classify` undefined）
 - [ ] T008 [US1] 红灯组 B（执行面，先于实现）`internal/ai/runtime/preroute_test.go`：`TestPrerouteLockEnforcement`（锁定期越锁伪工具调用=工具级纠偏、子不执行、回调计数、done 不受扰）、`TestLockNoMatchReroute`（锁内 NO_MATCH→0046 单跳网照常救回，S5 语义回归）、`TestLowconfParity0046`（无锁=0046 事件面逐字段原形）、`TestPreroutePanicFailOpen`（nil/panic 输入→lowconf 路径）——红
 
 ## Phase 3: User Story 1 — 首跳选域正确（P1）
 
-- [ ] T009 [US1] 实现 `internal/services/ai/preroute.go`：`domainLexicon`（唯一权威，词条注源；歧义规则上下文正则+注释溯源）+ `knowledgeBlocklist` + `classify(surface, text) (runtime.Domain, string, string)` 纯函数（recover→lowconf fail-open）；使 T007 转绿
-- [ ] T010 [US1] runtime 锁执行 `internal/ai/runtime/agent_split.go`：`SplitConfig.PreRoute`（期望域+conf）经 ctx 注入；`boundedTool` 锁臂（`lock≠""&&b.domain≠lock`→不执行、纠偏文本 per data-model §3；NO_MATCH 网不变）+ 越锁回调（services 计 rescued）；使 T008 转绿
-- [ ] T011 [US1] 装配 `internal/services/ai/domain_agents.go` + `service.go`/`agent.go` Deps 接线 + `cmd/ai/main.go`：split 构造点对 classify 结果注入 entry 指令后缀（复用 0046 单源通道）+ ctx 锁 + 三态 metrics hook（hit/lowconf/rescued）+ `AI_PREROUTE=off` 旁路（B6）；服务级用例（红先行分类注记）：越锁 wire 证据 + 低置信原形比对
+- [ ] T009 [US1] 实现 `internal/services/ai/preroute.go`：`domainLexicon`（唯一权威，词条注源；歧义规则上下文正则+注释溯源；低置信 margin 阈值入表注源，由判据集验收兜底（A4）+ `knowledgeBlocklist` + `classify(surface, text) (runtime.Domain, string, string)` 纯函数（recover→lowconf fail-open）；使 T007 转绿
+- [ ] T010 [US1] runtime 锁执行 `internal/ai/runtime/agent_split.go`：`SplitConfig.PreRoute`（期望域+conf）经 ctx 注入；`boundedTool` 锁臂（`lock≠""&&b.domain≠lock`→不执行、纠偏文本与拒绝语义 per data-model.md `§3 turn 锁.lockDomain`/`§3 turn 锁.锁违规调用`；NO_MATCH 网不变）+ 越锁回调（services 计 rescued）；使 T008 转绿
+- [ ] T011 [US1] 装配 `internal/services/ai/domain_agents.go` + `service.go`/`agent.go` Deps 接线 + `cmd/ai/main.go`：装配层注入（无新 agent 类型，A3 名称统一）——classify 结果经 entry 指令后缀（复用 0046 单源通道）+ ctx 锁 + 三态 metrics hook（hit/lowconf/rescued）+ `AI_PREROUTE=off` 旁路（B6）；服务级用例（红先行分类注记）：越锁 wire 证据 + 低置信原形比对
 
 ## Phase 4: User Story 2 — 放大双阈值（P1）
 
@@ -38,7 +38,7 @@
 ## Phase 6: User Story 4 — 可观测与三轮出口取证（P2）
 
 - [ ] T016 [US4] 真栈重建（quickstart §3；docker-config/stack.env/RAG 索引/目录种子按需）+ 确认 `preroute_total` 上线快照非空
-- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2)/rag/pref(B3 最佳-of-3 中位)/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
+- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2)/rag/pref（B3 协议：每轮跑 3 次 ai-pref-eval，取"通过例数"的中位再对 ≥3/5 阈——判定单位=run 级中位，A2 定稿）/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
 - [ ] T018 [US4] 最终 head 电池：`make verify` + services seam ×2 + `-race` 全包 + S9-CDC 复跑 + 双 digest + latency + `git diff origin/main..HEAD -- contracts/ai/api contracts/ai/proto` 恒空 → `FINAL-HEAD.txt` 绑 head
 
 ## Phase 7: Polish & Cross-Cutting

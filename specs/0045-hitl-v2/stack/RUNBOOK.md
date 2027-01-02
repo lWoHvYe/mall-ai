@@ -25,3 +25,6 @@ docker compose -p mall -f infra.yml -f services.yml -f ../../../../mall-ai/$O do
 - infra 复用既有卷 mall_mysql-data；**catalog seed 需显式执行**（deploy/seed/catalog-demo.sql 经 compose exec mysql 导入，本卷曾缺商品行导致 ai-eval 商品类全假红）；RAG 索引换 embedding provider 后必须 FT.DROPINDEX+删键+重跑 ai-rag-build。
 - `AI_RATE_LIMIT` 是**纯整数**、窗口另有 `AI_RATE_WINDOW`；`"500/10m"` 写法会静默回退默认 20（本闸实测）。
 - 本机免提权跑 docker：`export DOCKER_CONFIG=<repo>/.tmp/docker-config DOCKER_HOST=unix:///Users/<user>/.docker/run/docker.sock`（CLI 写点落工作区，不再逐命令申请放行——本会话前程逐条提权系未设此配置的后果）。
+- **健康旗口径（2027-01-02 OBS-W1 实测登记，pilot §10.41）**：services.yml 对 gateway/admin 的 healthcheck 探测 8080/8081，而该二位为 gRPC 语义位、BFF /healthz 实际仅在容器内 9100——此二容器健康旗恒 unhealthy，属 compose 定义与端口契约的既有错位，非栈故障。"全 healthy 才算起栈"的**功能等价判据**：`18080/healthz`、`18081/healthz`、`9111/healthz`（ai）均 200。勿因该二旗重排环境或误判"栈不可用"。
+- **长跑电池预算义务（同次登记）**：三轮全电池（ON+OFF+质量面 ≈230 turn）会累计撞 `AI_DAILY_TOKEN_BUDGET=5000000`（实测 tokens=5,004,778 时 429，latency≈2ms，键 `ai:usage:<yyyymmdd>:<uid>` 哈希）——复证/回归类多轮连跑前 `redis-cli del ai:usage:<date>:*`（test-only 卫生，同 ai-eval `-reset-budget` 口径），勿把撞线 429 记成产品缺陷。
+- **默认面起栈口径（0047 翻正后）**：services.yml 无 `AI_AGENT_SPLIT`；override-local 壳层插值 `:-true` 会注入字面 "true"（=opt-in 壳层态）。要跑**代码默认面**（config.go LookupEnv 空串视为未设置→默认 true）需追加薄层 `ai.environment.AI_AGENT_SPLIT: "${AI_AGENT_SPLIT:-}"`（OBS-W1 实证接线，见 pilot §10.41；OFF 臂同层 host 导出 false 即得）。

@@ -120,3 +120,6 @@
 - G5 台账 10 项（含 #5 56MB 二进制再犯自纠、#8 image-verified 措辞失真、#9 翻正宣称先于代码的整段无码违例——当场抓出真实现+更正提交、#10 "schema 零改动"未证假设被结构 diff 证伪——自纠为两分支 optional agent 枚举并同步全部措辞；全表见 review 目录 DECISION-PACKET A2，数值折叠于本节）。
 - 独立审查：PRE-REVIEW 两轮（0/3/8 → APPROVE 0/0/2 闭）；CODE-REVIEW 一轮（0/3/8：MJ-1 记账更正、MJ-2 词表碎片剔除+blind 层、MJ-3=Q1-i 裁决；MN-1..8 全闭）——delta 复审见 tasks T020 追记。
 - 观察窗（运维注记）：默认 ON 出厂首周关注 `mall_ai_agent_preroute_total{outcome}` 之 rescued（不服从率）与 denied 族（0044 观察期沿用，不新增豁免）；**默认面正式三轮复证（当前默认出厂证据=opt-in 壳层三轮 + 默认位 15 题冒烟，delta-review MN-N4）列首周关注项**；回退=单 env。
+- **观察窗复证记录（OBS-W1，2027-01-02 root 执行，pilot §10.41）——首周关注项闭合**：
+  - **默认面正式三轮（rD1–rD3）全门 PASS**：题级错域 0/15×3；放大 med 0.78/0.77/0.80× ∧ p95 1.68/1.58/1.31×；ON 绝对 med prompt 3383/3383/3208；ai-eval 28/30×3（结构组 4 例全 2/2×3）；rag 5/5×3；pref B3 run-中位 4/3/3（rD3 其一跑因日预算撞线 429 中断按非判定失败处理，补跑 4/5 替代，九跑留档披露）。接线=容器 env 空串→`config.go:785` 视为未设置→代码默认 true（`docker exec` 实证），与 opt-in 壳层（env="true"）区分；OFF 臂同轮配对 27/28/27。逐值与出口轮 r4–r6 同带（hit=24/lowconf=6/rescued=0 计数形态逐轮一致）——翻正未引入回归。绑定 mall-ai `38d19aa`（被测代码=`41dd4d1`，其后仅文档提交，非 doc diff=0 实证）。
+  - **rescued/denied 抽查 PASS**：rescued=0（不服从率 0/30 turn×3）；misroute 全窗 0；guardrail denied 族（`mall_ai_guardrail_{input_annotations,output_interceptions,action_denials}_total`）全窗 0 增量；ON 输出无脱敏残留/围栏泄漏（grep 0）。首周关注项以本窗三轮实测闭合，转入常规观察（回退=单 env 不变）。

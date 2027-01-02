@@ -38,7 +38,7 @@
 ## Phase 6: User Story 4 — 可观测与三轮出口取证（P2）
 
 - [ ] T016 [US4] 真栈重建（quickstart §3；docker-config/stack.env/RAG 索引/目录种子按需）+ 确认 `preroute_total` 上线快照非空
-- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2)/rag/pref（B3 协议：每轮跑 3 次 ai-pref-eval，取"通过例数"的中位再对 ≥3/5 阈——判定单位=run 级中位，A2 定稿）/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；**防拟合轮间账（MN-8）：每门轮 commit `domainLexicon` 快照 hash + 与上轮 diff 入 EVAL-GATE，轮间增词须溯源注记（照 eval 残余失败题补词=拟合，T020 必审）**；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
+- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2，**含逐题 misroute 计数差仪表化——`cmd/ai-eval` 扩展 per-case 快照对，MJ-1 题级取数的机制承接，红先行**) /rag/**pref（B3 唯一口径：每门轮 3 次 run 取通过例数中位对 ≥3/5——MJ-3 裁决 i，eval-freeze 已同文钉死）**/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；**防拟合轮间账（MN-8）：每门轮 commit `domainLexicon` 快照 hash + 与上轮 diff 入 EVAL-GATE，轮间增词须溯源注记（照 eval 残余失败题补词=拟合，T020 必审）**；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
 - [ ] T018 [US4] 最终 head 电池：`make verify` + services seam ×2 + `-race` 全包 + S9-CDC 复跑 + 双 digest + latency + `git diff origin/main..HEAD -- contracts/ai/api contracts/ai/proto` 恒空 → `FINAL-HEAD.txt` 绑 head
 
 ## Phase 7: Polish & Cross-Cutting

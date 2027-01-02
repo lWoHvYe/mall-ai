@@ -11,7 +11,7 @@
 | 开关语义（MN-5 钉死） | `AI_PREROUTE` | unset/空串/on/true/非法 = **启用**（fail-toward-repair）；`off`/`false`/`0`（去空格、小写不敏感）= 禁用回 0046 ON 原形。config 测逐值钉名 |
 | `mall_ai_agent_misroute_total` | `{from,to}`（0046 原样） | 重路由触发；本单预期量级大幅下降而**定义不变** |
 
-错域率判定口径（F-1，冻结）：`sum(misroute) / completed turns`，15 例协议下 ≤6.7%（≤1 例/轮触发重路由且 0 例因此答错）。
+错域率判定口径（F-1，冻结；MJ-1 裁决 A **题级**唯一单位）：每轮判定式 = **触发过重路由的 distinct 题数 / 15 ≤ 1**（0046 D-8 原文口径）。取数方法（脚本化，杜绝单位混用复发）：`cmd/ai-eval` 逐题前后抓 `mall_ai_agent_misroute_total` 快照差（9111 端），diff>0 归该题；输出 `MISROUTE-CASES:` 行入 EVAL-GATE。事件级计数仅作诊断辅助（0046 曾以事件数汇报——BASELINE.md 已注记该口径偏严且 0046 题级值不可精确回算，前测叙述以事件数+推断归因并列）。
 
 ## 2. 判据集 schema（`deploy/eval/domain-route-cases.yaml`）
 

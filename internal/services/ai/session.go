@@ -41,13 +41,21 @@ const (
 // by-sid member in the SAME script (atomic co-fate, MJ-3).
 //
 // KEYS: window, idx, smap, bysid  (all share the {uid} hash tag)
-// ARGV: 1 now(unix sec) | 2 n | 3..2+n values | 3+n windowTTL(ms) |
+// ARGV: 1 now(unix µs) | 2 n | 3..2+n values | 3+n windowTTL(ms) |
 //
 //	4+n idxTTL(ms) | 5+n cap(20) | 6+n residency(16) | 7+n sidsha+tuple |
 //	8+n bysidPrefix | 9+n tuple
 var scopeAppendScript = redis.NewScript(`
 local now = tonumber(ARGV[1])
 local n = tonumber(ARGV[2])
+-- Total recency order: clock ties (identical µs readings on fast runners)
+-- would ZSET-fall back to lexicographic member order and evict the wrong
+-- window (CI run 53285873546, TestScopeLRUBound). Bump past the current idx
+-- max so every touch strictly increases the score; scripts are atomic.
+local top = redis.call('ZRANGE', KEYS[2], -1, -1, 'WITHSCORES')
+if #top == 2 and now <= tonumber(top[2]) then
+  now = tonumber(top[2]) + 1
+end
 local base = 2 + n
 for i = 3, base do
   redis.call('RPUSH', KEYS[1], ARGV[i])
@@ -88,6 +96,21 @@ end
 return 1
 `)
 
+// scopeTouchScript: LRU touch on read for an EXISTING window only (EXISTS
+// inside the script closes the old non-atomic EXISTS+ZADD drift). Same
+// monotonic bump as scopeAppendScript so a read touch never ties with, or
+// ranks below, the write it follows.
+var scopeTouchScript = redis.NewScript(`
+if redis.call('EXISTS', KEYS[1]) == 1 then
+  local now = tonumber(ARGV[1])
+  local top = redis.call('ZRANGE', KEYS[2], -1, -1, 'WITHSCORES')
+  if #top == 2 and now <= tonumber(top[2]) then
+    now = tonumber(top[2]) + 1
+  end
+  redis.call('ZADD', KEYS[2], now, KEYS[1])
+end
+`)
+
 type redisSessionStore struct {
 	client redis.UniversalClient
 }
@@ -106,12 +129,10 @@ func (s *redisSessionStore) Load(ctx context.Context, scope SessionScope) ([]*co
 	}
 	// LRU touch on read (R-3) ONLY for existing windows (CODE-REVIEW MJ-2):
 	// ghost members (Load on absent window) would poison residency counting
-	// and refresh stale ranks. EXISTS+ZADD is non-atomic by design — a window
-	// evicted between the two calls merely loses its touch (recency drift),
-	// never a wrong eviction. Failures never affect the answer path (AI-1).
-	if ok, err := s.client.Exists(ctx, scope.windowKey()).Result(); err == nil && ok == 1 {
-		_ = s.client.ZAdd(ctx, scope.idxKey(), redis.Z{Score: float64(time.Now().UnixMilli()), Member: scope.windowKey()}).Err()
-	}
+	// and refresh stale ranks — EXISTS now lives inside the script. Scores
+	// bump monotonically (total order, see scopeTouchScript). Failures never
+	// affect the answer path (AI-1).
+	_ = scopeTouchScript.Run(ctx, s.client, []string{scope.windowKey(), scope.idxKey()}, time.Now().UnixMicro()).Err()
 	msgs := make([]*contract.Message, 0, len(raw))
 	for _, item := range raw {
 		role, content, ok := cutScopeEntry(item)
@@ -136,10 +157,12 @@ func (s *redisSessionStore) Append(ctx context.Context, scope SessionScope, msgs
 	}
 	tuple := scope.SidecarTuple()
 	argv := make([]any, 0, len(values)+9)
-	// LRU scores use MILLISECOND precision: second-level ties inside tight
-	// loops would fall back to member lexicographic order and evict the
-	// wrong window (test-caught). Ties within one ms are recency-equivalent.
-	argv = append(argv, time.Now().UnixMilli(), len(values))
+	// LRU scores use MICROSECOND clock precision PLUS a script-side monotonic
+	// bump (score=max(now, idxTop+1)): ties of any clock granularity would
+	// ZSET-fall back to member lexicographic order and evict the wrong window
+	// (CI run 53285873546). µs alone is not enough — fast runners land
+	// multiple writes in the same µs; the bump gives the total order.
+	argv = append(argv, time.Now().UnixMicro(), len(values))
 	for _, v := range values {
 		argv = append(argv, v)
 	}

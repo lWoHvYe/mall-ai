@@ -108,3 +108,15 @@
 ## Measurement Baselines
 
 引用不重定义：0045 `contracts/eval-freeze.md`（含 B3 重冻结行）、0046 `EVAL-GATE` 三轮基线（OFF 93.3/83.3、ON 93.3/90.0/90.0、错域 55%、放大 med 0.76×/p95 3.12×、ON 中位 prompt 3,543）、`scripts/split_amplify.py` 为放大/判定工具基线。本单新增面：标注判据集（新文件，入库）。
+
+
+## Gates & Release Record（0047 出口 human 裁决，2027-01-02；lead 记录）
+
+**Release 定性：`AI-AGENT-SPLIT-01B-R1` = 默认翻正合入 main（B1-a：`AI_AGENT_SPLIT` 默认 true）+ C-B 载体发布（B2：`contracts/ai v1.4.0`，`cb/split/` 新目录，冻结 7 场景/loader 零触碰，schema 零改动——payload 内部形状走 wire-mapping/scenario 历来口径）。**
+
+- 出口证据（官方三轮 r4–r6，修复后镜像，EVAL-GATE.md）：题级错域 **0/15 ×3**（hit=24/lowconf=6/rescued=0 ×3）；放大 **med 0.78–0.79× / p95 1.34–1.61× ×3**（amplify exit 0）；ON 中位 prompt ≤3.4k；ai-eval ON 90–93.3%（失败例双向对称=模型漂移；结构组零失败）；rag 5/5；pref B3 run-中位 ON=4（OFF=3）。
+- 出口 human 裁决：Q1-i（MJ-3 范围）=三臂原形**除 turn-notes 重注入外**逐字段（notes 缺席时严格原形，双态钉测）；B1=a 立即翻正（false 回退位保留 S8① 锚）；B2=随翻正发 v1.4.0（跨仓 L1.4 通知 brief：`cross-repo/carrier-notice.md`）。
+- 过程账（诚实面）：发现轮 r1–r3 暴露 pref 子域降级（G5#7 结构根因+修复+官方轮复证 2→4）；pref r3 记账失真按 MJ-1 更正（3/2/3，r2 唯一 FAIL）；防拟合补强=词表冻结后 blind 12 题 **41/42**（唯一 miss 不回改词表，泛化正向证据；heldout 共设计缺陷如实入账 SC-002 定性）。
+- G5 台账 9 项（含 #5 56MB 二进制再犯自纠、#8 image-verified 措辞、#9 翻正宣称先于代码的整段无码违例——当场抓出真实现+更正提交；谱系与定性全表见 review 目录 DECISION-PACKET A2，数值折叠于本节）。
+- 独立审查：PRE-REVIEW 两轮（0/3/8 → APPROVE 0/0/2 闭）；CODE-REVIEW 一轮（0/3/8：MJ-1 记账更正、MJ-2 词表碎片剔除+blind 层、MJ-3=Q1-i 裁决；MN-1..8 全闭）——delta 复审见 tasks T020 追记。
+- 观察窗（运维注记）：默认 ON 出厂首周关注 `mall_ai_agent_preroute_total{outcome}` 之 rescued（不服从率）与 denied 族（0044 观察期沿用，不新增豁免）；回退=单 env。

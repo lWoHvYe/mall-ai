@@ -35,7 +35,7 @@
 ```yaml
 # deploy/eval/rag-pipeline-cases.yaml 头部注记：frozen-before-delta 时间戳+commit；
 # 条目只增不改（改判=新 id + 原因注记），防"照结果修题"
-- {id, query, expect_any_docs: [doc-ref...], surface, tier: base|added-<日期>, note}
+- {id, query, expected_any: [doc-ref...], surface, tier: base|added-<日期>, note}  # 字段名与 cmd/ai-rag-eval caseSpec 对齐（harness 复用零改）
 ```
 判定：`hit@5(corpus) >= 基线值`（基线=旧实现一次采样，工件在案）。
 

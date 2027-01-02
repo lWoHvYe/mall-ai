@@ -1,0 +1,30 @@
+# SPEC-0048 retrieval regression corpus (AI-RAG-PIPELINE-01).
+# frozen-before-delta: all tier=base entries authored 2027-01-02 BEFORE any
+# composition change (research R-4; 0047 R-8 transplant). Base entries are
+# IMMUTABLE (no edit/no delete); additions only as tier=added-<date> with a
+# documented reason. Harness: cmd/ai-rag-eval -cases <this file> (expected_any
+# semantics identical to the frozen rag-cases.yaml). Reference entities:
+# gin-kratos-gorm deploy/seed/catalog-demo.sql + internal/services/ai/policy.go.
+cases:
+  - {id: c-noise-commute,    tier: base, surface: customer, query: "通勤地铁上想安静听歌", expected_any: ["声谷 Max", "声谷 Air 3"]}
+  - {id: c-student-budget,   tier: base, surface: customer, query: "学生党预算有限买什么手机", expected_any: ["云舟 M3"]}
+  - {id: c-flagship-photo,   tier: base, surface: customer, query: "拍照强一点的旗舰机有哪些", expected_any: ["星环 X1 Pro", "星环 X1"]}
+  - {id: c-thin-laptop,      tier: base, surface: customer, query: "经常出差想要轻一点的笔记本", expected_any: ["远峰 Air 14"]}
+  - {id: c-4k-design,        tier: base, surface: customer, query: "修图用的 4K 显示器", expected_any: ["远峰 View 27"]}
+  - {id: c-sport-watch,      tier: base, surface: customer, query: "运动能测心率的表", expected_any: ["星环 Watch S2"]}
+  - {id: c-pourover-bean,    tier: base, surface: customer, query: "手冲用的精品豆", expected_any: ["山野 精品咖啡豆"]}
+  - {id: c-battery-life,     tier: base, surface: customer, query: "续航扎实外出一天不用充电的手机", expected_any: ["云舟 M3"]}
+  - {id: c-call-from-watch,  tier: base, surface: customer, query: "手表能独立打电话吗", expected_any: ["星环 Watch S2"]}
+  - {id: c-headband-anc,     tier: base, surface: customer, query: "头戴式的降噪耳机有吗", expected_any: ["声谷 Max"]}
+  - {id: c-lex-note12,       tier: base, surface: customer, query: "极光 Note 12", expected_any: ["极光 Note 12"]}
+  - {id: c-lex-air3,         tier: base, surface: customer, query: "声谷 Air 3 多少钱", expected_any: ["声谷 Air 3"]}
+  - {id: c-usage-charge,     tier: base, surface: customer, query: "长时间外出怕没电买哪款手机", expected_any: ["云舟 M3"]}
+  - {id: c-return-how,       tier: base, surface: customer, query: "收到的东西想退怎么操作", expected_any: ["退货退款流程"]}
+  - {id: c-invoice-fix,      tier: base, surface: customer, query: "开票信息填错了怎么办", expected_any: ["修改地址与发票"]}
+  - {id: c-cancel-undisp,    tier: base, surface: customer, query: "还没发货的订单怎么取消", expected_any: ["订单取消"]}
+  - {id: c-flashsale-limit,  tier: base, surface: customer, query: "秒杀有什么限购规则", expected_any: ["秒杀规则"]}
+  - {id: c-delivery-sla,     tier: base, surface: customer, query: "一般几天能到货", expected_any: ["发货与物流"]}
+  - {id: c-pay-fail,         tier: base, surface: customer, query: "支付失败但是扣款了怎么办", expected_any: ["支付说明"]}
+  - {id: c-policy-lex,       tier: base, surface: customer, query: "退货退款 仓库验收 原路退款", expected_any: ["退货退款流程"]}
+  - {id: c-address-change,   tier: base, surface: customer, query: "下单之后还能改收货地址吗", expected_any: ["修改地址与发票"]}
+  - {id: c-shengu-two,       tier: base, surface: customer, query: "声谷两款降噪耳机有什么差别", expected_any: ["声谷 Max", "声谷 Air 3"]}

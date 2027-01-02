@@ -13,7 +13,7 @@
 | # | 问题 | 选项空间 | 裁决 |
 |---|---|---|---|
 | Q1 | 域切分粒度与首批子 agent | A=双子域（customer/admin，entry 去业务工具）；B=四业务域细切；C=保守单切（仅 admin 域先行，框架支持多域） | ✅ **B（human 2027-01-02）：四业务域细切——product（catalog/search）、order-aftersales（orders/after-sales/cart draft）、marketing（pricing/campaign 含 HITL 面按 Q4）、ops（admin 聚合）四子 Agent；entry 保留跨域知识面（search_policy/search_knowledge）与路由，业务工具全部下沉。连带义务：token 放大容差为硬门（冻结件 1.5×/2.5×，失守=回退/再收拢由 Q6 降级面承接）；错域率必须在 plan 给出可判定义并实测入矩阵** |
-| Q2 | 子事件透出形态 | EmitInternalEvents 直通外发 + 归因字段 vs 父侧聚合转发；C-B 形状（可选 agent 路径字段/仅日志归因） | 待 |
+| Q2 | 子事件透出形态 | EmitInternalEvents 直通外发 + 归因字段 vs 父侧聚合转发；C-B 形状（可选 agent 路径字段/仅日志归因） | ✅ **A（human 2027-01-02）：直通外发（保流式），C-B additive=各事件类型新增可选 `agent` 归因字段（entry\|product\|order_aftersales\|marketing\|ops）；旧 consumer 忽略即零影响；turn_id 贯穿与终态互斥不变** |
 | Q3 | usage/预算归因 | 子调用 token 记入同 turn 同 user（防双计/漏计），预算判定点位置 | 待 |
 | Q4 | HITL/写边界作用域 | campaign draft + HITL 链留 entry vs 入 admin 子 agent（CompositeInterrupt 跨边界复用） | 待 |
 | Q5 | FR-012 跨子边界形态 | 每 turn ≤1 draft 不变量在子并发/重试下的判定面（sink 计数在 ctx 值通道上复验） | 待 |

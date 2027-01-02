@@ -54,7 +54,12 @@ def main():
     med = statistics.median(ratios)
     p95 = pct(ratios, 0.95)
     print(f"paired cases: {len(common)}/{len(off)}off/{len(on)}on")
-    print(f"amplification med={med:.2f}x p95={p95:.2f}x  (gate med<=1.5x)")
+    print(f"amplification med={med:.2f}x p95={p95:.2f}x  (frozen 2 gate: med<=1.5x AND p95<=2.5x)")
+    ratio_ok = med <= 1.5 and p95 <= 2.5
+    if p95 > 2.5:
+        print("p95 tail cases (ON/OFF per-case med ratio):")
+        for k in sorted(common, key=lambda k: -(on[k] / off[k] if off[k] else 0))[:4]:
+            print(f"  {k}: off={off[k]:.0f} on={on[k]:.0f} ratio={on[k] / off[k]:.2f}x")
     if on_gate:
         n, gmed, gp95, gmax, over = on_gate
         print(f"ON absolute: n={n} med={gmed} p95={gp95} max={gmax} over6500={over} (gate med<=6500)")
@@ -62,7 +67,7 @@ def main():
     else:
         abs_ok = False
         print("ON absolute: usage-gate line missing")
-    ok = med <= 1.5 and abs_ok
+    ok = ratio_ok and abs_ok
     print("verdict:", "PASS" if ok else "FAIL/未达" )
     return 0 if ok else 1
 

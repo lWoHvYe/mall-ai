@@ -2,7 +2,7 @@
 
 **Feature Branch**: `0046-agent-split`（起点 `origin/main@32491c0`，声明于 `.tmp/review/AI-AGENT-SPLIT-01/START.md`，含 eino v0.9.24 框架事实源码实证）
 **Created**: 2027-01-02
-**Status**: Draft（Q1–Q6 待逐项裁决；待 clarify → plan/tasks/analyze → PRE-REVIEW → human 批准）
+**Status**: Draft（**Q1–Q6 已全部 human 裁决 2027-01-02**：B / A / A / A / A / A+主动重路由；待 plan/tasks/analyze → PRE-REVIEW → human 批准）
 **Risk class**: **中高**（办事写入口经子 agent 路径=审批/写入口/身份边界延伸；AGENTS §4）。PRE-REVIEW 无豁免 + CODE-REVIEW；human 门两处。
 **路由**: **mall-ai 单仓**（pilot §10.30）：C-A 零改动；C-B **additive minor**（事件面若需 agent 归因字段，降级策略兜底，consumer 无必须改动）；gin BFF 超时 brief 为出口前留账项。
 **Input**: 提案 D5/§5-4；pilot §10.28（阶段 4 移交）/§10.30（本单 gate open + 判据锚定）；0045 冻结件（eval 容差/token 放大/usage 基线）；START.md 框架事实 1–5。
@@ -17,7 +17,7 @@
 | Q3 | usage/预算归因 | 子调用 token 记入同 turn 同 user（防双计/漏计），预算判定点位置 | ✅ **A（human 2027-01-02）：每 turn 单 usage 事件（父+子聚合总量，事件数不变）；agent 级拆分仅入服务端 metrics/日志与 eval 工件；预算判定点保持阶段 3 turn-start 语义（预检+真实总量扣减），每 agent 另加 wall-clock/MaxIterations 硬上界防失控；契约零变动** |
 | Q4 | HITL/写边界作用域 | campaign draft + HITL 链留 entry vs 入子 agent（CompositeInterrupt 跨边界复用） | ✅ **A（human 2027-01-02）：draft_campaign/preview_campaign 下沉 marketing 子 agent（草案在子内产生，draft sink 跨边界传递由 FR-003 用例钉死）；Start/Check/Resume 外部 RPC 与 0045 审核运行保持 entry 层不动；子内 interrupt 仅按框架 CompositeInterrupt 现状语义测试记录，不承诺增强** |
 | Q5 | FR-012 跨子边界形态 | 每 turn ≤1 draft 不变量在子并发/重试下的判定面（sink 计数在 ctx 值通道上复验） | ✅ **A（human 2027-01-02）：既有语义原样保持（sink 计数经 ctx 值通道自然聚合父+子；超限整 turn 失败判定不变，AC-ST-03/FR-012 措辞零改动）；新增仅为跨子边界复验用例（双子并发抢发/子内重试/交错时序）** |
-| Q6 | 失败/降级策略 | 子 agent 超时/错误/循环时 entry 行为（错误语义映射、降级话术、C-B 既有 error/done 终态互斥不破） | 待 |
+| Q6 | 失败/降级策略 | 子 agent 超时/错误/循环时 entry 行为（错误语义映射、降级话术、C-B 既有 error/done 终态互斥不破） | ✅ **A+主动重路由（human 2027-01-02）：子失败/超时/错域以工具结果层错误回 entry；错域**自动重路由至正确域（上限 N=1，plan 定死并可配）**，仍失败才拒答话术；仅 turn 级不可恢复走 error 终态（done/error 互斥不变）；每 agent wall-clock+MaxIterations 硬上界 + 整 turn 总预算上界；保留单开关回退面=entry 直连全工具（0045 等价锚，US5#2）。重路由的 usage/归因并入同 turn 聚合（Q3 口径）** |
 
 ## User Scenarios & Testing *(mandatory)*
 

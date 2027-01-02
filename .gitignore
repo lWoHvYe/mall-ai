@@ -6,7 +6,8 @@
 # SPEC-0044 eval run report is a LOCAL artifact (contracts/eval-corpus.md: not committed)
 deploy/eval/guardrails-report.md
 
-# go build default outputs at repo root (round-2 BLK-1)
+# go build default outputs at repo root (round-2 BLK-1; ai added 0047 self-scrub)
+/ai
 /ai-eval
 /ai-rag-eval
 /ai-pref-eval

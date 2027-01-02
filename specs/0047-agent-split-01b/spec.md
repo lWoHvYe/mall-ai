@@ -4,7 +4,7 @@
 
 **Created**: 2027-01-02
 
-**Status**: Gates-passed (official rounds 4-6) — 出口 human 门待开；发现轮 pref 破线与修复见 EVAL-GATE 入账
+**Status**: **Released — `AI-AGENT-SPLIT-01B-R1`（human 2027-01-02 批准默认翻正合入并发布；Release record 见文末）**。
 
 **Input**: User description: 按 mall-governance pilot §10.36 执行 SPEC-0047 / AI-AGENT-SPLIT-01B（错域修复专项）。起点 origin/main，分支 0047-agent-split-01b。出口判据冻结于 B2/B5，不得重开：错域率≤6.7% ∧ 放大 med≤1.5×/p95≤2.5×，达标方可议默认翻正 + contracts/ai v1.4.0 载体发布；候选路径（检索式预路由/题面预消歧/更强模型面复测）已记 §10.34，eval 判据引用 0045-hitl-v2/contracts/eval-freeze.md（含 B3 重冻结）。顺手账：guard 摘要测试输出路径收敛（§10.35①）。纪律：G1–G5 全适用，三轮真栈口径，G5 台账随单。
 

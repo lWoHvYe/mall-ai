@@ -28,9 +28,3 @@ go build ./...
 ```
 
 生成代码只依赖 `google.golang.org/grpc` / `google.golang.org/protobuf`（及其间接依赖），不 import `github.com/lWoHvYe/gin-kratos-gorm/api/v2`。
-
-## 阶段进展（2027-01-01）
-
-1. 契约版本：C-A v1.0.0 → v1.2.0（v1.2.0 为 SPEC-0043 Q6=B additive），C-B v1.1.0；各 tag 不可变、多版本并存，消费方以 `go.mod` 锁版（本仓当前锁定 `contracts/ai v1.2.0`、gin `api/v2 v2.0.0`）。
-2. 阶段 1–3 已 Release（`AI-RUNTIME-V2-01-R1` / `AI-STREAM-V2-01-R1` / `AI-SESSION-V2-01-R1`）；状态以 `specs/README.md`、各 change 的 Release record 和 mall-governance 试点 §10 为准。
-3. 下一步：B4 Guardrails（SPEC-0044 / `AI-GUARDRAILS-01`）gate open（pilot §10.26），待 human 启动。已知限制：真实模型/live/UAT 未跑（非生产试点范围）。离线 CI（`verify` + `runtime-conformance`）见 `.github/workflows/ci.yml`。

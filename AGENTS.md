@@ -21,8 +21,7 @@
 - **跨仓升级条件**：需要修改 C-A/C-B 契约并影响 gin 消费端；需要同步 gin BFF/frontend（例如阶段 2 C-B/SSE v2）；需要改 C-C/ gin `api/`；或跨仓治理指针/阶段裁决需多仓一致。遇到这些情况停下并上报 root/human；跨仓 brief **必须持久化**（本仓 change packet 的 cross-repo coordination 一节或 PR 描述），会话内文本仅作草稿。涉及多权威点的行为变更（如 SSE：SPEC-0007 + `contracts/ai/` + gin SPEC-0021/0022）须在 brief 列全同步清单与合入顺序。
 - **机制优先与分级**：L-A（接口/行为耦合）的兼容安全主要由机制承接——`contracts/ai/` schema/scenarios、Draft SHA 绑定登记、锁版 `cross-check`；brief 承重 = 冻结版本 + 合入顺序 + 同步清单。L-B（指针/文档同步）走本仓纯文档通道（§2），不进控制面、不需要 brief。
 - **实施前/后独立审查**仍按本仓 §3/§4 和 human 门执行；跨仓试点不降低高风险门。
-- **宣称-证据绑定（live §3 G1 派生）**：任何"已完成/已验证/已修"须附指针对（命令+exit/工件路径/测试名）；commit message 生成前核 `git show --stat`，patch 脚本失败同批整体中止。排障与运维遵循 live §5/§7 G2–G4（跨层默认值清单入 packet/RUNBOOK；两轮假设即停转表计；跨界动作工作区化；fix 后单一来源自检）。
-- **闸内缺陷入账（live G5）**：随闸/验证分支修复的产品缺陷，出闸前须在 Release record 定性（并入原 Release 或另发 R2，human 裁）并在接收仓入账登记；缺一不得记出口 DONE。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
+- **G1–G5 本地摘要（派生自 live §3/§5/§7；冲突以 live 为准）**：G1 宣称-证据绑定（"已完成/已验证/已修"须附命令+exit/工件路径/测试名；commit message 前核 `git show --stat`，脚本失败同批中止）；G2a 触及传输/框架/代理/认证边界的 change 在 packet/RUNBOOK 记层间默认值清单；G2b 排障连续两个修复假设失败即停转表计取证（排障止损阈值，不是普通任务的机械次数）；G3 fix 后检查同一事实定义点，>1 即收敛；G4 运维/联调开工先盘点权威信息源与权限足迹，跨界动作工作区化；G5 闸内修复的产品缺陷出闸前须在 Release record 定性 addendum 并在接收仓入账，缺一不得记 DONE。跨仓变更的 root 只负责契约/决定/顺序/集成/人类门，日常实现尽量保留在 owning 仓工作区。
 
 ## 1. 角色
 

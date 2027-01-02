@@ -8,7 +8,7 @@
 
 - 必读：[宪法](.specify/memory/constitution.md)、当前 change 的 Spec/ADR、`contracts/ai/README.md`。
 - Spec Kit 已接入：Spec Kit 1.5.1（dsh integration、sh scripts、bug extension v1.0.2）；配置见 `.specify/init-options.json` / `.specify/integration.json`，命令以 `.dsh/skills/speckit-*/SKILL.md` 为准。
-- 治理上位文件在 mall-governance 仓（按锁定 commit 引用）：`governance/polyrepo-governance-design-overview.md`、`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md`。
+- 治理上位文件在 mall-governance 仓，按性质引用：`governance/ownership-matrix.md`、`pilots/ai-2a/ai-2a-pilot-plan.md` 读该仓**当前 main**（指针表随 Release 演进；pilot §10 append-only，历史不可变，重要裁决另注 commit）；`governance/polyrepo-governance-design-overview.md` 为稳定设计稿，可按锁定 commit 引用。当前生效的 live 协作规则一律以该仓 main 为准，禁止把历史锁版误当现行规则。
 - 提案输入（不在本仓，引用时按 git 历史锁定）：AI Runtime v2 设计提案（gin-kratos-gorm 仓 `docs/proposals/ai-runtime-v2-design.md` rev 0.5+）。SPEC-0040 起，行为以 mall-ai `specs/` 内 change packet 与 ai 域 canonical 为准。
 - ai 域 canonical 与 SPEC-0006..0011/0032/0038 已迁入本仓 `specs/`（2027-01-01）；`ai-runtime` canonical v0 = SPEC-0040 已建立并 Release（`AI-RUNTIME-V2-01-R1`）；以 `specs/README.md` 的 canonical inventory 作为长期行为权威入口。
 - 工作区协作规则权威：mall-governance 仓 `governance/ai-2a-workspace-collaboration.md`（pilot；按该仓当前 main 引用，重要裁决另注 commit）。

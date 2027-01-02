@@ -45,17 +45,25 @@ var (
 	domainOrderAdmin    = []runtime.Domain{runtime.DomainMarketing, runtime.DomainOps}
 	domainFallbackCust  = map[runtime.Domain]runtime.Domain{runtime.DomainProduct: runtime.DomainOrder, runtime.DomainOrder: runtime.DomainProduct, runtime.DomainMarketing: runtime.DomainProduct}
 	domainFallbackAdmin = map[runtime.Domain]runtime.Domain{runtime.DomainMarketing: runtime.DomainOps, runtime.DomainOps: runtime.DomainMarketing}
-	domainDescriptions  = map[runtime.Domain]string{runtime.DomainProduct: "商品搜索与详情咨询域", runtime.DomainOrder: "订单、售后与购物车草案域", runtime.DomainMarketing: "营销活动与优惠试算域", runtime.DomainOps: "经营数据汇总域"}
+	domainDescriptions  = map[runtime.Domain]string{
+		runtime.DomainProduct:   "商品域：推荐/搜索/比价/参数/库存等一切围绕具体商品的问题（含活动价商品推荐）。选域优先规则：题面出现具体品类、型号、预算买什么 → 本域。",
+		runtime.DomainOrder:     "订单售后域：本人订单查询、物流/退款进度、售后单、加购物车草案。关键词：我的订单、发货、退款、售后、购物车。",
+		runtime.DomainMarketing: "营销域（customer 侧仅试算）：优惠叠加、满减试算、活动草案生成。关键词：满减、优惠券、活动、试算、折扣力度。",
+		runtime.DomainOps:       "经营域（仅 admin）：销售/营收统计、退款汇总、低库存告警。关键词：销售、营收、GMV、库存告警、卖得怎么样。",
+	}
 	domainInstructionsC = map[runtime.Domain]string{runtime.DomainProduct: "你是商城的商品域助手：只回答商品搜索、参数、价格与库存相关问题。", runtime.DomainOrder: "你是商城的订单与售后域助手：只处理本人订单、售后进度与购物车草案，身份由服务端注入。", runtime.DomainMarketing: "你是商城的营销域助手：只处理优惠试算与活动草案（草案仅 DRAFT，不生效）。"}
 	domainInstructionsA = map[runtime.Domain]string{runtime.DomainMarketing: "你是运营侧的营销域助手：生成活动草案（仅 DRAFT 返回，禁写库），可按需试算。", runtime.DomainOps: "你是运营侧的经营汇总助手：只回答销售/退款/库存汇总类问题。"}
 )
 
 // entryInstructionCustomer/admin route-only prompts (tool names = domains).
 const (
-	entryInstructionCustomer = "你是商城助手入口。按问题域选择工具路由：product(商品)、order_aftersales(订单/售后/购物车)、marketing(优惠)。" +
-		"政策与知识类问题直接使用 search_policy/search_knowledge 回答。不得自行编造业务数据。"
-	entryInstructionAdmin = "你是运营助手入口。按问题域路由：marketing(活动草案/试算)、ops(经营汇总)。" +
-		"不得自行编造数据，草案仅 DRAFT。"
+	entryInstructionCustomer = "你是商城助手入口，唯一职责是选域转交，自己不回答业务数据问题。" +
+		"判据：问『买什么/有什么/多少钱/参数/库存』→product；问『我的订单/发货/退款/售后/购物车』→order_aftersales；问『满减/优惠券/活动/试算』→marketing；" +
+		"平台规则/政策/知识类→直接用 search_policy/search_knowledge 回答。" +
+		"混合问题按主要诉求选域；拿不准默认 product（其无结果会自动回流）。不得编造数据，不得一次并行多个域。"
+	entryInstructionAdmin = "你是运营助手入口，只做选域转交。" +
+		"判据：销售/营收/退款统计、低库存→ops；建/改活动草案、优惠试算→marketing（草案仅 DRAFT）。" +
+		"拿不准默认 marketing。不得编造数据。"
 )
 
 // buildSplitADKAgent assembles the split topology through the runtime's

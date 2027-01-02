@@ -205,6 +205,22 @@ func (e *RAGEngine) Search(ctx context.Context, query string, vec []float32, lim
 	if err != nil {
 		return nil, fmt.Errorf("rag knn search: %w", err)
 	}
+	// MN-5 ordering sentinel: if the distance channel silently degrades to
+	// all-zero on a multi-hit list, canonical rank would collapse to id order
+	// (the r1-r3 failure shape) while STILL being deterministic — so
+	// within-index determinism tests cannot catch it; surface it instead.
+	if len(knnDocs) >= 2 && e.deps.OnFallback != nil {
+		allZero := true
+		for _, d := range knnDocs {
+			if d.Score != 0 {
+				allZero = false
+				break
+			}
+		}
+		if allZero {
+			e.deps.OnFallback("knn_scores_absent")
+		}
+	}
 	knnDocs = RAGCanonicalRank(knnDocs, true) // vector distance: ascending
 	lexDocs, lexErr := func() ([]RAGDoc, error) {
 		tokens := RAGQueryTokens(query)

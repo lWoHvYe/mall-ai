@@ -76,6 +76,17 @@ func ragCurrentKey(base string) string {
 	return base + ":current"
 }
 
+// ragRetiredKey namespaces the retirement ZSET like ragCurrentKey: the
+// production default base maps to the canonical `ai:rag:retired` documented
+// in 0008 §5/SPEC-0048 contracts; custom bases get a scoped key (CODE-REVIEW
+// MJ-1 convergence: code and docs now name ONE key).
+func ragRetiredKey(base string) string {
+	if base == "" || base == defaultRAGIndex {
+		return "ai:rag:retired"
+	}
+	return base + ":retired"
+}
+
 func ragIndexBase(cfg RAGConfig) string {
 	if index := strings.TrimSpace(cfg.Index); index != "" {
 		return index
@@ -157,12 +168,17 @@ func OpenRAG(ctx context.Context, cfg RAGConfig, catalog catalogClient, client r
 	}
 	// Mark the superseded version retired at publish time, then sweep once
 	// (best effort: recycle failures never fail a good build).
+	// Division of labor (review G3): pruneVersions below stays as the
+	// registry-only hygiene net (7d registration trim); full version recycling
+	// (indexes+keys+retired zset) is RecycleRetiredVersions' responsibility.
 	// The pointer stores the ALIAS as Index (search face); the concrete
 	// versioned identity lives in Prefix (probe 2027-01-02). Derive the
 	// version name from the prefix; unversioned/alias shapes are skipped.
 	prevVersioned := strings.TrimSuffix(prevVersion.Prefix, ":")
 	if prevVersioned != "" && prevVersioned != r.writeIndex() && ragVersionName.MatchString(prevVersioned) {
-		markRetired(ctx, client, index, prevVersioned, time.Now())
+		if err := markRetired(ctx, client, index, prevVersioned, time.Now()); err != nil && logger != nil {
+			logger.Warn("ai rag retire marking failed", "index", prevVersioned, "error", err) // MN-6
+		}
 	}
 	if st, err := RecycleRetiredVersions(ctx, client, index, time.Now(), ragRecycleGrace(time.Minute)); err != nil {
 		logger.Warn("ai rag recycle sweep failed", "error", err)
@@ -575,7 +591,14 @@ func (r *redisRAG) Search(ctx context.Context, query string, limit int) ([]ragDo
 			}
 			return toRAGDocs(parseRAGReply(raw, r.prefix)), nil
 		},
-		OnFallback: func(string) { fellBack = true },
+		OnFallback: func(kind string) {
+			if kind == "lexical" {
+				fellBack = true
+			} else if r.log != nil {
+				// MN-5 ordering sentinel: distance channel silently absent
+				r.log.Warn("rag ordering sentinel", "kind", kind)
+			}
+		},
 	})
 	engineDocs, err := engine.Search(ctx, query, vec[0], limit)
 	if err != nil {
@@ -707,10 +730,27 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 	var out []ragDoc
 	add := func(key string, fields map[interface{}]interface{}) {
 		doc := ragDoc{ID: strings.TrimPrefix(key, prefix)}
+		// MN-4: channel precedence resolved explicitly (map iteration order
+		// must never decide Score): "__resp_score__" = WITHSCORES top-level
+		// (lexical BM25), "score" = KNN alias distance (SORTBY/RETURN).
+		var respScore, aliasScore float64
+		var hasResp, hasAlias bool
 		for name, value := range fields {
 			name := fmt.Sprint(name)
 			value := fmt.Sprint(value)
 			switch name {
+			case "__resp_score__":
+				var f float64
+				if _, err := fmt.Sscan(value, &f); err == nil {
+					respScore, hasResp = f, true
+				}
+				continue
+			case "score":
+				var f float64
+				if _, err := fmt.Sscan(value, &f); err == nil {
+					aliasScore, hasAlias = f, true
+				}
+				continue
 			case "kind":
 				doc.Kind = value
 			case "title":
@@ -719,12 +759,13 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 				doc.Content = value
 			case "product_id":
 				_, _ = fmt.Sscan(value, &doc.ProductID)
-			case "__resp_score__", "score":
-				var f float64
-				if _, err := fmt.Sscan(value, &f); err == nil {
-					doc.Score = f
-				}
 			}
+		}
+		switch {
+		case hasResp:
+			doc.Score = respScore
+		case hasAlias:
+			doc.Score = aliasScore
 		}
 		out = append(out, doc)
 	}

@@ -36,7 +36,7 @@ func TestRAGRecycleRetiredVersions(t *testing.T) {
 	base := "ai_kb_rcy_" + fmt.Sprint(time.Now().UnixNano())
 	alias := base + "_current"
 	pointerKey := base + ":current"
-	retiredKey := base + ":retired"
+	retiredKey := ragRetiredKey(base)
 	now := time.Now()
 
 	mkVersion := func(name string) {

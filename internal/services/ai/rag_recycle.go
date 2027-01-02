@@ -25,8 +25,8 @@ type RecycleStats struct {
 	Failed  int
 }
 
-// ragRecycleGrace centralizes the formula (configuration single source:
-// docs/configuration.md RAG row): max(2×RAG_ALIAS_REFRESH, 10m).
+// ragRecycleGrace centralizes the formula (docs/configuration.md RAG 回收参数
+// row is the single source): max(2×RAG_ALIAS_REFRESH, 10m).
 func ragRecycleGrace(aliasRefresh time.Duration) time.Duration {
 	g := 2 * aliasRefresh
 	if g < 10*time.Minute {
@@ -80,7 +80,7 @@ func RecycleRetiredVersions(ctx context.Context, client redis.UniversalClient, b
 		score float64
 	}
 	var entries []retiredEntry
-	if zs, err := client.ZRangeWithScores(ctx, base+":retired", 0, -1).Result(); err == nil {
+	if zs, err := client.ZRangeWithScores(ctx, ragRetiredKey(base), 0, -1).Result(); err == nil {
 		for _, z := range zs {
 			entries = append(entries, retiredEntry{name: fmt.Sprint(z.Member), score: z.Score})
 		}
@@ -147,10 +147,12 @@ func RecycleRetiredVersions(ctx context.Context, client redis.UniversalClient, b
 		}
 		if strings.HasPrefix(name, base) {
 			st.Skipped++
+			metrics.RAGRecycled.WithLabelValues("skipped").Inc()
 		}
 	}
 	if unparseable := countUnparseable(base, names); unparseable > 0 {
 		st.Skipped += unparseable
+		metrics.RAGRecycled.WithLabelValues("skipped").Add(float64(unparseable))
 	}
 	return st, nil
 }
@@ -199,15 +201,15 @@ func recycleVersion(ctx context.Context, client redis.UniversalClient, base, nam
 			_ = client.SRem(ctx, "ai:rag:versions", raw).Err()
 		}
 	}
-	_ = client.ZRem(ctx, base+":retired", name).Err()
+	_ = client.ZRem(ctx, ragRetiredKey(base), name).Err()
 	return nil
 }
 
 // markRetired records the retirement instant for grace-anchored recycling.
 // Called from the build Job right after a newer version takes the pointer.
-func markRetired(ctx context.Context, client redis.UniversalClient, base, index string, at time.Time) {
+func markRetired(ctx context.Context, client redis.UniversalClient, base, index string, at time.Time) error {
 	if index == "" {
-		return
+		return nil
 	}
-	_ = client.ZAdd(ctx, base+":retired", redis.Z{Score: float64(at.Unix()), Member: index}).Err()
+	return client.ZAdd(ctx, ragRetiredKey(base), redis.Z{Score: float64(at.Unix()), Member: index}).Err()
 }

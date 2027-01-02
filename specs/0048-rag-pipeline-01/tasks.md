@@ -38,7 +38,7 @@
 ## Phase 6: 出口门与取证（P2）
 
 - [x] T015 [US1] 真栈官方三轮（R-7；cross-cutting gate，标签归 US1 门语义）：RAG 全清重建（openai@1024 核对）→ `make ai-rag-eval` 5/5×3 + 同轮语料 ≥基线；每轮数值/失败轮全列入 EVAL-GATE.md；G2b 破线处置记录
-- [ ] T016 最终 head 电池：`make verify`/services·runtime seam ×2/`-race` 全包/双 digest/latency/CDC/C-A/根级 blob 扫描 → FINAL-HEAD.txt 绑 head
+- [x] T016 最终 head 电池：`make verify`/services·runtime seam ×2/`-race` 全包/双 digest/latency/CDC/C-A/根级 blob 扫描 → FINAL-HEAD.txt 绑 head
 
 ## Phase 7: Polish & Cross-Cutting
 
@@ -63,3 +63,8 @@ T014(零回退) → T015(三轮) → T016(电池) → T017 → T018 → T019 →
 - **MVP**：T001–T009（组件化迁移 + parity + 基线）即"纯迁移正确性"可演示增量。
 - 增量：golden 基线（T009a 离线 + T009b 旧实现 live，先于切换）→ Δ1/Δ3/Δ4 证据裁决 → 回收 → 还债族 → 门轮（Δ2 已证不成立，仅余方差=0 回归锁）。
 - 纪律：语料先冻结后调整；每 delta 独立 revert 位；宣称带指针对；破线如实轮次入账。
+
+## 执行状态注记（CODE-REVIEW 后对账）
+- 实落名映射：`TestRAGEngineGoldenParity`→`TestRAGEngineHybridRRFGolden`（x10 确定性内联）；`TestRAGDeterminism`→`TestRAGWithinIndexDeterminism`；`TestRAGPipelineParity`→`TestRAGPipelineWireSanity`（P2 语义分层后）；`TestRAGSwapHealth`→`TestRAGFollowerSwapAtomic`。
+- T011 结论行：Δ1 不改、Δ2/Δ3 读码否决（保留登记）、Δ4/Δ5 实施——见 DELTAS 终表；T015 官方三连=r5/r6/r7（r1-r4/r5a=发现轮）。
+- T012"键扫描"输入面注：回收删除的键清=候选索引前缀 `name:*` 精确清；全库孤儿键枚举无必要（索引即删侧证），空表/不可解析路径由 skipped 兜住。

@@ -17,7 +17,8 @@ import (
 // hash embedder + fakeCatalog on the test Redis. Run ONCE with
 // RAG_GOLDEN_WRITE=1; the committed golden pins P2 parity for the
 // eino-abstracted engine (R-5/C4). Normal suite runs never overwrite the
-// gate they measure (explicit env only).
+// gate they measure (explicit env only). Consumed as SET reference only
+// (contracts §4 tiering; parity wire test = TestRAGPipelineWireSanity).
 func TestRAGGoldenGenerate(t *testing.T) {
 	if os.Getenv("RAG_GOLDEN_WRITE") == "" {
 		t.Skip("golden capture is an explicit maintenance action (RAG_GOLDEN_WRITE=1)")

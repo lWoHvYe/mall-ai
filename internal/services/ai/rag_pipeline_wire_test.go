@@ -122,7 +122,7 @@ func TestRAGKeyShapeAnchor(t *testing.T) {
 	if _, err := OpenRAG(ctx, RAGConfig{Provider: "hash", Dim: 64, Index: base}, &fakeCatalog{}, client, testLogger()); err != nil {
 		t.Fatal(err)
 	}
-	zs, err := client.ZRangeWithScores(ctx, base+":retired", 0, -1).Result()
+	zs, err := client.ZRangeWithScores(ctx, ragRetiredKey(base), 0, -1).Result()
 	if err != nil {
 		t.Fatal(err)
 	}

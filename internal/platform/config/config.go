@@ -159,6 +159,16 @@ type Config struct {
 	// GRPCRequestTimeout bounds unary RPCs at the server edge (kratos default
 	// is 1s — far too tight for model-driven handlers; default here is 120s).
 	GRPCRequestTimeout time.Duration
+
+	// AIAgent* bounds (SPEC-0046 D-5; SINGLE source with data-model §1 —
+	// plan-pinned numbers, changes go BACK TO PLAN): each domain agent <=8
+	// iterations / 45s wall clock; entry turn ceiling 90s (=45s x 2 worst
+	// reroute, under the 120s kratos unary timeout); reroute cap 1.
+	AgentSplitEnabled     bool
+	AIAgentMaxIterations  int
+	AIAgentWallClock      time.Duration
+	AIEntryWallClockTotal time.Duration
+	AIMisrouteMax         int
 	// AIRateLimit requests per user per AIRateWindow.
 	AIRateLimit  int
 	AIRateWindow time.Duration
@@ -336,6 +346,18 @@ func (c *Config) validateAI() error {
 	}
 	if c.GRPCRequestTimeout <= 0 {
 		c.GRPCRequestTimeout = DefaultGRPCRequestTimeout
+	}
+	if c.AIAgentMaxIterations <= 0 || c.AIAgentMaxIterations > 8 {
+		c.AIAgentMaxIterations = 8
+	}
+	if c.AIAgentWallClock <= 0 || c.AIAgentWallClock > 45*time.Second {
+		c.AIAgentWallClock = 45 * time.Second
+	}
+	if c.AIEntryWallClockTotal <= 0 || c.AIEntryWallClockTotal > 90*time.Second {
+		c.AIEntryWallClockTotal = 90 * time.Second
+	}
+	if c.AIMisrouteMax < 0 {
+		c.AIMisrouteMax = 1
 	}
 	if c.AITimeout <= 0 {
 		c.AITimeout = 30 * time.Second
@@ -746,6 +768,26 @@ func applyEnv(c *Config) error {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.AITimeout = d
 		}
+	}
+	if v, ok := os.LookupEnv("AI_AGENT_SPLIT"); ok && strings.TrimSpace(v) != "" {
+		if b, err := strconv.ParseBool(strings.TrimSpace(v)); err == nil {
+			c.AgentSplitEnabled = b
+		}
+	}
+	if v := os.Getenv("AI_AGENT_MAX_ITERATIONS"); v != "" {
+		c.AIAgentMaxIterations = EnvInt("AI_AGENT_MAX_ITERATIONS", c.AIAgentMaxIterations)
+	}
+	if v := os.Getenv("AI_AGENT_WALL_CLOCK"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil && d > 0 {
+			c.AIAgentWallClock = d
+		}
+	}
+	if v, ok := os.LookupEnv("AI_MISROUTE_MAX"); ok {
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n >= 0 && n <= 3 {
+			c.AIMisrouteMax = n // explicit 0 = reroute disabled (operator choice)
+		}
+	} else if c.AIMisrouteMax == 0 {
+		c.AIMisrouteMax = 1 // unset => plan default N=1
 	}
 	if v := os.Getenv("AI_GRPC_REQUEST_TIMEOUT"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil && d > 0 {

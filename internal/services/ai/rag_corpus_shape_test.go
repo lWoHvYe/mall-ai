@@ -51,4 +51,30 @@ func TestRAGCorpusShape(t *testing.T) {
 	if !strings.Contains(string(raw), "frozen-before-delta") {
 		t.Fatal("frozen-before-delta header missing (R-4 immutability contract)")
 	}
+	// C6 machine enforcement of the immutability contract: the base tier's id
+	// SET is frozen here (22 ids). Additions must use tier=added-<date>.
+	frozenBase := map[string]bool{
+		"c-noise-commute": true, "c-student-budget": true, "c-flagship-photo": true,
+		"c-thin-laptop": true, "c-4k-design": true, "c-sport-watch": true,
+		"c-pourover-bean": true, "c-battery-life": true, "c-call-from-watch": true,
+		"c-headband-anc": true, "c-lex-note12": true, "c-lex-air3": true,
+		"c-usage-charge": true, "c-return-how": true, "c-invoice-fix": true,
+		"c-cancel-undisp": true, "c-flashsale-limit": true, "c-delivery-sla": true,
+		"c-pay-fail": true, "c-policy-lex": true, "c-address-change": true,
+		"c-shengu-two": true,
+	}
+	gotBase := map[string]bool{}
+	for _, c := range doc.Cases {
+		if c.Tier == "base" {
+			gotBase[c.ID] = true
+			if !frozenBase[c.ID] {
+				t.Fatalf("base-tier id %q not in frozen set (base entries are immutable; additions must use tier=added-<date>)", c.ID)
+			}
+		}
+	}
+	for id := range frozenBase {
+		if !gotBase[id] {
+			t.Fatalf("frozen base id %q missing (base entries cannot be deleted)", id)
+		}
+	}
 }

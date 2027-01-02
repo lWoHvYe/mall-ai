@@ -5,10 +5,13 @@
 ## 0. 基线采样（先于任何 delta）
 
 ```bash
-go test -count=1 ./internal/services/ai/ -run 'TestRAGCorpusShape|TestRAGPipelineParity' -v   # P1/P2/P4-P8 离线面
-# live 基线（旧实现 HEAD=main）：栈起后
-make ai-rag-eval                                   # frozen 5 题
-go run ./cmd/ai-rag-eval -cases deploy/eval/rag-pipeline-cases.yaml   # 语料基线 → BASELINE.md
+go test -count=1 ./internal/services/ai/ -run 'TestRAGCorpusShape' -v                 # 语料结构+base 冻结集（C6）
+# T009a 离线 golden（origin/main worktree，hash embedder）→ specs/0048-.../baselines/parity-golden.json
+# T009b 旧实现 live 基线（切换前，worktree 旧镜像起栈）：
+make ai-rag-eval                                                                       # frozen 5 题
+go run ./cmd/ai-rag-eval -cases deploy/eval/rag-pipeline-cases.yaml                    # → EVAL-BASELINE.txt
+# 切换后组件栈 parity/回收/还债离线族（红先行于 T005/T006）：
+go test -count=1 ./internal/services/ai/ -run 'TestRAGDocMappingRoundTrip|TestRAGPipelineParity|TestRAGKeyShapeAnchor|TestRAGRecycle|TestRAGReconcile|TestRAGSwapHealth|TestRAGFaultInjection' -v
 ```
 
 ## 1. 迁移与 delta（每项独立 commit + 清单行）

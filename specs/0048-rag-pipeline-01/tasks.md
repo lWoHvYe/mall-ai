@@ -21,7 +21,8 @@
 ## Phase 3: User Story 1 — Eino 抽象对齐（P1）
 
 - [ ] T008 [US1] 实现 `internal/services/ai/rag_eino.go`：Document 映射、vector/lexical/hybrid retrievers（算法起步照搬现路径）、ragIndexer（Store 面）、embedderAdapter（float 边界转换）；`rag.go` Search/Upsert 改走组件栈（对外签名不变，D-2）；AC-RAG-01 对表测试同批（P2 转绿=T005 全绿）
-- [ ] T009 [US1] live 基线采样（旧实现 vs 新栈未加 delta）：frozen 5 题 + 语料逐题 top-5 入 BASELINE.md/`EVAL-BASELINE.txt`——构成调整前的对照锚（quickstart §0）
+- [ ] T009a [US1] 离线 golden：`specs/0048-rag-pipeline-01/baselines/parity-golden.json`——在 **origin/main worktree** 旧实现上以 hash embedder 采语料逐题 top-5 入库（C4；测试依赖禁 .tmp）
+- [ ] T009b [US1] 旧实现 live 基线（**先于 T008 切换**，C7）：origin/main worktree 构建旧镜像起真栈，frozen 5 题 + 语料 live（openai@1024）逐题 top-5 入 `EVAL-BASELINE.txt`；T008 后新栈同条件复采对照（live 与离线不互替）
 
 ## Phase 4: User Story 2 — 构成 delta + §9 缺口（P1）
 
@@ -41,7 +42,7 @@
 
 ## Phase 7: Polish & Cross-Cutting
 
-- [ ] T017 [P] canonical 承接：0008 §9 状态行更新（#1/#2/#4→本单收口指针、#3→关闭+策略）、§8 回滚行 supersession（引 Q2）、§4 AC-RAG-03 行 delta 注记（引 Q1=B+DELTAS 终表）；README 矩阵"检索构成"行更新；specs/README + 根 README 阶段 6 行；configuration RAG 行复核（G3 单源自检清单入 commit 注记）
+- [ ] T017 [P] canonical 承接（C2 全列）：0008 §9 状态行（#1/#2/#4→收口指针、#3→关闭+策略）、§8 回滚行 supersession（引 Q2）、§4 AC-RAG-03 行 delta 注记（引 Q1=B+DELTAS 终表）、**§3.3 "旧 index 保留；清理策略待定"行、§5 表注"旧版本保留"、§7 "不自动删"行** 随零保留改写（三行齐，勿留 canonical 教"不自动删"）；README 矩阵"检索构成"行更新；specs/README + 根 README 阶段 6 行；configuration RAG 行复核（G3 单源自检清单入 commit 注记）
 - [ ] T018 [reviewer] CODE-REVIEW（独立上下文；重点 R3 delta 归因诚实、R2 契约未动实证、R5 回收误删面、R7 门数字与宣称对表、语料防拟合实况）；findings 全闭环
 - [ ] T019 [human] 出口门：三轮表+DELTAS 终表+G5 台账呈报；Release 定性（合入 main；0008 版本推进由 human 裁）
 - [ ] T020 writeback：SPEC-0008 canonical 落字（按 T019 裁决）、0040 matrix RAG 行（若涉）、pilot 出口记录（mall-governance 提权单文件）、open-work 收口行（含 0008 gaps 清零声明）
@@ -51,14 +52,14 @@
 
 ```
 T001 → T002(语料+shape 红) → T003(PRE-REVIEW) → T004(human) →
-红组 T005/T006/T007 → T008(P2 绿) → T009(基线) → T010..T013(delta/回收/还债) →
+红组 T005/T006/T007 → T009a/T009b(基线，先于切换) → T008(P2 对 golden 绿) → T010..T013(delta/回收/还债) →
 T014(零回退) → T015(三轮) → T016(电池) → T017 → T018 → T019 → T020 → T021
 ```
 - 并行位：T002∥T001；T005∥T006；T011 各项间互斥（单 delta 单 commit 串行）。
-- US 依赖：US2 的 delta 评估依赖 T009 基线；US3/门轮依赖全部实现收敛。
+- US 依赖：delta 评估依赖 T009a/b 双基线；US3/门轮依赖全部实现收敛；T015 门轮记录须注明轮间 flush 或间隔 >5m（C5，防"独立三轮"宣称超出缓存事实）。
 
 ## Implementation Strategy
 
 - **MVP**：T001–T009（组件化迁移 + parity + 基线）即"纯迁移正确性"可演示增量。
-- 增量：delta（Δ2 必改先行）→ 回收 → 还债族 → 门轮。
+- 增量：golden 基线（T009a 离线 + T009b 旧实现 live，先于切换）→ Δ1/Δ3/Δ4 证据裁决 → 回收 → 还债族 → 门轮（Δ2 已证不成立，仅余方差=0 回归锁）。
 - 纪律：语料先冻结后调整；每 delta 独立 revert 位；宣称带指针对；破线如实轮次入账。

@@ -27,8 +27,9 @@
 
 | 集合/参数 | 定义 | 测试 |
 |---|---|---|
-| guardSet | pointer.index ∪ alias 目标 ∪ registry/在建 lease ∪ 宽限窗内新建（含 registry 外孤儿——现状缺陷面，见 R-3 侦察新证） | 三集合逐一钉死 + 并发 build 负例（宁漏删） |
-| graceWindow | max(2×`RAG_ALIAS_REFRESH`, 10m)，configuration 单源 | 边界时刻断言 |
+| guardSet（六集，C3 统一口径） | pointer.index ∪ alias 目标 ∪ registry/在建 lease ∪ **降级未超窗**（`ai:rag:retired` ZSET，B2 锚=降级时刻）∪ registry 外孤儿（仅版本名可解析时间戳且创建超窗才可删；解析失败 skipped）∪ 本轮在建前缀 |
+| 执行体（B1） | 仅 build Job（publish 内联 + 下一 build tick 补扫）；ai 进程零删除（0008 §5 单一写入方） | 三集合逐一钉死 + 并发 build 负例（宁漏删） |
+| graceWindow | max(2×`RAG_ALIAS_REFRESH`, 10m)，**锚=降级时刻**（B2）；configuration 单源 | 边界时刻断言 |
 | 指标 | `mall_ai_rag_recycled_total{result=deleted\|skipped\|failed}` 单点注册 | metrics 断言 |
 
 ## 4. 回归语料实体（入库长期资产）
@@ -45,9 +46,9 @@
 | # | 场景 | 期望 |
 |---|---|---|
 | P1 | Document 双向映射往返 | 无损；Meta 封闭键集 |
-| P2 | 组件化管线 ≙ 旧 Search | 未加 delta 前逐题 top-k 一致（重构正确性锚，独立于 Q1=B 的构成调整） |
+| P2 | 组件化管线 ≙ 旧实现 | 对**入库 golden**（`baselines/parity-golden.json`，origin/main 旧实现 hash-embedder 采集）逐题 top-5 一致（C4；每断言全新版本前缀隔离缓存） |
 | P3 | 每 delta | 语料前后差 + 命中测试位（delta 清单表）；劣化=单项 revert |
-| P4 | 回收 | guardSet 永不删；宽限边界；失败不阻断+计数；并发 build 负例 |
+| P4 | 回收 | guardSet 六集永不删；宽限**降级锚**边界（刚降级不可删/超窗可删）；孤儿删除依赖 `_v<unixnano>` 命名约定且解析失败 skipped（C3 点名）；并发 build 负例；执行体仅 build（B1 断言无 follower 路径） |
 | P5 | §9#1 reconcile | 漏事件修复/幂等/水位语义（真 Redis） |
 | P6 | §9#2 swap/健康 | 失败→降级→恢复→swap 原子→新版可检索；在途读不断 |
 | P7 | §9#4 故障注入 | provider/Redis 故障：chat 主链语义不恶化、lazy 错误分类不变、0 副作用 |

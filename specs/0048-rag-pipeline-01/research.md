@@ -24,7 +24,8 @@
 
 ## R-3 回收模型（Q2 落地）
 
-**Decision**: publish 成功后执行 sweep。**侦察新证（现状缺陷，G5#2@0048）**：现 `pruneVersions` 仅按 7 天摘除 `ai:rag:versions` 注册项，**从不删除版本索引与哈希键**——注册摘除后旧 `ai_kb_v*` 索引/键永久孤儿化（键面泄漏实锤，且"prune"名不副实）。因此回收器输入面必须为：FT 索引枚举（`FT._LIST`）∪ `ai_kb_v*` 键扫描 ∪ registry，减护栏{pointer.index ∪ alias 目标 ∪ 注册/在建 lease ∪ created_at 距今 < 宽限窗 ∪ 无归属但新于宽限窗的在建索引}；registry 条目随删除同步摘除。sweep 触发点：publish 成功后同步标记 + 下轮 build/follower tick 异步执行（崩溃恢复：重启后首个 publish 补扫）；宽限窗=max(2×`RAG_ALIAS_REFRESH`, 10m)（防在途 follower 仍读旧 alias——非回滚保留，与 Q2"不必保留"兼容）；删除=FT.DROPINDEX + 键批量删；失败 `log.Warn` + 新计数 `mall_ai_rag_recycled_total{result}` 单点注册，不阻断 build 成功语义。0008 §8"指针回滚旧版"行随收口批 supersession（回滚=重建）。
+**Decision**: publish 成功后执行 sweep。**侦察新证（现状缺陷，G5#2@0048）**：现 `pruneVersions` 仅按 7 天摘除 `ai:rag:versions` 注册项，**从不删除版本索引与哈希键**——注册摘除后旧 `ai_kb_v*` 索引/键永久孤儿化（键面泄漏实锤，且"prune"名不副实）。因此回收器输入面必须为：FT 索引枚举（`FT._LIST`）∪ `ai_kb_v*` 键扫描 ∪ registry，减护栏{pointer.index ∪ alias 目标 ∪ 注册/在建 lease ∪ created_at 距今 < 宽限窗 ∪ 无归属但新于宽限窗的在建索引}；registry 条目随删除同步摘除。sweep 触发点（B1 修正，0008 §5 单一写入方）：**仅 build Job 执行**——publish 成功时对让位版本打降级标记（`ZADD ai:rag:retired <unix-ts> <version>`，同属 build 写面），随后同步执行一次 sweep；崩溃恢复由下一轮 build tick 补扫。ai 进程（follower/reconcile）**零删除职责**。
+   宽限锚（B2 修正）：失格条件=**降级时刻 + 宽限窗 ≤ now**（非创建锚——刚让位的旧版本 created_at 可能早已超窗，按创建锚会即删，恰伤 Q2 要护的在途读者）。registry 外孤儿无降级记录：仅当版本名可解析出创建时间戳（`{base}_v<unixnano>` 约定）且创建超窗才可删；解析失败一律 skipped（宁漏删）；宽限窗=max(2×`RAG_ALIAS_REFRESH`, 10m)（防在途 follower 仍读旧 alias——非回滚保留，与 Q2"不必保留"兼容）；删除=FT.DROPINDEX + 键批量删；失败 `log.Warn` + 新计数 `mall_ai_rag_recycled_total{result}` 单点注册，不阻断 build 成功语义。0008 §8"指针回滚旧版"行随收口批 supersession（回滚=重建）。
 
 **Rationale**: 零保留 + 在途读保护是最小安全线；宽限窗参数进 configuration 单源。
 
@@ -32,7 +33,7 @@
 
 ## R-4 回归语料设计（防拟合）
 
-**Decision**: `deploy/eval/rag-pipeline-cases.yaml`：≥20 条 {id, query, expect_any_docs[], surface, note}；来源=seed 目录品类/政策的语义改写、跨品类混淆、纯词面/语义分侧题、否定题；头部注记撰写时间戳与"先于 delta 冻结"承诺（delta 若需加题=新 tier 并注因，不得回改既有条目）。判定脚本复用 `cmd/ai-rag-eval -cases`（其 schema 兼容则最小改旗标；不兼容则扩 harness，harness 改动列 delta 外）。
+**Decision**: `deploy/eval/rag-pipeline-cases.yaml`：≥20 条 {id, query, expect_any_docs[], surface, note}；来源=seed 目录品类/政策的语义改写、跨品类混淆、纯词面/语义分侧题；**harness 语义下无否定题位（expected_any 无"应无结果"表达）**——原宣称据实修正（C6），判定粒度=1/22≈4.5pp/题；近重复 1 对（c-battery-life≈c-usage-charge）按 base 不可变契约保留并注记；头部注记撰写时间戳与"先于 delta 冻结"承诺（delta 若需加题=新 tier 并注因，不得回改既有条目）。判定脚本复用 `cmd/ai-rag-eval -cases`（其 schema 兼容则最小改旗标；不兼容则扩 harness，harness 改动列 delta 外）。
 
 **Rationale**: 0047 R-8 直接移植；Q1=B 的构成改动必须有无偏判别面。
 
@@ -43,6 +44,8 @@
 **Decision**: 整链一次性切换（代码级），无双栈：特征化锚=①`ai:rag:*` 键面结构（pointer JSON 字段集、versioned index 命名、文档字段名集）测试断言；②未改构成部分（KNN 查询体、FT 索引 schema）字节级对表。切换风险由"同一 build 产物自证"消化（新栈全量重建 + 双 harness 通过即切）。
 
 **Cache determinism note (pre-empted)**: query cache (`ai:rag:q:<writeIndex>:*`) and semantic cache (`ai:rag:sem:<writeIndex>`) are **version-scoped** — P2 parity tests run against freshly built versioned prefixes per case and must still flush both namespaces per assertion (no cross-run leakage; TTL 5m/10m otherwise pollutes repeat runs).
+
+**P2 parity golden strategy (C4 决策)**：`specs/0048-rag-pipeline-01/baselines/parity-golden.json`——在 origin/main 旧实现上以确定性 hash embedder 离线采集语料逐题 top-5（id 集+序），**入库**（AGENTS §7：测试不得依赖 .tmp）；切换后 parity 测试对 golden 断言（未加 delta 前必等，逐 delta 后允许的差异必须挂 Δ 行）。缓存隔离取最强方案：每断言序列使用全新版本前缀（query/sem 缓存键含 writeIndex，天然隔离；不用 invalidateSearchCache——它不清 sem 面）。
 
 **Alternatives**: 双 alias 灰度（引入并存态=违 D6 半新半旧禁令，否）。
 

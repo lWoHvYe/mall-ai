@@ -39,9 +39,11 @@ specs/0048-rag-pipeline-01/
 ### Source Code (repository root)
 
 ```text
+（G5#5 边界修正：eino 类型止步 internal/ai/runtime——AI-1；PRE-REVIEW 未捕获，编码前作者自纠）
+internal/ai/runtime/
+├── rag_pipeline.go           # NEW: 中性 RAGDoc + schema.Document 内部映射 + vector/lexical/hybrid 引擎（fuseRRF/rerank 迁入）+ Indexer/Embedder 适配
 internal/services/ai/
-├── rag.go                    # 重组：Search->hybridRetriever 组合；indexer 化写入路径；保留 pointer/alias/lease 自研段
-├── rag_eino.go               # NEW: schema.Document 映射 + vectorRetriever/lexicalRetriever/hybridRetriever + ragIndexer + embedder 适配（eino 接口）
+├── rag.go                    # 重组：Search 经 runtime.RAGPipeline（注入 redis KNN/词面/嵌入闭包）；pointer/alias/lease/consumer/reconcile 自研段留 services
 ├── rag_recycle.go            # NEW: 发布后回收（六集护栏+降级时刻宽限，仅 build Job 执行）与清理指标
 ├── rag_reconcile_test.go     # §9#1 继承：真 Redis 对账直接测试
 ├── rag_health_swap_test.go   # §9#2 继承：失败->降级->恢复->swap->健康位全链

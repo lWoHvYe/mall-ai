@@ -14,13 +14,13 @@
 
 ## Phase 2: Foundational（红先行）
 
-- [ ] T005 [US1] 红灯组 A（管线面）`internal/services/ai/rag_pipeline_test.go`：`TestRAGDocMappingRoundTrip`（P1 双向无损+Meta 封闭）、`TestRAGPipelineParity`（P2：新组件栈未加 delta 前对旧 Search 逐题 top-k 一致——真 Redis+脚本 embedder）、`TestRAGKeyShapeAnchor`（P8 键面结构字节级断言）——红（`rag_eino.go` 未存在）
+- [ ] T005 [US1] 红灯组 A（管线面，G5#5 边界修正后）：`internal/ai/runtime/rag_pipeline_test.go`（`TestRAGDocMappingRoundTrip` P1 / `TestRAGEngineGoldenParity` P2 引擎级对入库 golden / `TestRAGDeterminism` 方差=0）+ `internal/services/ai/rag_pipeline_wire_test.go`（全链 P2 真 Redis+hash embedder 对 golden；`TestRAGKeyShapeAnchor` P8 含 retired ZSET）——红（引擎未存在）
 - [ ] T006 [US2] 红灯组 B（还债面）：`rag_reconcile_test.go`（P5：漏事件修复/幂等/水位）、`rag_health_swap_test.go`（P6：失败→降级→恢复→swap 原子→新版可检索+在途不断）、`rag_faultinject_test.go`（P7：provider/Redis 故障注入断言错误分类/0 副作用/chat 语义不恶化）、`rag_recycle_test.go`（P4：guardSet/宽限边界/并发 build 负例/宁漏删）——红
 - [ ] T007 metrics/config 位：`mall_ai_rag_recycled_total{result=deleted|skipped|failed}` 单点注册+断言测试；configuration 回收参数行（宽限窗公式单源注记）
 
 ## Phase 3: User Story 1 — Eino 抽象对齐（P1）
 
-- [ ] T008 [US1] 实现 `internal/services/ai/rag_eino.go`：Document 映射、vector/lexical/hybrid retrievers（算法起步照搬现路径）、ragIndexer（Store 面）、embedderAdapter（float 边界转换）；`rag.go` Search/Upsert 改走组件栈（对外签名不变，D-2）；AC-RAG-01 对表测试同批（P2 转绿=T005 全绿）
+- [ ] T008 [US1] 实现 `internal/ai/runtime/rag_pipeline.go`（eino 类型止步 runtime，AI-1/G5#5）：中性 RAGDoc、Document 映射、vector/lexical/hybrid 引擎（算法起步照搬现路径）、Indexer/Embedder 适配；services `rag.go` Search 改走引擎闭包注入（对外签名不变，D-2）；AC-RAG-01 对表测试同批（P2 转绿=T005 全绿）
 - [ ] T009a [US1] 离线 golden：`specs/0048-rag-pipeline-01/baselines/parity-golden.json`——在 **origin/main worktree** 旧实现上以 hash embedder 采语料逐题 top-5 入库（C4；测试依赖禁 .tmp）
 - [ ] T009b [US1] 旧实现 live 基线（**先于 T008 切换**，C7）：origin/main worktree 构建旧镜像起真栈，frozen 5 题 + 语料 live（openai@1024）逐题 top-5 入 `EVAL-BASELINE.txt`；T008 后新栈同条件复采对照（live 与离线不互替）
 

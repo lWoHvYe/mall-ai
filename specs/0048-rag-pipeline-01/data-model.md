@@ -2,7 +2,7 @@
 
 > 存储契约结构不变量在本表（键面/字段名级）；数值参数单源=configuration/代码常量表（G3）。0008 §5 状态所有权全表沿用不改。
 
-## 1. ragDoc ⇄ schema.Document 映射（新增概念面）
+## 1. ragDoc ⇄ RAGDoc ⇄ schema.Document 映射（eino 变换全部在 runtime 内完成，services 只见中性 RAGDoc——AI-1/G5#5；新增概念面）
 
 | ragDoc 字段 | Document 落位 | 约束 |
 |---|---|---|

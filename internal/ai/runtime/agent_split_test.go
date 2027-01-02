@@ -141,89 +141,10 @@ func TestSplitAttribution(t *testing.T) {
 	}
 }
 
-func TestRerouteOnceAndDraftGuard(t *testing.T) {
-	entry := &scriptModel{rounds: [][]*schema.Message{
-		{assistantToolCall("t1", "product", `{"request":"经营问题"}`)},
-		{assistantText("已转答")},
-	}}
-	var childCall int
-	missile := &scriptModel{rounds: [][]*schema.Message{{assistantText("做不了 " + NO_MATCH_HINT)}}}
-	opsAns := &scriptModel{rounds: [][]*schema.Message{{assistantText("ops 数据如下")}}}
-	_ = missile
-	var mis [][2]string
-
-	newSplit := func(hasDraft bool) contract.Agent {
-		childCall = 0
-		mis = nil
-		agent, err := NewSplitAgent(context.Background(), SplitConfig{
-			Provider:         contract.ProviderConfig{Provider: "mock"},
-			EntryInstruction: "route",
-			Bounds:           splitBounds(),
-			NewModel:         func(contract.ProviderConfig) (model.ToolCallingChatModel, error) { return entry, nil },
-			NewChildModel: func(d Domain) (model.ToolCallingChatModel, error) {
-				if d == DomainProduct {
-					return &countingModel{inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("做不了 " + NO_MATCH_HINT)}}}, n: &childCall}, nil
-				}
-				return opsAns, nil
-			},
-			HasDraft:   func(context.Context) bool { return hasDraft },
-			OnMisroute: func(from, to Domain) { mis = append(mis, [2]string{string(from), string(to)}) },
-			Domains: []DomainSpec{
-				{Domain: DomainProduct, Description: "d1", Fallback: DomainOps},
-				{Domain: DomainOps, Description: "d2"},
-			},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return agent
-	}
-
-	// reroute allowed
-	a := newSplit(false)
-	st, err := a.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var gotOps bool
-	for {
-		m, e := st.Recv()
-		if e != nil {
-			break
-		}
-		if m != nil && strings.Contains(m.Content, "ops 数据") {
-			gotOps = true
-		}
-	}
-	st.Close()
-	if !gotOps {
-		t.Fatal("fallback domain answer not surfaced")
-	}
-	if len(mis) != 1 || mis[0] != [2]string{"product", "ops"} {
-		t.Fatalf("misroute events = %v", mis)
-	}
-
-	// draft already emitted -> NO reroute (double-draft guard, S6)
-	b := newSplit(true)
-	st2, err := b.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var sawOps bool
-	for {
-		m, e := st2.Recv()
-		if e != nil {
-			break
-		}
-		if m != nil && strings.Contains(m.Content, "ops 数据") {
-			sawOps = true
-		}
-	}
-	st2.Close()
-	if sawOps || len(mis) != 0 {
-		t.Fatalf("reroute happened despite existing draft (S6 violated): sawOps=%v mis=%v", sawOps, mis)
-	}
-}
+// (TestRerouteOnceAndDraftGuard removed @ round-2 MN-a: its second pass
+// shared the entry scriptModel and replayed a text-only round — vacuous.
+// TestMisrouteRerouteOnce / TestNoRerouteWhenDraftEmitted / TestSubWallClock-
+// FallbackDone supersede S5/S6/S7 with fresh models and real branch hits.)
 
 type countingModel struct {
 	inner *scriptModel

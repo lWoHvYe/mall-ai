@@ -198,11 +198,20 @@ func (b *boundedTool) InvokableRun(ctx context.Context, args string, opts ...ein
 	out, err := b.inner.InvokableRun(c, args, opts...)
 	cancel()
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			// Turn-level cancellation is NOT a tool-domain fact: rethrow so
+			// the existing ctx.Err() error mapping ends the stream (MN-d2);
+			// only the child's own deadline (DeadlineExceeded) and business
+			// failures stay tool-level (Q6).
+			return "", err
+		}
 		// Q6: a child-domain failure (wall-clock, model error, iteration
-		// overflow) stays TOOL-LEVEL: it is delivered to the entry model as
-		// an error-result string so the turn can still finish with fallback
+		// overflow) stays TOOL-LEVEL: the entry model receives a fixed-
+		// wording error result so the turn can still finish with fallback
 		// wording; it never escalates to a turn error terminal by itself.
-		return fmt.Sprintf("domain %s unavailable: %v", b.domain, err), nil
+		// (Provider detail deliberately not forwarded; server-side log line
+		// is the 5b follow-up for this path.)
+		return fmt.Sprintf("domain %s unavailable", b.domain), nil
 	}
 	if b.fallback == nil || b.bounds.MisrouteMax == 0 {
 		return out, nil

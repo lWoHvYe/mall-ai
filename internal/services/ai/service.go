@@ -401,9 +401,12 @@ func (s *Service) Chat(req *aiv1.AIChatRequest, stream aiv1.AIService_ChatServer
 			// MJ-4: NO_MATCH_HINT is an internal routing protocol token; it
 			// must not reach user deltas, tool_result payloads, or session
 			// history. Suppression is exact-substring on attributed (child)
-			// frames before any role dispatch; a model that splits the token
-			// across deltas leaves a residual — best-effort, pinned as
-			// whole-token-only in TestSplitHintSuppression.
+			// frames before any role dispatch. Two documented residuals
+			// (round-2 MN-d1): a model that SPLITS the token across deltas,
+			// and an UNATTRIBUTED (entry) frame that ECHOES the token —
+			// neither is stripped. Pinned as whole-token/attributed-only in
+			// TestSplitHintSuppression; entry echo is mitigated by the
+			// routing instruction forbidding protocol recitation.
 			chunk.Content = strings.ReplaceAll(chunk.Content, runtime.NO_MATCH_HINT, "")
 		}
 		if chunk.Role == contract.RoleTool {

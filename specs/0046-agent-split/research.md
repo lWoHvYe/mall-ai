@@ -8,11 +8,11 @@
 |---|---|---|---|
 | product | search_products, get_product | —（admin 无商品查询需求，保持面最小） | |
 | order_aftersales | list_my_orders, get_my_order, list_my_after_sales, get_my_after_sale, draft_cart | — | 身份走 ctx（AI-3），子内不可选他人 |
-| marketing | preview_campaign | preview_campaign, draft_campaign | draft_campaign 仅 admin（策略表+allowlist 双保险，Q4） |
+| marketing | —（**R-1 修订，第二轮 MJ-6**：preview_campaign 生产接线仅 admin 构造（tools.go 单点），customer 面 marketing 域因空工具集不装配——原 customer 列系纸面误记） | preview_campaign, draft_campaign | draft_campaign 仅 admin（策略表+allowlist 双保险，Q4） |
 | ops | — | sales_summary, refund_summary, low_stock | admin 专属 |
 | entry | search_policy, search_knowledge（policy customer 表属实）+ AgentTool{product, order_aftersales, marketing} | **无知识面**（现状 admin 装配不挂 search_policy——policy 表亦禁，GD-AX-01；search_knowledge 虽 policy 允许但 admin 现面无接线，本次不新增）+ AgentTool{marketing, ops} | Q1 裁决"知识面留 entry"仅及 customer surface；admin 知识面如后续要加=独立声明（本单不做隐性放宽，CHK012） |
 
-**Decision**: 每 surface 一套 entry（customer entry 挂 product/order/marketing；admin entry 挂 marketing(含 draft)/ops），AgentTool 按 surface 组装。`request_admin_review` 属 0045 审核运行专用面，**保持 entry 层 ReviewFlow 装配，不入任何域子 agent**（工具全量对账=15：customer 9 + admin 5 + review 1，MN-3 修正）。**Rationale**: 现有双 surface 是授权面（GD-AX 表），子 agent 不得成为跨面通道。**Alternatives**: 全域一把抓单 entry 双面共用=授权面混淆，否。
+**Decision**: 每 surface 一套 entry（customer entry 挂 product/order（+知识面工具）；admin entry 挂 marketing(含 draft)/ops），AgentTool 按 surface 组装、**空工具集域不装配**（R-1 修订注：四域=两面并集，customer 面实际双域）。`request_admin_review` 属 0045 审核运行专用面，**保持 entry 层 ReviewFlow 装配，不入任何域子 agent**（工具全量对账=15：customer 9 + admin 5 + review 1，MN-3 修正）。**Rationale**: 现有双 surface 是授权面（GD-AX 表），子 agent 不得成为跨面通道。**Alternatives**: 全域一把抓单 entry 双面共用=授权面混淆，否。
 
 ## R-2 归因通道（Q2=A）
 

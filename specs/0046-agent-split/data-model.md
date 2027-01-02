@@ -7,7 +7,7 @@
 | 字段 | 约束 | 说明 |
 |---|---|---|
 | domain | 枚举 `entry\|product\|order_aftersales\|marketing\|ops`（spec 行文 order-aftersales 一律以枚举 `order_aftersales` 为准，MN-8） | 归因命名唯一源（runtime 常量表，research R-2） |
-| surface | `customer\|admin` | 域 agent 仅挂授权允许的工具集（R-1 表）；跨面组合非法=构造期断言 |
+| surface | `customer\|admin` | 域 agent 仅挂授权允许的工具集（R-1 表）；跨面组合非法=构造期断言。**两面并集=四域（MJ-6 记账）**：customer 面实际装配 product/order_aftersales + entry 知识面（marketing 无 customer 生产工具→不装配）；admin 面装配 marketing/ops。域枚举集不变，Q1=B 不重开（装配事实经 MN-5 反向断言暴露并修正 entry 指令） |
 | tools[] | 代码静态表 | 与策略表（guardrails policy）交叉一致断言用例 |
 | bounds | MaxIterations≤8（子 agent）；entry 路由轮 EntryMaxIter≤12（MN-2 入 AgentBounds，不再散码）；wall-clock ≤ 45s（子）/90s（entry 总封顶，含全部子预算——45s×2 重路由最坏路径，≤ kratos 120s） | 数值 plan 定死（research D-5 纪律，改值回 plan；MN-1 修 60s 陈旧值） |
 | split_enabled | env `AI_AGENT_SPLIT` 默认 false | 唯一开关（R-7）；off=0045 构造路径 |
@@ -44,7 +44,7 @@ route(first) ──正常完成──> done
 | # | 注入/场景 | 期望 |
 |---|---|---|
 | S1 | 子内 draft_campaign | draft 事件恰 1（FR-012 计数含子）；归因经 action_type=campaign_draft 恢复（=marketing，MJ-1 口径），action 身份跨边界完整 |
-| S2 | 双子并发抢发 draft | 超限整 turn 失败判定不变（Q5）：≤1 draft 外发、error 终态、poison 后无 usage/done。并发帧到达序决定第一草案是否已外发——0045 真拓扑同款既有竞态剖面，非拆分回退（`TestSplitConcurrentDoubleDraftFails` 注记） |
+| S2 | 双子并发抢发 draft | 超限整 turn 失败判定不变（Q5）：≤1 draft 外发、error 终态、poison 后无 usage/done。并发帧到达序决定第一草案是否已外发——0045 真拓扑同款既有竞态剖面，非拆分回退（`TestSplitConcurrentDoubleDraftFails` 注记）。**落库/可执行分层**：泄漏的 PROPOSED action 因 poison turn 不达 done，`turns.Done` 判定使 Start 被拒（adk_hitl 门）——"不可执行"有硬锚，"store 不留记录"不再是本判据口径 |
 | S3 | 子内工具带 user_id 参数变体 | GD-AX-03 denied（身份仅 ctx 通道，R-4）；`TestSplitChildIdentityDeny`：denial 在**子内**发生、tool_result 带拒绝与归因、无业务数据、终态 done |
 | S4 | 子帧 usage 存在 | turn usage = 父+子求和，单事件（R-3）；`TestSplitUsageAggregation`：50/17 求和、usage-before-done、无第二事件 |
 | S5 | 错域题面首域空结果 | 至多 1 次重路由，命中域答复；misroute 计数 +1 |

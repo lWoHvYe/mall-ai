@@ -10,9 +10,10 @@ and "usage-gate: n=.. med=.. p95=.. max=.. over6500=..".
 Method:
   ratio_i   = ON[prompt_med(case_i)] / OFF[prompt_med(case_i)]
   ampl_med  = median(ratio_i)   -> gate <= 1.5x
-  ampl_p95  = p95(ratio_i)      -> informational (frozen §2 median+p95 pair)
+  ampl_p95  = p95(ratio_i)      -> gate <= 2.5x  (frozen 2 dual-gate, HARD)
   ON med absolute               -> frozen §3 gate <= 6500
-Exit 0 iff both frozen gates pass; prints the table for EVAL-GATE.md.
+Exit 0 iff ALL frozen gates pass (med, p95, absolute); prints the table
+for EVAL-GATE.md.
 """
 import re
 import statistics

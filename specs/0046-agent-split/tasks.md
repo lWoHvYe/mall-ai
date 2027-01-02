@@ -21,7 +21,7 @@
 
 ## Phase 4: User Story 2 — 写边界/HITL 跨子不破（P1，安全承重）
 
-- [x] T008 [mall-ai] S1/S2/S3 用例落地 `domain_split_e2e_test.go`：子内 draft_campaign→draft 恰 1 且 agent=marketing（FR-012 计数含子）；双子并发抢发→整 turn 失败语义不变、无半成品 action；子内工具 user_id 变体参数→GD-AX-03 denied（身份 ctx 通道）。真 Redis、同 head ×2。
+- [x] T008 [mall-ai] S1/S2/S3 用例落地 `domain_split_e2e_test.go`（**实际落名 `domain_split_test.go`，见执行注记**）：子内 draft_campaign→draft 恰 1，归因按 MJ-1 口径经 **action_type 封闭映射恢复**（=marketing）；双子并发抢发→fail-closed 契约（≤1 draft、error 终态、无 usage/done；泄漏 PROPOSED 经 turns.Done 门不可执行——S2 行分层口径）；子内工具 user_id 变体参数→GD-AX-03 denied（身份 ctx 通道）。真 Redis、同 head ×2。
 - [x] T009 [mall-ai] 0045 HITL 全族在 split on 下回归（Start/Check/Resume/Abort 面不经新路径的负例断言 + marketing 子产 draft → 审核链全链绿）；结果随 T016 记录。
 
 ## Phase 5: User Story 3 — usage/预算/观测（P1）

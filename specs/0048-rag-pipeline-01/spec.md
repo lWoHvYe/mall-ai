@@ -22,7 +22,7 @@
 
 ### US1 - Eino 抽象对齐的检索组件面（P1，本单核心）
 
-**This story is about**: RAG 的"文档/索引/检索"概念面改经 eino 核心抽象（`schema.Document` + `indexer.Indexer` / `retriever.Retriever` / `embedding.Embedder` 适配器）表达，为后续复用 Eino 生态（loader/splitter/管道组合）留正解耦面；**对外行为与存储契约不变**（Q1 建议态）。
+**This story is about**: RAG 的"文档/索引/检索"概念面改经 eino 核心抽象（`schema.Document` + `indexer.Indexer` / `retriever.Retriever` / `embedding.Embedder` 适配器）表达，为后续复用 Eino 生态（loader/splitter/管道组合）留正解耦面；**对外签名与存储契约结构不变；检索构成按 Q1=B 受治理调整**（证据链=语料基线+冻结门）。
 
 **Independent Test**: 迁移前后 `make ai-rag-eval` 对冻结基线不劣化；`ai:rag:*` 键面/pointer/alias 结构逐字段不变（特征化锚）；SearchKnowledge 契约面零 diff。
 
@@ -45,7 +45,7 @@
 
 ### US3 - 默认面与既有契约零回退（P1，安全承重）
 
-1. Given 本单全程，Then `SearchKnowledge` C-A 面与 `ai:rag:*` 存储契约零 diff（D6 约束：兼容或整链同 change 重切——本单取**兼容**路线）；AC-RAG-01/03 行为冻结（Q1=A）。
+1. Given 本单全程，Then `SearchKnowledge` C-A 面与 `ai:rag:*` 存储契约零 diff（D6 约束：兼容或整链同 change 重切——本单取**兼容**路线）；AC-RAG-01 冻结（停手线）；AC-RAG-03 按 Q1=B 走 canonical supersession（构成 delta 全入 DELTAS 清单）。
 2. Given 相邻面，Then chat/HITL/工具/预路由全族回归绿（0046/0047 锚不动），`make verify` 绿。
 3. Given 回退，Then 本单为纯实现替换+补缺（无开关需求）；如出现行为面新增需求立即停手上报，不自创豁免。
 
@@ -55,13 +55,13 @@
 - **半新半旧禁令（D6）**：迁移期间禁止新栈与旧栈读写同一 alias——整链切换 + 特征化锚对表，或分 index 名并行验证后再切。本单取整链路线（代码级替换，无并存态）。
 - **eino-ext 缺位**：模块缓存仅有 eino 核心 + eino-ext/model-openai；**无网络拉包**（GOPROXY=off 纪律）。迁移只用 eino 核心接口自实现适配器；任何"必须引入 eino-ext 组件"的发现=范围变更，停手上报。
 - **rerank/RRF 不外包**：构成算法保留自研（Q1=B 允许调参与换融合，不允许把 rerank 让渡给不存在的第三方抽象）。
-- **清理误删风险**：Q2=a 的清扫必须校验 pointer/alias/在建目标三集合后再删；测试含"清理撞上并发 build"负例。
+- **清理误删风险**：Q2（零保留+宽限）的清扫必须校验 pointer/alias/在建目标三集合+宽限窗后再删；测试含"清理撞上并发 build"负例。
 - **hit@5 波动**：rag-cases 仅 5 题（100% 冻结基线）——不劣化=5/5 三轮；任何 4/5 即失败入账（禁缩题集/禁换判据）。
 
 ## Assumptions
 
 - 判据单源=0045 `contracts/eval-freeze.md` rag 行（hit@5 ≥80%，基线 5/5）+ §10.42"不劣化于冻结基线"；本单只引用不复定义（G3）。
-- 0008 仍是 RAG 行为的 canonical 载体；本单为其"阶段 6 检索构成（若执行）"承接者（README 矩阵行），Q1=A 则 0008 §3/§4 行为文义不变，§9 表随收口批更新（gap 处置注记）。
+- 0008 仍是 RAG 行为的 canonical 载体；本单为其"阶段 6 检索构成"承接者（README 矩阵行）：Q1=B → 0008 §4 AC-RAG-03 行随收口批 supersession（DELTAS 终表为据）；§8 回滚行按 Q2 supersession；§9 表随收口批更新（gap 处置注记）。
 - ADR-0021 版本化索引模型保持；Q2 决策若引入保留策略新参数，数值入 configuration（单源）并可进后续 ADR 注记。
 
 ## Requirements *(mandatory)*

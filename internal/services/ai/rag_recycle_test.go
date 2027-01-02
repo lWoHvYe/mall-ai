@@ -141,3 +141,12 @@ func TestRAGRecycleEmptyWorld(t *testing.T) {
 		t.Fatalf("empty world must no-op: %+v", stats)
 	}
 }
+
+func TestRAGRecycleGraceFormula(t *testing.T) {
+	if got := ragRecycleGrace(time.Minute); got != 10*time.Minute {
+		t.Fatalf("1m refresh -> %v, want 10m floor", got)
+	}
+	if got := ragRecycleGrace(8 * time.Minute); got != 16*time.Minute {
+		t.Fatalf("8m refresh -> %v, want max(16m,10m)", got)
+	}
+}

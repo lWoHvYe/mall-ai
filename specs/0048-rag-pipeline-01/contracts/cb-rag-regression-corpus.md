@@ -25,3 +25,10 @@
 |---|---|---|
 | RAG 回收宽限窗 | `max(2×RAG_ALIAS_REFRESH, 10m)` | 非保留档（Q2=零保留）；只护在途读 |
 | 护栏六集 | pointer.index/alias 目标/registry·在建 lease/降级未超窗（`ai:rag:retired`，锚=降级时刻）/可解析超窗孤儿/本轮在建 | 永不删；宁漏删不误删（skipped 计数）；执行体仅 build Job |
+
+## 4. parity golden 语义注记（Δ5 取证后，2027-01-02）
+
+`specs/0048-rag-pipeline-01/baselines/parity-golden.json` 为**单构建快照**：
+- 跨构建的并列组构成随存储内浮点统计漂移（KNN 零距离 ties + BM25 tie-group 变化）——此为迁移前既有属性，非回归；
+- 因此 golden 的契约语义 = **集合参照 + 输入面文档集证据**，不作跨构建顺序/集合断言；
+- 确定性契约分层：同索引序确定（`TestRAGWithinIndexDeterminism`）/引擎级手算 golden（runtime）/live 门集合口径（hit@5 any-match）。

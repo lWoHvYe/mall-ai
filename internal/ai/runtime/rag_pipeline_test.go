@@ -41,9 +41,9 @@ func TestRAGDocMappingRoundTrip(t *testing.T) {
 	}
 	// Meta keys are the closed set (data-model §1).
 	for _, d := range mapped {
-		for k := range d.Meta {
+		for k := range d.MetaData {
 			switch k {
-			case "kind", "score", "product_id":
+			case "kind", "title", "score", "product_id":
 			default:
 				t.Fatalf("unexpected meta key %q (closed set violated)", k)
 			}
@@ -69,7 +69,7 @@ func scriptEngine(knnOrder, lexOrder []RAGDoc) *RAGEngine {
 		VectorSearch: func(_ context.Context, _ []float32, k int) ([]RAGDoc, error) {
 			return capList(knnOrder, k), nil
 		},
-		LexicalSearch: func(_ context.Context, _ string, k int) ([]RAGDoc, error) {
+		LexicalSearch: func(_ context.Context, _ []string, k int) ([]RAGDoc, error) {
 			return capList(lexOrder, k), nil
 		},
 	})
@@ -97,10 +97,10 @@ func TestRAGEngineHybridRRFGolden(t *testing.T) {
 	// must reproduce the migrated algorithm bit-for-bit (parity golden covers the
 	// full live path; this pins the unit semantics incl. ties determinism).
 	d := sampleDocs()
-	knn := []RAGDoc{d[0], d[1], d[2]}          // score-desc order from vector
-	lex := []RAGDoc{d[1], d[0], d[2]}          // bm25 order from lexical terms
+	knn := []RAGDoc{d[0], d[1], d[2]} // score-desc order from vector
+	lex := []RAGDoc{d[1], d[0], d[2]} // bm25 order from lexical terms
 	eng := scriptEngine(knn, lex)
-	got, err := eng.Search(context.Background(), "降噪耳机 通勤", 3)
+	got, err := eng.Search(context.Background(), "降噪耳机 通勤", []float32{0.1, 0.2, 0.3}, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestRAGEngineHybridRRFGolden(t *testing.T) {
 	}
 	// determinism: same inputs -> identical outputs across runs (T010 lock).
 	for i := 0; i < 10; i++ {
-		again, err := scriptEngine(knn, lex).Search(context.Background(), "降噪耳机 通勤", 3)
+		again, err := scriptEngine(knn, lex).Search(context.Background(), "降噪耳机 通勤", []float32{0.1, 0.2, 0.3}, 3)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -133,7 +133,7 @@ func TestRAGEngineLexicalFailureFallback(t *testing.T) {
 		VectorSearch: func(_ context.Context, _ []float32, k int) ([]RAGDoc, error) {
 			return capList(d, k), nil
 		},
-		LexicalSearch: func(context.Context, string, int) ([]RAGDoc, error) {
+		LexicalSearch: func(context.Context, []string, int) ([]RAGDoc, error) {
 			return nil, context.DeadlineExceeded
 		},
 		OnFallback: func(kind string) {
@@ -142,7 +142,7 @@ func TestRAGEngineLexicalFailureFallback(t *testing.T) {
 			}
 		},
 	})
-	got, err := eng.Search(context.Background(), "降噪耳机", 2)
+	got, err := eng.Search(context.Background(), "降噪耳机", []float32{0.1}, 2)
 	if err != nil {
 		t.Fatalf("fallback must not error: %v", err)
 	}

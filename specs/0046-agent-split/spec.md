@@ -90,3 +90,14 @@
 ## Measurement Baselines
 
 沿用 0045 冻结件（数据集/指标/容差/放大口径/预算基线），本单只引用不重定义；新增面（错域率、每 agent 构造点哨兵）在本 packet 定义判定方法。
+
+## Gates & Release Record（T021 human 裁决，2027-01-02；lead 记录）
+
+**Release 定性：`AI-AGENT-SPLIT-01-R1` = opt-in 合入 main（`AI_AGENT_SPLIT` 默认 off），**不发 split-on Release**（B1）。出口门量化依据（工件 `.tmp/review/AI-AGENT-SPLIT-01/` EVAL-GATE 三轮 + FINAL-HEAD 电池 @ `fdaeacd`）：错域率 55%≫6.7% **FAIL**（三轮，含路由强化与幻影域修正后）；token 放大 med 0.76× ✓ / p95 3.12× **FAIL**（冻结 §2 双阈值，usage 事件级实测）；ai-eval/rag/绝对中位 prompt 过；S8①②/S9/C-A 等价锚全绿。
+
+- **B2（Q1 处置）**：维持 B 四域（两面并集口径见 MJ-6 记账）；错域修复列 **5b 专项**（候选：检索式预路由/题面预消歧/更强模型面复测；5b 出口=错域率≤6.7% 且放大双阈值过，方可议默认翻正）。
+- **B3（pref 重冻结）**：同题最佳-of-3 取中位再过 ≥3/5 阈；已回写 0045 eval-freeze.md §1（本裁决为其修订授权）。
+- **B4（Q2 追认）**：归因范围实现形态获追认——delta/tool_call/tool_result 带 `agent`；draft 经 action_type 封闭映射恢复、usage 不归因（G5-①）。
+- **B5（C-B 载体）**：**v1.4.0 tag 缓发**随 5b 翻正；contracts/ai 本单零 diff 保持（T014 关闭为"授权缓发"，非欠账）；SPEC-0007 已注记字段属实验拓扑观测面。
+- **G5 闸内缺陷台账（合入前定性=并入 R1，无 R2）**：①归因范围收窄（B4 追认）；②customer 面 marketing 幻影域（MN-5 反向断言暴露，指令+表已修，R-1/data-model 记账）；③S2 落库/可执行分层口径（turns.Done 硬锚）；④历史混入 12MB 编译产物（filter-branch 全清 + 强推，重写后电池重绑；c035008→平移注记在收口提交）；⑤一次性 services rc=1 观察项（10 轮不可复现，seam×2 兜底）；⑥MJ-4 残留面（split-token/entry-echo 双声明，测试钉主路径）。
+- 独立审查三轮：PRE-REVIEW APPROVE WITH COMMENTS（13 项闭环）→ CODE-REVIEW 第一轮 REQUEST CHANGES（12 项）→ 第三轮 **APPROVE WITH COMMENTS（0/0/4，本提交闭环）**。

@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | ai-eval（语义+工具+降级） | `ai-cases.yaml` 15 例（`8ff384b2…`） | pass rate（`-repeat 2` 取 30 次通过比） | **27/30 = 90.0%**（零 429 噪声态） | **≥80%（repeat=2）**；`tool-events/injection-*/admin-*` 结构例 **必须 2/2**（零容忍组：工具面/身份面/降级面） |
 | ai-rag-eval | `rag-cases.yaml` 5 例（`d7a1a163…`） | hit@5 | **5/5 = 100%** | **≥80%**；且 hit 集合须含预期类目（逐例断言不变） |
-| ai-pref-eval | `pref-cases.yaml` 5 例（`8d7ee469…`） | 偏好生效例数 | **3/5 = 60%**（2 例排序面 LLM 波动） | **≥3/5**；phone-budget 类"首推一致"例零容忍 |
+| ai-pref-eval | `pref-cases.yaml` 5 例（`8d7ee469…`） | 偏好生效例数 | **3/5 = 60%**（2 例排序面 LLM 波动） | **≥3/5**；phone-budget 类"首推一致"例零容忍；**重冻结协议（0046 T021-B3，human 2027-01-02）**：活模型基线在阈值内摆动（0046 复测 OFF 侧 2/5~3/5 两轮），判定改**同题最佳-of-3 取中位**再过阈；单次跑仅记录不判死 |
 | guardrails eval（进程内） | `deploy/eval/guardrails/*` 四文件（`9ce00a92/73f70bc0/634a13a6/fe44d0b6`） | 三门槛+误拦 | 96/96、0/222、123/123（含 8 真流式）、0/12+0/139 | 维持 Q6=a 原值（本包不放宽） |
 | context-cases（会话面） | `context-cases.yaml`（`cdd34a04…`） | 由 ai-eval 装载执行 | 随 ai-eval 通过组覆盖 | 随 ai-eval 组口径 |
 

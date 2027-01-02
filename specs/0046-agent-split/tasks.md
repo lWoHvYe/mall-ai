@@ -46,7 +46,7 @@
 - [x] T018 [reviewer] PRE-REVIEW（终稿全工件+split-review 清单）：无豁免；findings 清零进 human 门。
 - [x] T019 [human] 批准 spec/实施启动（PRE-REVIEW 后、实现主体前）。
 - [x] T020 [reviewer] CODE-REVIEW：重点=每构造点哨兵、归因不重不漏、error 无字段、重路由防双草案、off 等价锚真实性、eval 门数字对账。
-- [ ] T021 [human] 批准合入 main + Release record（含 on/off 数据、放大比、错域率、默认 off 上线与翻正另批计划——G5 入账定性）。
+- [x] T021 [human] 批准合入 main + Release record（含 on/off 数据、放大比、错域率、默认 off 上线与翻正另批计划——G5 入账定性）。〔裁决 B1–B5 全文折叠于 spec.md《Gates & Release Record》；T014 按 B5 关闭=授权缓发〕
 - [ ] T022 [mall-ai] canonical 回写（自携）：SPEC-0007 事件归因条款、SPEC-0006 拆分行映射（如需）、specs/README/README、open-work（gin brief 状态同步）、docs/configuration `AI_AGENT_SPLIT` 行、pilot §10.32+ 出口记录（含 G5 缺陷入账模板首用）。
 - [ ] T023 [mall-ai] 收口：baselines 落库、最终头四件套复跑、`/speckit-converge`、`.tmp` 按 §7 清理、final report（push/逐项回写/blockers）。
 

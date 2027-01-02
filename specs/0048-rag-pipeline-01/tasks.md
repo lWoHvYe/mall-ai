@@ -25,7 +25,7 @@
 
 ## Phase 4: User Story 2 — 构成 delta + §9 缺口（P1）
 
-- [ ] T010 [US2] Δ2 tie-break 确定性（必改项，独立 commit）：并列分数总序化（对齐 main `92af80b` LRU 同型纪律）+ 重复运行方差归零测试（P3-Δ2 行入 DELTAS.md）
+- [ ] T010 [US2] Δ2 复核收口：读码取证 tie-break 已确定（fuseRRF id-lex + SliceStable），DELTAS.md 记"不成立→不改"案例；把确定性保证改为**回归测试**（`TestRAGPipelineParity` 增加重复运行方差=0 断言，防未来改动破坏它）
 - [ ] T011 [US2] Δ1/Δ3/Δ4 逐项评估（每项：动机引用→预期→实施或"证据不足不动"结论；实施项独立 commit+语料前后差入 DELTAS.md；劣化即单项 revert，G2b）
 - [ ] T012 [US2] 回收实现 `rag_recycle.go`（publish 成功后 sweep：guardSet−宽限；失败告警+计数）+ `TestRAGRecycle*` 转绿（P4）；0008 §8 supersession 措辞列入收口清单
 - [ ] T013 [US2] T006 四族转绿（P5–P7 真分支命中；swap 原子性断言含在途查询连续性）

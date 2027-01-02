@@ -14,7 +14,7 @@
 
 **Decision**: 流程=①在**最终旧实现**上跑回归语料+冻结集，采一次基线（工件 `BASELINE.md`，含逐题 top-5）；②delta 清单表（contracts 模板）逐项填 {动机, 预期影响, 命中测试位, 语料前后差, 门影响}；③每项 delta 独立 commit（可单项 revert）；④全部 delta 收敛后跑官方三轮门。**初始候选清单**（据旧码弱点观察，最终取舍以证据定）：
 - Δ1 `fetch` 深扩与截断策略：现 `limit*4`（cap 40）对 24 文档小库近乎全取——构成变化小，但 hybrid 语义边界应显式化；
-- Δ2 RRF 融合参数/去重稳定性（并列分数 tie-break 现依赖 map 序？——确定性缺陷即行为缺陷，必改）；
+- Δ2 ~~tie-break 确定性~~ **读码取证不成立（2027-01-02）**：fuseRRF 并列已按 id 字典序、rerankLexical 为 SliceStable 且输入序确定——无缺陷则不改；此条保留在清单以证治理流程能拦"想当然 delta"（R-2 机制首案）；
 - Δ3 `rerankLexical` 词重叠权重与 CJK 分词一致性（tokenize 双口径核对）；
 - Δ4 lexical 失败回退路径的观测与语义（现仅 warn+计数，回退结果质量不可见）。
 

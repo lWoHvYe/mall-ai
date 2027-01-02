@@ -93,3 +93,18 @@
 - **发现轮留账（G5#7）**：迁移首版以 WITHSCORES 顶替 KNN `SORTBY score` 致排序契约破坏（r1–r4 确定性 3/5+9/22），表计探针定位后恢复 SORTBY+alias 上浮；教训入 R 位——迁移类改动禁顺手替换排序契约，探针先行。
 - **观察位（新增）**：`mall_ai_rag_recycled_total{result}`（skipped 持续升高=命名漂移/孤儿信号；failed>0 查 build 日志 sweep 段）；排序哨兵 warn（`rag ordering sentinel` 日志行）出现即查 embedding/索引维度链路。
 - **残账（非本单）**：embedding provider 模型漂移对 hit@5 的长期影响入观察池；B9 多模态维持 pilot 观察池；SPEC-0010/0011 指针不变。
+
+
+## Brief 接收：product-schema-v2（gin SPEC-0043 / ADR-0057–0060；2027-01-02，root 工作区交付并扫描）
+
+- **来源**：gin `specs/0043-catalog-stock-projection-multiwh/BRIEF-product-schema-v2.md`（依据 ADR-0057–0060 ACCEPTED，gin `2b3efc5e`+`a013741c`；接收时 gin main=`83a31490`）。交付动作=本条入账 + 消费点扫描（brief §2"根工作区执行"条款，root 会话执行）。**本仓实施不阻塞 gin P1–P7**；gin deprecated 删除收口以本仓确认（ADR-0059 D5）为前提，确认依据=本节待适配项清零 + 届时 tag 重测。
+- **消费点扫描报告（mall-ai main=`4ff6e84`，逐项 grep/读码取证）**：
+  - **C-A/C-B 契约面：零嵌入商品 schema，无需契约版本动作**。`contracts/ai/api/proto/mall/ai/v1/ai.proto` 唯一 stock 相关=`low_stock`（ops brief 指标位，非商品投影）；`cb/events.schema.json` 无 price/stock/sku 字段；`cb/scenarios/draft-action.yaml` draft_cart args 仅 `{sku_id, quantity}`（投影不进 wire）。
+  - **catalog RPC 直连面（`internal/services/ai/`）**，受影响读点四条：
+    1. **`Product.attributes`（deprecated 预备）×2 读点**：`tools.go` productSummary（:221，search/get_product 工具面）+ `rag.go` productDoc（:960–961，RAG 语料"规格"段，另 :397 ListProducts 全量摄入）。P2（attribute_values）/P5（media）翻档后本仓需换源；`attributes` 删除收口前本仓必须完成适配（本条=未来确认清单第一项）。
+    2. **`Sku.price_cent` 读点 ×1（成交/挂牌价断言）**：`cart_draft_tool.go` :76/:91（可购校验+草案行价）。W-PRICE 挂牌价权威 Catalog→Pricing 后，本工具属 brief §1"AI 导购链路 price 断言"类——**待适配：成交价复核改指 Pricing quote（或由 root 裁决留用 catalog 投影+口径注记）**；本条=确认清单第二项。
+    3. **库存判定口径（P1 同型面）**：`cart_draft_tool.go` :79 `inventory.GetStock` 不带 warehouse_id → `normalizeWarehouse` 落**默认仓 W1**——多仓生效后"非 W1 有货/W1 空"会误报 insufficient stock，与 ADR-0059 D3 清单①（gateway legacy `ensureStocks`）同型。**待适配：draft_cart 库存断言改合计或分配器口径，并入 P1 锁版重测清单**（建议 gin 将本点补入 D3 清单④的展开）。
+    4. **catalog `Sku.stock` 字段：本仓零直读**（`.GetStock()` 命中均为 inventory RPC；P1 语义变更对 mall-ai 无字段级破坏）；**`specs_json`：零引用**；`GetMedia/GetContent/GetSkuCode/GetPurchasable/GetTotalAvailable`：现无引用（新字段按需启用）。
+  - **RAG 事件面**：`rag_consumer.go` :21 订阅 `shop.catalog.product.changed.v1`——brief 保证 v1 不变，**无影响**；新事件 `product.structure.changed.v1`（随 P2）是否订阅=本仓索引时效后续决定（现 `lazy_rag.ReconcileProducts` 兜底在位）。
+  - **非跨界注记**：`provider.go` :195/:322 `min_price_cent` 为进程内 mock provider 解析本仓自有 tool_result 形状，非 catalog 消费点；`ops_brief.go` :47 ListLowStock 行形状不变，多仓行增殖若发生属 gin 实施侧观察（本仓渲染逐行链接，可容忍）。
+- **下一步**：①等 gin P1 契约 tag（合入顺序 brief §3，不可调换）；②tag 到后本仓开适配 change（price/stock 口径 + attributes 换源随 P2/P5 批次）+ 锁版重测；③适配完成后在本条回写"确认"，才允许对应字段删除收口。协调通道=ai-2a root 工作区；本条由 root 会话登记（human 2027-01-02 指令发起）。

@@ -94,10 +94,13 @@ func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Messag
 					}
 					if chunk != nil {
 						if tag != "" {
-							if chunk.Extra == nil {
-								chunk.Extra = map[string]any{}
-							}
-							chunk.Extra["agent"] = tag
+							// Copy before tagging: forwarded chunks are
+							// FRAMEWORK-owned (the agent-tool bridge reads
+							// them concurrently — mutating in place is a
+							// data race, caught by -race here).
+							nt := *chunk
+							nt.Extra = map[string]any{"agent": tag}
+							chunk = &nt
 						}
 						if closed := writer.Send(chunk, nil); closed {
 							return
@@ -108,10 +111,9 @@ func (r *adkStreamRunner) streamEino(ctx context.Context, input []*schema.Messag
 			}
 			if variant.Message != nil {
 				if tag != "" {
-					if variant.Message.Extra == nil {
-						variant.Message.Extra = map[string]any{}
-					}
-					variant.Message.Extra["agent"] = tag
+					nt := *variant.Message
+					nt.Extra = map[string]any{"agent": tag}
+					variant = &adk.MessageVariant{Message: &nt}
 				}
 				if closed := writer.Send(variant.Message, nil); closed {
 					return

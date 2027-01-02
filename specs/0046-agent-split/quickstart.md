@@ -12,7 +12,7 @@ export TEST_REDIS_ADDR=127.0.0.1:6380            # 既有容器纪律（唯一�
 ## 1. 单元/conformance（红→绿链在 tasks）
 
 ```bash
-go test -count=1 ./internal/ai/runtime/ -run 'TestDomainFromAgentName|TestSplitAttribution|TestMisrouteRerouteOnce|TestNoRerouteWhenDraftEmitted|TestSubWallClockFallbackDone|TestSubBoundsEnforced' -v
+go test -count=1 ./internal/ai/runtime/ -run 'TestDomainFromAgentName|TestSplitAttribution|TestMisrouteRerouteOnce|TestNoRerouteWhenDraftEmitted|TestSubWallClockFallbackDone|TestSubBoundsEnforced|TestFallbackArmErrorContained' -v
 go test -count=1 ./internal/services/ai/ -run 'TestDomainToolSurfaceMap|TestDomainSplitAttributionEvents|TestSplitDraftCrossBoundary|TestSplitConcurrentDoubleDraftFails|TestSplitChildIdentityDeny|TestSplitUsageAggregation|TestSplitHintSuppression|TestAttributionPayloadHardening' -v
 ```
 期望全 PASS。覆盖面 = data-model S1–S9 校验矩阵。

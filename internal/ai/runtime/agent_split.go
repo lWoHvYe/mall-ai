@@ -198,20 +198,7 @@ func (b *boundedTool) InvokableRun(ctx context.Context, args string, opts ...ein
 	out, err := b.inner.InvokableRun(c, args, opts...)
 	cancel()
 	if err != nil {
-		if errors.Is(err, context.Canceled) {
-			// Turn-level cancellation is NOT a tool-domain fact: rethrow so
-			// the existing ctx.Err() error mapping ends the stream (MN-d2);
-			// only the child's own deadline (DeadlineExceeded) and business
-			// failures stay tool-level (Q6).
-			return "", err
-		}
-		// Q6: a child-domain failure (wall-clock, model error, iteration
-		// overflow) stays TOOL-LEVEL: the entry model receives a fixed-
-		// wording error result so the turn can still finish with fallback
-		// wording; it never escalates to a turn error terminal by itself.
-		// (Provider detail deliberately not forwarded; server-side log line
-		// is the 5b follow-up for this path.)
-		return fmt.Sprintf("domain %s unavailable", b.domain), nil
+		return containChildErr(b.domain, out, err)
 	}
 	if b.fallback == nil || b.bounds.MisrouteMax == 0 {
 		return out, nil
@@ -228,11 +215,27 @@ func (b *boundedTool) InvokableRun(ctx context.Context, args string, opts ...ein
 	}
 	c2, cancel2 := context.WithTimeout(ctx, b.fallback.bounds.WallClock)
 	defer cancel2()
-	// single hop: call the fallback's INNER directly (skips its reroute arm)
-	return c2val(b.fallback.inner.InvokableRun(c2, args, opts...))
+	// single hop: call the fallback's INNER directly (skips its reroute
+	// arm); MN-R1: the fallback arm obeys the SAME containment contract.
+	fout, ferr := b.fallback.inner.InvokableRun(c2, args, opts...)
+	return containChildErr(b.fallback.domain, fout, ferr)
 }
 
-func c2val(s string, err error) (string, error) { return s, err }
+// containChildErr implements the Q6 contract for BOTH child arms (MN-R1):
+// turn-level context.Canceled is rethrown (a cancellation is not a domain
+// fact; the existing ctx.Err() mapping ends the stream), while wall-clock
+// (DeadlineExceeded) and business failures stay TOOL-LEVEL with fixed
+// wording so the entry can still finish. Provider detail is never forwarded
+// into the model prompt (server-side err log line = 5b follow-up).
+func containChildErr(domain Domain, out string, err error) (string, error) {
+	if err == nil {
+		return out, nil
+	}
+	if errors.Is(err, context.Canceled) {
+		return "", err
+	}
+	return fmt.Sprintf("domain %s unavailable", domain), nil
+}
 
 // totalDeadlineAgent enforces the entry-side total wall clock per run
 // (bounds.TotalWallClock; inner streams keep working — the deadline arrives

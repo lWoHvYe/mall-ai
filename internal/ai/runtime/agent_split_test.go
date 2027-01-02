@@ -402,3 +402,70 @@ func TestSubWallClockFallbackDone(t *testing.T) {
 		t.Fatalf("timeout must not count as misroute: %v", mis)
 	}
 }
+
+// MN-R1: the REROUTE (fallback) arm must obey the same containment contract
+// as the primary arm: a fallback-domain failure stays tool-level (fixed
+// wording), the late answer never surfaces, entry still finishes, and the
+// single hop is counted exactly once.
+func TestFallbackArmErrorContained(t *testing.T) {
+	bounds := AgentBounds{MaxIterations: 8, WallClock: 20 * time.Millisecond,
+		TotalWallClock: 60 * time.Second, MisrouteMax: 1}
+	var mis [][2]string
+	agent, err := NewSplitAgent(context.Background(), SplitConfig{
+		Provider: contract.ProviderConfig{Provider: "mock"}, EntryInstruction: "route",
+		Bounds: bounds,
+		NewModel: func(contract.ProviderConfig) (model.ToolCallingChatModel, error) {
+			return &scriptModel{rounds: [][]*schema.Message{
+				{assistantToolCall("fa-1", "product", `{"request":"q"}`)},
+				{assistantText("兜底收尾")},
+			}}, nil
+		},
+		NewChildModel: func(d Domain) (model.ToolCallingChatModel, error) {
+			if d == DomainProduct {
+				return &scriptModel{rounds: [][]*schema.Message{{assistantText("商品域做不了 " + NO_MATCH_HINT)}}}, nil
+			}
+			return &delayedModel{d: 120 * time.Millisecond, inner: &scriptModel{rounds: [][]*schema.Message{{assistantText("迟到的ops答")}}}}, nil
+		},
+		OnMisroute: func(from, to Domain) { mis = append(mis, [2]string{string(from), string(to)}) },
+		Domains: []DomainSpec{
+			{Domain: DomainProduct, Description: "d1", Fallback: DomainOps},
+			{Domain: DomainOps, Description: "d2"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := agent.Stream(context.Background(), []*contract.Message{contract.UserMessage("q")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sawFinal, sawLate, sawRaw bool
+	for {
+		m, e := st.Recv()
+		if e != nil {
+			break
+		}
+		if m == nil {
+			continue
+		}
+		if strings.Contains(m.Content, "兜底收尾") {
+			sawFinal = true
+		}
+		if strings.Contains(m.Content, "迟到的ops答") {
+			sawLate = true
+		}
+		if strings.Contains(m.Content, "deadline") || strings.Contains(m.Content, "context canceled") {
+			sawRaw = true
+		}
+	}
+	st.Close()
+	if sawLate || sawRaw {
+		t.Fatalf("fallback arm leaked late/raw error: late=%v raw=%v", sawLate, sawRaw)
+	}
+	if !sawFinal {
+		t.Fatal("fallback-arm failure must stay tool-level; entry must finish")
+	}
+	if len(mis) != 1 {
+		t.Fatalf("misroute counter = %v, want the single hop counted once", mis)
+	}
+}

@@ -10,8 +10,8 @@
 
 ## Phase 2: Foundational（红先行——分类标注）
 
-- [x] T003 [mall-ai] 红灯组 A（runtime）`internal/ai/runtime/agent_split_test.go`：`TestDomainToolSurfaceMap`（R-1 映射与策略表交叉一致断言，新增行为红）、`TestNeutralMessageAgentField`（contract.Message.Agent 选项透传，红）、`TestStreamEinoAgentAttribution`（fakeendpoint 驱动 entry+子双 agent，事件按 `AgentName` 打标、顺序保持，红）、`TestAgentBoundsEnforced`（子超 MaxIterations→工具级错误非终态，红）、`TestRerouteNoDoubleDraftGuard`（状态机 S6 语义的 runtime 侧支撑面，红）。
-- [x] T004 [mall-ai] 红灯组 B（services）`internal/services/ai/domain_split_e2e_test.go`：`TestDomainAssemblySentinel`（**每个** agent 构造点：entry+4 域经产品装配、护栏链挂载探针+唯一调用点结构断言，红）、`TestSplitOffEquivalence`（**特征化锚**：off 态与 0045 事件序列逐字段一致——对现状即绿，声明分类禁凑红）、`TestDomainSplitAttribution`（真 Redis 事件面 agent 字段全类型覆盖 + error 无字段，红）。
+- [x] T003 [mall-ai] 红灯组 A（runtime）`internal/ai/runtime/agent_split_test.go`：`TestDomainToolSurfaceMap`（R-1 映射与策略表交叉一致断言，新增行为红）、`TestNeutralMessageAgentField`（contract.Message.Agent 选项透传，红）、`TestStreamEinoAgentAttribution`（fakeendpoint 驱动 entry+子双 agent，事件按 `AgentName` 打标、顺序保持，红）、`TestAgentBoundsEnforced`（子超 MaxIterations→工具级错误非终态，红）、`TestRerouteNoDoubleDraftGuard`（状态机 S6 语义的 runtime 侧支撑面，红）。〔执行指针对：实际落名 `agent_split_test.go`——`TestStreamEinoAgentAttribution`→`TestSplitAttribution`，`TestAgentBoundsEnforced`→`TestSubBoundsEnforced`，`TestRerouteNoDoubleDraftGuard`→`TestNoRerouteWhenDraftEmitted`（另加 `TestMisrouteRerouteOnce`）〕
+- [x] T004 [mall-ai] 红灯组 B（services）`internal/services/ai/domain_split_e2e_test.go`：`TestDomainAssemblySentinel`（**每个** agent 构造点：entry+4 域经产品装配、护栏链挂载探针+唯一调用点结构断言，红）、`TestSplitOffEquivalence`（**特征化锚**：off 态与 0045 事件序列逐字段一致——对现状即绿，声明分类禁凑红）、`TestDomainSplitAttribution`（真 Redis 事件面 agent 字段全类型覆盖 + error 无字段，红）。〔执行指针对：实际落名 `domain_split_test.go`——`TestDomainSplitAttribution`→`TestDomainSplitAttributionEvents`；wire 事件面证据由 `TestSplitVisibleParity`/`TestSplitDraftCrossBoundary` 分担（MJ-1 口径：usage/draft 无归因字段属声明行为）〕
 
 ## Phase 3: User Story 1 — 入口分发与事件直通（P1）
 
@@ -45,7 +45,7 @@
 - [x] T017 [mall-ai] 全量回归：`make verify`（含既有 eval 门）、0040/0041/0043/0044/0045 全族、真 Redis seam ×2 + `-race`（绑最终 head）、C-A diff 恒空实证；工件齐 `.tmp/review/AI-AGENT-SPLIT-01/`。
 - [x] T018 [reviewer] PRE-REVIEW（终稿全工件+split-review 清单）：无豁免；findings 清零进 human 门。
 - [x] T019 [human] 批准 spec/实施启动（PRE-REVIEW 后、实现主体前）。
-- [ ] T020 [reviewer] CODE-REVIEW：重点=每构造点哨兵、归因不重不漏、error 无字段、重路由防双草案、off 等价锚真实性、eval 门数字对账。
+- [x] T020 [reviewer] CODE-REVIEW：重点=每构造点哨兵、归因不重不漏、error 无字段、重路由防双草案、off 等价锚真实性、eval 门数字对账。
 - [ ] T021 [human] 批准合入 main + Release record（含 on/off 数据、放大比、错域率、默认 off 上线与翻正另批计划——G5 入账定性）。
 - [ ] T022 [mall-ai] canonical 回写（自携）：SPEC-0007 事件归因条款、SPEC-0006 拆分行映射（如需）、specs/README/README、open-work（gin brief 状态同步）、docs/configuration `AI_AGENT_SPLIT` 行、pilot §10.32+ 出口记录（含 G5 缺陷入账模板首用）。
 - [ ] T023 [mall-ai] 收口：baselines 落库、最终头四件套复跑、`/speckit-converge`、`.tmp` 按 §7 清理、final report（push/逐项回写/blockers）。

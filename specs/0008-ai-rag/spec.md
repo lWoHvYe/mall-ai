@@ -1,9 +1,9 @@
 ---
 id: SPEC-0008
 title: ai-rag
-status: approved           # backfill baseline；人类 2026-12-03 批准
-version: 1.0.0
-updated_at: 2026-12-03
+status: approved           # backfill baseline（2026-12-03）；v1.1.0 承接=AI-RAG-PIPELINE-01（human 2027-01-02 批准）
+version: 1.1.0
+updated_at: 2027-01-02
 owner: lead
 change_id: AI-BACKFILL-01
 approved_by: human
@@ -49,7 +49,7 @@ adr: [0021]
 
 - `lazyRAG` 未 Set 时 Search/Upsert/Delete/Reconcile 返回错误；Set 后可用。
 - provider/Redis 不可用：RAG 不可用；chat 可继续（工具降级），不影响浏览/下单/支付。
-- 旧 index 保留；pointer 切换；清理策略待定。
+- 版本发布后旧 index 进入**回收宽限**（≥max(2×RAG_ALIAS_REFRESH,10m)，锚=降级时刻），到时由 build Job 自动回收（SPEC-0048 Q2 零保留裁决；护栏六集，宁漏删不误删）。
 
 ## 4. 验收标准（AC）
 
@@ -57,7 +57,7 @@ adr: [0021]
 |---|---|
 | AC-RAG-01 | hash embedder 确定性/dim；OpenAI embedder 契约 |
 | AC-RAG-02 | Redis index/search |
-| AC-RAG-03 | RRF/lexical/CJK/rerank |
+| AC-RAG-03 | RRF/lexical/CJK/rerank（SPEC-0048 起含输入列规范化：lex desc/knn asc + id 并列；构成修订引 0048 DELTAS 终表） |
 | AC-RAG-04 | build 发布 current/alias；pointer 无 TTL；并发 build 等待/接管 |
 | AC-RAG-05 | follower 只读 current/alias，不 build |
 | AC-RAG-06 | build lease 续约/释放 |
@@ -70,7 +70,7 @@ adr: [0021]
 
 | 数据 | 唯一写入方 | 说明 |
 |---|---|---|
-| Redis index/version/current/alias | ai-rag build Job | pointer 发布；旧版本保留 |
+| Redis index/version/current/alias/**retired(ZSET)** | ai-rag build Job | pointer 发布；`ai:rag:retired` member=版本 score=降级时刻（SPEC-0048 承接：旧版本回收宽限账本，ai 服务进程零删除职责） |
 | catalog product data | catalog | RAG 只读 |
 | consumer offset | NATS durable | at-least-once |
 | lazy pointer | ai-rag process | in-process，fail-closed |
@@ -89,11 +89,11 @@ adr: [0021]
 - consumer 失败：durable 重试；permanent -> DLQ（NATS 配置）。
 - reconcile 漏事件：周期修复；不保证实时。
 - provider 不可用：lazy fail-closed；chat 只读工具降级。
-- 旧 index 清理：待定；不自动删。
+- 旧 index 回收：build Job 在降级宽限后执行（SPEC-0048 Q2）；失败告警不阻断构建（`mall_ai_rag_recycled_total{result}` 观测）。
 
 ## 8. 兼容/回滚
 
-- index/prefix 版本化；pointer 回滚到旧版本。
+- index/prefix 版本化；**回滚=revert 代码 + 重跑 build Job**——指针回滚旧版通道随零保留回收废止（SPEC-0048 Q2 human 裁决）。
 - wrapped payload 兼容历史 backlog。
 - pointer/alias 命名是运维契约；改名需迁移。
 - RAG 故障不影响主链路。
@@ -102,10 +102,10 @@ adr: [0021]
 
 | # | Gap | owner/expiry |
 |---|---|---|
-| 1 | reconcile 无直接测试 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
-| 2 | lazyRAG 已有测试；provider 恢复后的 swap/健康检查未覆盖 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
-| 3 | 旧 index 清理/保留时长未定 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
-| 4 | RAG 失败隔离无故障注入 | lead / 阶段 6 Release（AI-RAG-PIPELINE-01） |
+| 1 | reconcile 无直接测试 | **已闭（AI-RAG-PIPELINE-01-R1）**：`TestRAGReconcileDirect`（漂移入/孤儿删/幂等稳定性，真 Redis seam） |
+| 2 | lazyRAG 已有测试；provider 恢复后的 swap/健康检查未覆盖 | **已闭**：`TestRAGFollowerSwapAtomic`（恰一次换版+在途读连续+终态新版）；健康=既有 gauge（versions/consumer-pending）+ `mall_ai_rag_recycled_total` 组合位 |
+| 3 | 旧 index 清理/保留时长未定 | **已闭**：Q2 human 裁决=零保留+降级时刻宽限；实现 `rag_recycle.go`（六集护栏，build Job 专属）；参数单源 configuration.md RAG 行 |
+| 4 | RAG 失败隔离无故障注入 | **已闭**：`TestRAGFaultInjectionEmbedFailure`（错误分类/Upsert 0 副作用/lazy fail-closed 持续） |
 
 ## 10. ADR
 

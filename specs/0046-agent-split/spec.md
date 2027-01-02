@@ -16,7 +16,7 @@
 | Q2 | 子事件透出形态 | EmitInternalEvents 直通外发 + 归因字段 vs 父侧聚合转发；C-B 形状（可选 agent 路径字段/仅日志归因） | ✅ **A（human 2027-01-02）：直通外发（保流式），C-B additive=各事件类型新增可选 `agent` 归因字段（entry\|product\|order_aftersales\|marketing\|ops）；旧 consumer 忽略即零影响；turn_id 贯穿与终态互斥不变** |
 | Q3 | usage/预算归因 | 子调用 token 记入同 turn 同 user（防双计/漏计），预算判定点位置 | ✅ **A（human 2027-01-02）：每 turn 单 usage 事件（父+子聚合总量，事件数不变）；agent 级拆分仅入服务端 metrics/日志与 eval 工件；预算判定点保持阶段 3 turn-start 语义（预检+真实总量扣减），每 agent 另加 wall-clock/MaxIterations 硬上界防失控；契约零变动** |
 | Q4 | HITL/写边界作用域 | campaign draft + HITL 链留 entry vs 入子 agent（CompositeInterrupt 跨边界复用） | ✅ **A（human 2027-01-02）：draft_campaign/preview_campaign 下沉 marketing 子 agent（草案在子内产生，draft sink 跨边界传递由 FR-003 用例钉死）；Start/Check/Resume 外部 RPC 与 0045 审核运行保持 entry 层不动；子内 interrupt 仅按框架 CompositeInterrupt 现状语义测试记录，不承诺增强** |
-| Q5 | FR-012 跨子边界形态 | 每 turn ≤1 draft 不变量在子并发/重试下的判定面（sink 计数在 ctx 值通道上复验） | 待 |
+| Q5 | FR-012 跨子边界形态 | 每 turn ≤1 draft 不变量在子并发/重试下的判定面（sink 计数在 ctx 值通道上复验） | ✅ **A（human 2027-01-02）：既有语义原样保持（sink 计数经 ctx 值通道自然聚合父+子；超限整 turn 失败判定不变，AC-ST-03/FR-012 措辞零改动）；新增仅为跨子边界复验用例（双子并发抢发/子内重试/交错时序）** |
 | Q6 | 失败/降级策略 | 子 agent 超时/错误/循环时 entry 行为（错误语义映射、降级话术、C-B 既有 error/done 终态互斥不破） | 待 |
 
 ## User Scenarios & Testing *(mandatory)*

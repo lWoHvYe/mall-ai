@@ -72,6 +72,15 @@ func TestPrerouteEnvSemantics(t *testing.T) {
 	if c.AIPrerouteOff {
 		t.Fatal("unset AI_PREROUTE must enable pre-route (0047 default inside split)")
 	}
+	// explicit empty string => enabled (MN-5 pinned semantics)
+	t.Setenv("AI_PREROUTE", "")
+	ce := &Config{}
+	if err := applyEnv(ce); err != nil {
+		t.Fatal(err)
+	}
+	if ce.AIPrerouteOff {
+		t.Fatal(`empty-string AI_PREROUTE must enable pre-route`)
+	}
 	// explicit escape hatch
 	for _, v := range []string{"off", "FALSE", " 0 "} {
 		t.Setenv("AI_PREROUTE", v)

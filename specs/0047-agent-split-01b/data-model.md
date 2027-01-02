@@ -22,8 +22,8 @@
 
 | 字段 | 约束 |
 |---|---|
-| lockDomain | hit 时注入；生命周期=单 turn；子/父经 ctx 读取（同 session ctx 通道事实=R-4 依赖，drift 预警锚沿用 0046 R-4③） |
-| 锁违规调用 | 工具级纠偏文本（不执行子 agent）；计入 `outcome=rescued`；不产生 error 终态（Q6 语义沿用） |
+| lockDomain | hit 时注入；生命周期=单 turn；子/父经 ctx 读取（同 session ctx 通道事实=R-4 依赖，drift 预警锚沿用 0046 R-4③，**锁 key 穿透断言入 T008 用例族**）。注入载体=per-run `BeforeAgent` handler 改 `runCtx.Instruction`（MJ-2 框架实证）；锁态子域协议后缀=收窄 NO_MATCH 语义（域内空结果不 hint；仅锁态生效，lowconf/未锁保持 0046 原形，MJ-1 线②） |
+| 锁违规调用 | 工具级纠偏文本（不执行子 agent）；计入 `outcome=rescued`（单位=调用次，turn 级 hit/lowconf 与之分账，MN-1）；不产生 error 终态（Q6 语义沿用）。**上限 n=2/turn**：第三次越锁=解锁 fail-open 回 0046 原路径（R-4 定值） |
 
 ### 4. 观测计数器（平台 metrics 单点注册）
 

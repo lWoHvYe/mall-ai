@@ -14,7 +14,7 @@ ls .tmp/review/            # 期望：无 AI-GUARDRAILS-01 再生
 ## 1. 表测/conformance（B1–B6、B9）
 
 ```bash
-go test -count=1 ./internal/services/ai/ -run 'TestPrerouteJudgementSet|TestPrerouteLexiconCrossCheck' -v
+go test -count=1 ./internal/services/ai/ -run 'TestPrerouteJudgementSet|TestPrerouteLexiconCrossCheck|TestPrerouteOffParity0046' -v
 go test -count=1 ./internal/ai/runtime/ -run 'TestPrerouteLockEnforcement|TestLockNoMatchReroute|TestLowconfParity0046|TestPreroutePanicFailOpen' -v
 ```
 期望全 PASS（heldout ≥90% 断言在 judgement-set 测试内）。

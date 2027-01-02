@@ -117,3 +117,7 @@ Phase 1 工件（research/data-model/contracts/quickstart）落定后逐项复�
 |-----------|------------|-------------------------------------|
 | [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
 | [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+
+### 追记（PRE-REVIEW round-1 MJ-2）
+- 注入载体定案：`ChatModelAgentMiddleware.BeforeAgent` per-run 改 Instruction（eino 815–825 实证）；构造期通道作废。
+- 越锁纠偏上限 **n=2/turn**（第三次解锁 fail-open）——D-4 数值入 plan（"数值 plan 定死"纪律补账）。

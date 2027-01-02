@@ -28,7 +28,9 @@
 
 ## R-4 执行三层（引导→锁→网）
 
-**Decision**: ①**指令注入**：`confidence=hit` 时在 entry instruction 追加"本轮预路由已定域 X（勿改选）"（复用 0046 `domainInstructionSuffix` 同通道）；②**turn 锁**：同值经 ctx（新 key，模式=draftSink 既有通道）传入 runtime，`boundedTool` 在 `lock≠"" && 本域≠lock` 时不执行子 agent，返回工具级纠偏文本（"路由锁定 X，请调用 X"）——被拒调用计入 `outcome=rescued` 观测（锁纠偏发生数=不服从率）；③**网**：锁内域仍 NO_MATCH → 0046 单跳重路由照常（`rescued` 后救回）；`lowconf` → 无锁=0046 原形。
+**Decision**: ①**指令注入（载体=已核框架事实，PRE-REVIEW MJ-2 修复）**：`ChatModelAgentMiddleware.BeforeAgent(ctx, runCtx)` 每次 agent run 执行且可改 `runCtx.Instruction`（eino v0.9.24 chatmodel.go:815–825 源码实证；构造期常量通道**不可**承载 per-turn 值——原"复用 domainInstructionSuffix"设想作废）。实现=预路由 handler（挂既有 per-agent 链）在 BeforeAgent 读 ctx 锁值，追加"本轮预路由已定域 X（勿改选）"；零历史污染、零重建、装配单点不变。锁内子域协议后缀同步收窄（仅"非本题域"才 NO_MATCH_HINT；"域内查询为空"如实作答不 hint——MJ-1 裁决线②，仅锁态生效，lowconf/未锁=0046 原后缀逐字段原形）。
+②**turn 锁**：同值经 ctx（新 key，模式=draftSink 既有通道；穿透预警锚沿用 0046 R-4③，锁 key 断言同批入 T008 用例族）传入 runtime，`boundedTool` 在 `lock≠"" && 本域≠lock` 时不执行子 agent，返回工具级纠偏文本（"路由锁定 X，请调用 X"），计入 `outcome=rescued` 观测（单位=越锁**调用**次数，MN-1 口径）。**纠偏上限 n=2**（plan 定死，D-4 数值入册）：同 turn 第 3 次越锁=解锁 fail-open 回 0046 原路径（防纠偏循环成放大尾部来源）。
+③**网**：锁内域仍 NO_MATCH（=真跨域信号，收窄协议后）→ 0046 单跳重路由照常；`lowconf` → 无锁=0046 原形。
 
 **Rationale**: 纯注入有不服从残余（模型自选仍可能错）；纯 bypass 需重建归因/会话/事件面（S1–S9 全冒险，否）。三层组合改动最小且每层可独立关掉做消融。
 

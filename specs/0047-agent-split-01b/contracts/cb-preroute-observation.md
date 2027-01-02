@@ -7,7 +7,8 @@
 
 | 指标 | label | 语义 |
 |---|---|---|
-| `mall_ai_agent_preroute_total` | `outcome ∈ {hit, lowconf, rescued}` | 每 turn 分类结果一次计数；`rescued`=锁定期越锁调用发生数（不服从诊断位） |
+| `mall_ai_agent_preroute_total` | `outcome ∈ {hit, lowconf, rescued}` | 单位分账（MN-1）：`hit`/`lowconf` = 每 turn 恰一次（分类结局）；`rescued` = 越锁**调用**次数（不服从诊断位，一 turn 可多计，上限 2 后解锁）。`hit+lowconf` = 总 turn 数恒等式成立 |
+| 开关语义（MN-5 钉死） | `AI_PREROUTE` | unset/空串/on/true/非法 = **启用**（fail-toward-repair）；`off`/`false`/`0`（去空格、小写不敏感）= 禁用回 0046 ON 原形。config 测逐值钉名 |
 | `mall_ai_agent_misroute_total` | `{from,to}`（0046 原样） | 重路由触发；本单预期量级大幅下降而**定义不变** |
 
 错域率判定口径（F-1，冻结）：`sum(misroute) / completed turns`，15 例协议下 ≤6.7%（≤1 例/轮触发重路由且 0 例因此答错）。

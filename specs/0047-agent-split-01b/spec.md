@@ -67,7 +67,7 @@
 
 ### US4 - 可观测与判定证据（P2）
 
-1. Given 每 turn 首跳，Then 预路由决策（命中/低置信回退/被兜底网救回）以既有 misroute 计数与归因面可区分——**新增计数维度不改既有 label 集**（防 metric 漂移）。
+1. Given 每 turn 首跳，Then 预路由三态（`hit`/`lowconf` / 越锁纠偏 `rescued`）以新计数器区分，网救回经 misroute×preroute 关联承载；既有 misroute 定义与 label 集**零改动**（防 metric 漂移；单位口径 per contracts §1）。
 2. Given 出口取证，Then 三轮数据（错域率/放大/质量三面）按 0046 EVAL-GATE 工件同格式入本单 review 目录并折叠进 Release record 预稿。
 
 ## Edge Cases & Known Limitations *(mandatory)*

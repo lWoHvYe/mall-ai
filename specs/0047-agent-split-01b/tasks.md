@@ -23,7 +23,7 @@
 
 - [ ] T009 [US1] 实现 `internal/services/ai/preroute.go`：`domainLexicon`（唯一权威，词条注源；歧义规则上下文正则+注释溯源；低置信 margin 阈值入表注源，由判据集验收兜底（A4）+ `knowledgeBlocklist` + `classify(surface, text) (runtime.Domain, string, string)` 纯函数（recover→lowconf fail-open）；使 T007 转绿
 - [ ] T010 [US1] runtime 锁执行 `internal/ai/runtime/agent_split.go`：`SplitConfig.PreRoute`（期望域+conf）经 ctx 注入；`boundedTool` 锁臂（`lock≠""&&b.domain≠lock`→不执行、纠偏文本与拒绝语义 per data-model.md `§3 turn 锁.lockDomain`/`§3 turn 锁.锁违规调用`；NO_MATCH 网不变）+ 越锁回调（services 计 rescued）；使 T008 转绿
-- [ ] T011 [US1] 装配 `internal/services/ai/domain_agents.go` + `service.go`/`agent.go` Deps 接线 + `cmd/ai/main.go`：装配层注入（无新 agent 类型，A3 名称统一）——classify 结果经 entry 指令后缀（复用 0046 单源通道）+ ctx 锁 + 三态 metrics hook（hit/lowconf/rescued）+ `AI_PREROUTE=off` 旁路（B6）；服务级用例（红先行分类注记）：越锁 wire 证据 + 低置信原形比对
+- [ ] T011 [US1] 装配 `internal/services/ai/domain_agents.go` + `service.go`/`agent.go` Deps 接线 + `cmd/ai/main.go`：装配层注入（无新 agent 类型，A3 名称统一）——classify 结果经 entry 指令后缀（复用 0046 单源通道）+ ctx 锁 + 三态 metrics hook（hit/lowconf/rescued）+ `AI_PREROUTE=off` 旁路（B6，钉名 `TestPrerouteOffParity0046`：off 位事件面/计数面与 0046 ON 原形逐字段比对）；服务级用例（红先行分类注记）：越锁 wire 证据 + 低置信原形比对
 
 ## Phase 4: User Story 2 — 放大双阈值（P1）
 
@@ -38,7 +38,7 @@
 ## Phase 6: User Story 4 — 可观测与三轮出口取证（P2）
 
 - [ ] T016 [US4] 真栈重建（quickstart §3；docker-config/stack.env/RAG 索引/目录种子按需）+ 确认 `preroute_total` 上线快照非空
-- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2)/rag/pref（B3 协议：每轮跑 3 次 ai-pref-eval，取"通过例数"的中位再对 ≥3/5 阈——判定单位=run 级中位，A2 定稿）/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
+- [ ] T017 [US4] 出口门 3 轮（R-7 冻结协议）：每轮 OFF/ON 配对 ai-eval(-repeat 2)/rag/pref（B3 协议：每轮跑 3 次 ai-pref-eval，取"通过例数"的中位再对 ≥3/5 阈——判定单位=run 级中位，A2 定稿）/misroute+preroute 快照/`split_amplify.py`；G2b：预路由参数迭代两轮假设不达→停，触发 R-6 D 备选（同模型双侧重基线）或如实呈报"继续 opt-in"；**防拟合轮间账（MN-8）：每门轮 commit `domainLexicon` 快照 hash + 与上轮 diff 入 EVAL-GATE，轮间增词须溯源注记（照 eval 残余失败题补词=拟合，T020 必审）**；工件 `.tmp/review/AI-AGENT-SPLIT-01B/EVAL-GATE.md`
 - [ ] T018 [US4] 最终 head 电池：`make verify` + services seam ×2 + `-race` 全包 + S9-CDC 复跑 + 双 digest + latency + `git diff origin/main..HEAD -- contracts/ai/api contracts/ai/proto` 恒空 → `FINAL-HEAD.txt` 绑 head
 
 ## Phase 7: Polish & Cross-Cutting

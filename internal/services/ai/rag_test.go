@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"encoding/json"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
 	"io"
 	"log/slog"
 	"math"
@@ -127,7 +128,7 @@ func TestRAGRedisIndexAndSearch(t *testing.T) {
 func TestFuseRRFRanksAgreementFirst(t *testing.T) {
 	knn := []ragDoc{{ID: "a", Title: "A"}, {ID: "b", Title: "B"}}
 	lexical := []ragDoc{{ID: "b", Title: "B"}, {ID: "c", Title: "C"}}
-	got := fuseRRF(knn, lexical, 2)
+	got := fromRAGDocs(runtime.RAGFuseRRF(toRAGDocs(knn), toRAGDocs(lexical), 2))
 	if len(got) != 2 || got[0].ID != "b" {
 		t.Fatalf("got %+v", got)
 	}
@@ -137,7 +138,7 @@ func TestFuseRRFRanksAgreementFirst(t *testing.T) {
 }
 
 func TestLexicalTermsSplitsCJK(t *testing.T) {
-	terms := lexicalTerms("降噪耳机")
+	terms := runtime.RAGLexicalTerms("降噪耳机")
 	for _, want := range []string{"降", "噪", "降噪", "耳机"} {
 		if !strings.Contains(terms, want) {
 			t.Fatalf("terms %q missing %q", terms, want)
@@ -150,7 +151,7 @@ func TestRerankLexicalBoostsExactCoverage(t *testing.T) {
 		{ID: "a", Title: "无关内容", Content: "咖啡豆", Score: 0.03},
 		{ID: "b", Title: "降噪耳机", Content: "降噪耳机", Score: 0.02},
 	}
-	got := rerankLexical("降噪耳机", docs)
+	got := fromRAGDocs(runtime.RAGrerank("降噪耳机", toRAGDocs(docs)))
 	if got[0].ID != "b" {
 		t.Fatalf("rerank did not boost exact coverage: %+v", got)
 	}

@@ -1,0 +1,249 @@
+{
+  "source": "internal/services/ai rag.go pre-migration pipeline (fakeCatalog corpus)",
+  "embedder": "hash/64",
+  "generated_at": "2027-01-02T12:05:44Z",
+  "entries": [
+    {
+      "id": "c-noise-commute",
+      "query": "通勤地铁上想安静听歌",
+      "top5": [
+        "policy:发货与物流",
+        "policy:秒杀规则",
+        "policy:修改地址与发票",
+        "policy:退货退款流程",
+        "product:7"
+      ]
+    },
+    {
+      "id": "c-student-budget",
+      "query": "学生党预算有限买什么手机",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:发货与物流",
+        "product:7",
+        "policy:修改地址与发票",
+        "policy:退货退款流程"
+      ]
+    },
+    {
+      "id": "c-flagship-photo",
+      "query": "拍照强一点的旗舰机有哪些",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:退货退款流程",
+        "product:7",
+        "policy:发货与物流",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-thin-laptop",
+      "query": "经常出差想要轻一点的笔记本",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:订单取消",
+        "policy:发货与物流",
+        "policy:退货退款流程",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-4k-design",
+      "query": "修图用的 4K 显示器",
+      "top5": [
+        "policy:退货退款流程",
+        "policy:发货与物流",
+        "policy:修改地址与发票",
+        "policy:秒杀规则",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-sport-watch",
+      "query": "运动能测心率的表",
+      "top5": [
+        "policy:发货与物流",
+        "policy:支付说明",
+        "policy:秒杀规则",
+        "policy:修改地址与发票",
+        "policy:退货退款流程"
+      ]
+    },
+    {
+      "id": "c-pourover-bean",
+      "query": "手冲用的精品豆",
+      "top5": [
+        "policy:退货退款流程",
+        "policy:发货与物流",
+        "policy:秒杀规则",
+        "policy:支付说明",
+        "policy:订单取消"
+      ]
+    },
+    {
+      "id": "c-battery-life",
+      "query": "续航扎实外出一天不用充电的手机",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:退货退款流程",
+        "policy:修改地址与发票",
+        "policy:发货与物流",
+        "product:7"
+      ]
+    },
+    {
+      "id": "c-call-from-watch",
+      "query": "手表能独立打电话吗",
+      "top5": [
+        "policy:支付说明",
+        "policy:秒杀规则",
+        "policy:订单取消",
+        "policy:发货与物流",
+        "policy:修改地址与发票"
+      ]
+    },
+    {
+      "id": "c-headband-anc",
+      "query": "头戴式的降噪耳机有吗",
+      "top5": [
+        "product:7",
+        "policy:秒杀规则",
+        "policy:退货退款流程",
+        "policy:发货与物流",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-lex-note12",
+      "query": "极光 Note 12",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:修改地址与发票",
+        "product:7",
+        "policy:退货退款流程",
+        "policy:订单取消"
+      ]
+    },
+    {
+      "id": "c-lex-air3",
+      "query": "声谷 Air 3 多少钱",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:修改地址与发票",
+        "policy:发货与物流",
+        "policy:退货退款流程",
+        "policy:订单取消"
+      ]
+    },
+    {
+      "id": "c-usage-charge",
+      "query": "长时间外出怕没电买哪款手机",
+      "top5": [
+        "policy:发货与物流",
+        "policy:支付说明",
+        "product:7",
+        "policy:退货退款流程",
+        "policy:订单取消"
+      ]
+    },
+    {
+      "id": "c-return-how",
+      "query": "收到的东西想退怎么操作",
+      "top5": [
+        "policy:退货退款流程",
+        "policy:修改地址与发票",
+        "policy:发货与物流",
+        "policy:订单取消",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-invoice-fix",
+      "query": "开票信息填错了怎么办",
+      "top5": [
+        "policy:修改地址与发票",
+        "policy:发货与物流",
+        "policy:支付说明",
+        "policy:退货退款流程",
+        "product:7"
+      ]
+    },
+    {
+      "id": "c-cancel-undisp",
+      "query": "还没发货的订单怎么取消",
+      "top5": [
+        "policy:退货退款流程",
+        "policy:发货与物流",
+        "policy:订单取消",
+        "policy:修改地址与发票",
+        "policy:秒杀规则"
+      ]
+    },
+    {
+      "id": "c-flashsale-limit",
+      "query": "秒杀有什么限购规则",
+      "top5": [
+        "policy:秒杀规则",
+        "policy:订单取消",
+        "policy:发货与物流",
+        "product:7",
+        "policy:退货退款流程"
+      ]
+    },
+    {
+      "id": "c-delivery-sla",
+      "query": "一般几天能到货",
+      "top5": [
+        "policy:修改地址与发票",
+        "policy:发货与物流",
+        "policy:秒杀规则",
+        "policy:退货退款流程",
+        "policy:订单取消"
+      ]
+    },
+    {
+      "id": "c-pay-fail",
+      "query": "支付失败但是扣款了怎么办",
+      "top5": [
+        "policy:支付说明",
+        "policy:订单取消",
+        "policy:退货退款流程",
+        "policy:发货与物流",
+        "policy:秒杀规则"
+      ]
+    },
+    {
+      "id": "c-policy-lex",
+      "query": "退货退款 仓库验收 原路退款",
+      "top5": [
+        "policy:退货退款流程",
+        "policy:订单取消",
+        "policy:发货与物流",
+        "policy:修改地址与发票",
+        "policy:秒杀规则"
+      ]
+    },
+    {
+      "id": "c-address-change",
+      "query": "下单之后还能改收货地址吗",
+      "top5": [
+        "policy:修改地址与发票",
+        "policy:秒杀规则",
+        "policy:订单取消",
+        "policy:退货退款流程",
+        "policy:支付说明"
+      ]
+    },
+    {
+      "id": "c-shengu-two",
+      "query": "声谷两款降噪耳机有什么差别",
+      "top5": [
+        "product:7",
+        "policy:秒杀规则",
+        "policy:退货退款流程",
+        "policy:订单取消",
+        "policy:支付说明"
+      ]
+    }
+  ]
+}

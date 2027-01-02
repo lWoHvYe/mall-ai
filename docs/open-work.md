@@ -33,7 +33,7 @@
 - SPEC-0007 #3（usage 日切/全局并发口径）→ **closed 2027-01-01（Release `AI-SESSION-V2-01-R1`，SPEC-0043）**：UTC 自然日 + 软限额 + turn-start 日归属（Q4；`TestUsageDayAttribution` 跨日注入）。
 - SPEC-0007 #5（真实模型 live context eval/UAT/第二客户 live）→ follow-up；按 §12-4 A 为 known limitation
 - SPEC-0007 #6（session-reuse residual；SPEC-0039 停止后重登记）→ **closed 2027-01-01（Release `AI-SESSION-V2-01-R1`，SPEC-0043）**：服务端 scope 强制重键（AI-SS-01..06 入 SPEC-0007 v1.4.0；20 条/TTL 断言重写为 scope 存储版 `TestScopeWindowCapsToMaxMessages`，强度不降）。
-- SPEC-0008 #1–#4（reconcile/provider recovery/index 保留/RAG 失败隔离）→ 阶段 6 Release `AI-RAG-PIPELINE-01`
+- SPEC-0008 #1–#4（reconcile/provider recovery/index 保留/RAG 失败隔离）→ **已随阶段 6 `AI-RAG-PIPELINE-01-R1` 全部关闭**（见下方阶段 6 记录）
 - SPEC-0010 #1–#6（OpsBrief 测试/webhook/DLQ/锁/links）→ 独立 OpsBrief change（阶段 5 以 opt-in 合入收口，未承载该批债——见下方阶段 5 记录）
 - SPEC-0011 #1–#3（feedback Redis 汇总/preferences 真 Redis/失败隔离）→ 阶段 2/5 对应 change；preferences 面已随 B3 重冻结协议更新判定法，本体债转 5b/独立 change
 
@@ -85,3 +85,11 @@
 - **观察窗（OBS-W1，已销账 2027-01-02）**：rescued/denied 首周关注与默认面正式三轮复证经 §10.39 合并为观察窗任务，已由 root 一次起栈闭合——rescued=0（0/30 turn×3）、denied 族三计数器全窗零增量、三轮全门 PASS（数值折叠 0047 spec《观察窗复证记录》，pilot §10.41）；回退位 `AI_AGENT_SPLIT=false`（等价锚在）不变，观察项转入常规。
 - **判据集/词表长期资产**：`deploy/eval/domain-route-cases.yaml`（gate/heldout/blind 分层+再冻结规则）+ preroute 表测族入常跑；翻正后任何词表改动须带判据集注记（防背题再犯）。
 - **5b 残账（非本单范围）**：SPEC-0010/0011 债务指针维持；D 模型面复测预案未触发（A 路径达标）；嵌入检索式（0047 R-1 备选 B）留作后续可选强化。
+
+## 阶段 6（`AI-RAG-PIPELINE-01-R1`，2027-01-02）收口记录
+
+- **结果**：RAG 检索管线迁移至 eino 核心抽象（引擎在 internal/ai/runtime，AI-1 边界内；services 注入闭包）；Q1=B 构成治理（Δ4 回退观测、Δ5 输入列规范化实施；Δ2/Δ3 读码取证否决；Δ1 无据不改）；SPEC-0008 §9 #1–#4 全闭（reconcile/swap+健康/回收/故障注入四族测试入库常跑，v1.1.0 承接四行改写）；零保留回收器上线（`ai:rag:retired` 降级时刻锚、六集护栏、仅 build Job 执行、`mall_ai_rag_recycled_total` 观测）。
+- **门账（§10.42 冻结判据）**：官方三轮 frozen 5/5×3 + 回归语料 21/22×3（=T009b 旧实现基线，唯一 miss c-delivery-sla 既有）；复证轮 r8 持平；回归语料门槛经 human Q3 裁决写入 0045 eval-freeze（双锁不可变语料，新基线重登记规则随）。
+- **发现轮留账（G5#7）**：迁移首版以 WITHSCORES 顶替 KNN `SORTBY score` 致排序契约破坏（r1–r4 确定性 3/5+9/22），表计探针定位后恢复 SORTBY+alias 上浮；教训入 R 位——迁移类改动禁顺手替换排序契约，探针先行。
+- **观察位（新增）**：`mall_ai_rag_recycled_total{result}`（skipped 持续升高=命名漂移/孤儿信号；failed>0 查 build 日志 sweep 段）；排序哨兵 warn（`rag ordering sentinel` 日志行）出现即查 embedding/索引维度链路。
+- **残账（非本单）**：embedding provider 模型漂移对 hit@5 的长期影响入观察池；B9 多模态维持 pilot 观察池；SPEC-0010/0011 指针不变。

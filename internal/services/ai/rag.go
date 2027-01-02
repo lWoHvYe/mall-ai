@@ -16,9 +16,9 @@ import (
 	"sort"
 	"strings"
 	"time"
-	"unicode"
 
 	pb "github.com/lWoHvYe/gin-kratos-gorm/api/v2/gen/mall/v1"
+	"github.com/lWoHvYe/mall-ai/internal/ai/runtime"
 	"github.com/lWoHvYe/mall-ai/internal/platform/id"
 	"github.com/lWoHvYe/mall-ai/internal/platform/metrics"
 
@@ -74,6 +74,17 @@ func ragCurrentKey(base string) string {
 		return "ai:rag:current"
 	}
 	return base + ":current"
+}
+
+// ragRetiredKey namespaces the retirement ZSET like ragCurrentKey: the
+// production default base maps to the canonical `ai:rag:retired` documented
+// in 0008 §5/SPEC-0048 contracts; custom bases get a scoped key (CODE-REVIEW
+// MJ-1 convergence: code and docs now name ONE key).
+func ragRetiredKey(base string) string {
+	if base == "" || base == defaultRAGIndex {
+		return "ai:rag:retired"
+	}
+	return base + ":retired"
 }
 
 func ragIndexBase(cfg RAGConfig) string {
@@ -137,6 +148,9 @@ func OpenRAG(ctx context.Context, cfg RAGConfig, catalog catalogClient, client r
 	go renewRAGLock(renewCtx, client, lockKey, lockOwner, ragLockTTL, time.Minute)
 	defer releaseRAGLock(client, lockKey, lockOwner)
 
+	// SPEC-0048 recycle wiring (build Job only, B1): remember the version we
+	// are about to supersede so its retirement instant anchors the grace.
+	prevVersion, _ := readCurrentVersion(ctx, client, index)
 	buildStart := time.Now()
 	docs, err := collectKnowledge(ctx, catalog)
 	if err != nil {
@@ -151,6 +165,25 @@ func OpenRAG(ctx context.Context, cfg RAGConfig, catalog catalogClient, client r
 	// non-leader replicas across restarts.
 	if err := client.Set(ctx, ragCurrentKey(index), mustJSON(ragVersion{Index: r.index, Prefix: r.prefix, CreatedAt: time.Now().Unix()}), 0).Err(); err != nil {
 		return nil, fmt.Errorf("publish rag current: %w", err)
+	}
+	// Mark the superseded version retired at publish time, then sweep once
+	// (best effort: recycle failures never fail a good build).
+	// Division of labor (review G3): pruneVersions below stays as the
+	// registry-only hygiene net (7d registration trim); full version recycling
+	// (indexes+keys+retired zset) is RecycleRetiredVersions' responsibility.
+	// The pointer stores the ALIAS as Index (search face); the concrete
+	// versioned identity lives in Prefix (probe 2027-01-02). Derive the
+	// version name from the prefix; unversioned/alias shapes are skipped.
+	prevVersioned := strings.TrimSuffix(prevVersion.Prefix, ":")
+	if prevVersioned != "" && prevVersioned != r.writeIndex() && ragVersionName.MatchString(prevVersioned) {
+		if err := markRetired(ctx, client, index, prevVersioned, time.Now()); err != nil && logger != nil {
+			logger.Warn("ai rag retire marking failed", "index", prevVersioned, "error", err) // MN-6
+		}
+	}
+	if st, err := RecycleRetiredVersions(ctx, client, index, time.Now(), ragRecycleGrace(time.Minute)); err != nil {
+		logger.Warn("ai rag recycle sweep failed", "error", err)
+	} else if st.Deleted > 0 || st.Failed > 0 {
+		logger.Info("ai rag recycle sweep", "deleted", st.Deleted, "skipped", st.Skipped, "failed", st.Failed)
 	}
 	// Catch changes that landed while the snapshot was being embedded.
 	if catalog != nil {
@@ -436,7 +469,7 @@ func (r *redisRAG) reindex(ctx context.Context, docs []ragDoc) error {
 			"kind", d.Kind,
 			"title", d.Title,
 			"content", d.Content,
-			"terms", lexicalTerms(d.Title+"\n"+d.Content),
+			"terms", runtime.RAGLexicalTerms(d.Title+"\n"+d.Content),
 			"product_id", d.ProductID,
 			"content_hash", contentHash(d.Title+"\n"+d.Content),
 			"embedding", encodeVector(vectors[i]),
@@ -503,13 +536,11 @@ func (r *redisRAG) Search(ctx context.Context, query string, limit int) ([]ragDo
 			return docs, nil
 		}
 	}
-	fetch := limit * 4
-	if fetch < 20 {
-		fetch = 20
-	}
-	if fetch > 40 {
-		fetch = 40
-	}
+	// SPEC-0048: the search pipeline runs on the runtime eino-abstracted
+	// engine (knn/lexical retrievers + closed-source tokenizer + RRF/rerank).
+	// Embedding happens ONCE here (pre-migration semantics: the vector also
+	// keys the semantic cache — re-embedding in the engine would silently
+	// double provider cost, i.e. an unlisted composition delta).
 	vec, err := r.embedder.Embed(ctx, []string{query})
 	if err != nil || len(vec) != 1 {
 		return nil, fmt.Errorf("embed query: %w", err)
@@ -518,37 +549,91 @@ func (r *redisRAG) Search(ctx context.Context, query string, limit int) ([]ragDo
 		metrics.AIRAGSearch.WithLabelValues("semantic_cache").Inc()
 		return docs, nil
 	}
-	knnArgs := []interface{}{
-		"FT.SEARCH", r.index,
-		fmt.Sprintf("*=>[KNN %d @embedding $vec AS score]", fetch),
-		"PARAMS", "2", "vec", encodeVector(vec[0]),
-		"SORTBY", "score", "DIALECT", "2",
-		"RETURN", "4", "kind", "title", "content", "product_id",
-	}
-	raw, err := r.client.Do(ctx, knnArgs...).Result()
+	fellBack := false
+	engine := runtime.NewRAGEngine(runtime.RAGEngineDeps{
+		Embed: r.embedder.Embed,
+		VectorSearch: func(ctx context.Context, v []float32, k int) ([]runtime.RAGDoc, error) {
+			args := []interface{}{
+				"FT.SEARCH", r.index,
+				fmt.Sprintf("*=>[KNN %d @embedding $vec AS score]", k),
+				"PARAMS", "2", "vec", encodeVector(v),
+				// SORTBY score (the KNN alias = COSINE distance ascending) is
+				// the ORIGINAL ordering contract; the WITHSCORES-only variant
+				// lost vector ordering entirely (gate forensics 2027-01-02).
+				// RETURN surfaces the alias value so the engine canonicalizes
+				// distance ties deterministically.
+				"SORTBY", "score", "DIALECT", "2",
+				"RETURN", "5", "kind", "title", "content", "product_id", "score",
+			}
+			raw, err := r.client.Do(ctx, args...).Result()
+			if err != nil {
+				return nil, fmt.Errorf("rag knn search: %w", err)
+			}
+			return toRAGDocs(parseRAGReply(raw, r.prefix)), nil
+		},
+		LexicalSearch: func(ctx context.Context, tokens []string, k int) ([]runtime.RAGDoc, error) {
+			// Pre-tokenized field: Redis' default tokenizer does not split
+			// CJK text, so raw title/content queries would miss Chinese.
+			escaped := make([]string, 0, len(tokens))
+			for _, tok := range tokens {
+				escaped = append(escaped, runtime.RAGEscapeToken(tok))
+			}
+			args := []interface{}{
+				"FT.SEARCH", r.index,
+				"@terms:(" + strings.Join(escaped, "|") + ")",
+				"SCORER", "BM25", "WITHSCORES",
+				"LIMIT", "0", fmt.Sprint(k),
+				"RETURN", "4", "kind", "title", "content", "product_id",
+			}
+			raw, err := r.client.Do(ctx, args...).Result()
+			if err != nil {
+				return nil, err
+			}
+			return toRAGDocs(parseRAGReply(raw, r.prefix)), nil
+		},
+		OnFallback: func(kind string) {
+			if kind == "lexical" {
+				fellBack = true
+			} else if r.log != nil {
+				// MN-5 ordering sentinel: distance channel silently absent
+				r.log.Warn("rag ordering sentinel", "kind", kind)
+			}
+		},
+	})
+	engineDocs, err := engine.Search(ctx, query, vec[0], limit)
 	if err != nil {
-		return nil, fmt.Errorf("rag knn search: %w", err)
+		return nil, err
 	}
-	knn := parseRAGReply(raw, r.prefix)
-
-	// Lexical retrieval uses a pre-tokenized field: Redis' default tokenizer
-	// does not split CJK text, so querying raw title/content would miss Chinese.
-	lexical, lexErr := r.lexicalSearch(ctx, query, fetch)
-	if lexErr != nil {
+	docs := fromRAGDocs(engineDocs)
+	if fellBack {
 		if r.log != nil {
-			r.log.Warn("rag lexical search failed; using knn only", "error", lexErr)
+			r.log.Warn("rag lexical search failed; using knn only")
 		}
-		docs := rerankLexical(query, knn[:min(len(knn), limit)])
-		r.cacheResults(ctx, cacheKey, docs)
-		r.semanticStore(ctx, vec[0], docs)
 		metrics.AIRAGSearch.WithLabelValues("knn_fallback").Inc()
-		return docs, nil
+	} else {
+		metrics.AIRAGSearch.WithLabelValues("hybrid").Inc()
 	}
-	docs := rerankLexical(query, fuseRRF(knn, lexical, limit))
 	r.cacheResults(ctx, cacheKey, docs)
 	r.semanticStore(ctx, vec[0], docs)
-	metrics.AIRAGSearch.WithLabelValues("hybrid").Inc()
 	return docs, nil
+}
+
+func toRAGDocs(docs []ragDoc) []runtime.RAGDoc {
+	out := make([]runtime.RAGDoc, 0, len(docs))
+	for _, d := range docs {
+		out = append(out, runtime.RAGDoc{ID: d.ID, Kind: d.Kind, Title: d.Title,
+			Content: d.Content, ProductID: d.ProductID, Score: d.Score})
+	}
+	return out
+}
+
+func fromRAGDocs(docs []runtime.RAGDoc) []ragDoc {
+	out := make([]ragDoc, 0, len(docs))
+	for _, d := range docs {
+		out = append(out, ragDoc{ID: d.ID, Kind: d.Kind, Title: d.Title,
+			Content: d.Content, ProductID: d.ProductID, Score: d.Score})
+	}
+	return out
 }
 
 type semanticEntry struct {
@@ -631,127 +716,11 @@ func (r *redisRAG) cacheResults(ctx context.Context, key string, docs []ragDoc) 
 	_ = r.client.Set(ctx, key, payload, 5*time.Minute).Err()
 }
 
-// rerankLexical is a deterministic rerank: RRF rank is the base score, with a
-// small bonus for documents that actually contain the query tokens. It avoids
-// a second paid model while making exact-term matches win close ties.
-func rerankLexical(query string, docs []ragDoc) []ragDoc {
-	queryTokens := uniqueTokens(tokenize(query))
-	if len(queryTokens) == 0 || len(docs) < 2 {
-		return docs
-	}
-	wanted := make(map[string]struct{}, len(queryTokens))
-	for _, tok := range queryTokens {
-		wanted[tok] = struct{}{}
-	}
-	for i := range docs {
-		docTokens := uniqueTokens(tokenize(docs[i].Title + "\n" + docs[i].Content))
-		matched := 0
-		for _, tok := range docTokens {
-			if _, ok := wanted[tok]; ok {
-				matched++
-			}
-		}
-		docs[i].Score += 0.15 * float64(matched) / float64(len(queryTokens))
-	}
-	sort.SliceStable(docs, func(i, j int) bool { return docs[i].Score > docs[j].Score })
-	return docs
-}
-
-func (r *redisRAG) lexicalSearch(ctx context.Context, query string, limit int) ([]ragDoc, error) {
-	tokens := uniqueTokens(tokenize(query))
-	if len(tokens) == 0 {
-		return nil, nil
-	}
-	escaped := make([]string, 0, len(tokens))
-	for _, tok := range tokens {
-		escaped = append(escaped, escapeQueryToken(tok))
-	}
-	args := []interface{}{
-		"FT.SEARCH", r.index,
-		"@terms:(" + strings.Join(escaped, "|") + ")",
-		"SCORER", "BM25",
-		"LIMIT", "0", fmt.Sprint(limit),
-		"RETURN", "4", "kind", "title", "content", "product_id",
-	}
-	raw, err := r.client.Do(ctx, args...).Result()
-	if err != nil {
-		return nil, err
-	}
-	return parseRAGReply(raw, r.prefix), nil
-}
-
 func min(a, b int) int {
 	if a < b {
 		return a
 	}
 	return b
-}
-
-// fuseRRF merges two ranked lists. k=60 is the standard RRF constant.
-func fuseRRF(knn, lexical []ragDoc, limit int) []ragDoc {
-	const k = 60.0
-	scores := map[string]float64{}
-	byID := map[string]ragDoc{}
-	add := func(docs []ragDoc) {
-		for rank, doc := range docs {
-			if doc.ID == "" {
-				continue
-			}
-			scores[doc.ID] += 1 / (k + float64(rank+1))
-			if _, ok := byID[doc.ID]; !ok {
-				byID[doc.ID] = doc
-			}
-		}
-	}
-	add(knn)
-	add(lexical)
-	ids := make([]string, 0, len(scores))
-	for id := range scores {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if scores[ids[i]] == scores[ids[j]] {
-			return ids[i] < ids[j]
-		}
-		return scores[ids[i]] > scores[ids[j]]
-	})
-	out := make([]ragDoc, 0, min(limit, len(ids)))
-	for _, id := range ids {
-		doc := byID[id]
-		doc.Score = scores[id]
-		out = append(out, doc)
-		if len(out) >= limit {
-			break
-		}
-	}
-	return out
-}
-
-func uniqueTokens(tokens []string) []string {
-	seen := map[string]struct{}{}
-	out := make([]string, 0, len(tokens))
-	for _, tok := range tokens {
-		if _, ok := seen[tok]; ok {
-			continue
-		}
-		seen[tok] = struct{}{}
-		out = append(out, tok)
-	}
-	return out
-}
-
-func escapeQueryToken(tok string) string {
-	var b strings.Builder
-	for _, r := range tok {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
-
-func lexicalTerms(text string) string {
-	return strings.Join(uniqueTokens(tokenize(text)), " ")
 }
 
 // parseRAGReply accepts both RESP2 (flat array) and RESP3 (map) FT.SEARCH
@@ -761,10 +730,27 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 	var out []ragDoc
 	add := func(key string, fields map[interface{}]interface{}) {
 		doc := ragDoc{ID: strings.TrimPrefix(key, prefix)}
+		// MN-4: channel precedence resolved explicitly (map iteration order
+		// must never decide Score): "__resp_score__" = WITHSCORES top-level
+		// (lexical BM25), "score" = KNN alias distance (SORTBY/RETURN).
+		var respScore, aliasScore float64
+		var hasResp, hasAlias bool
 		for name, value := range fields {
 			name := fmt.Sprint(name)
 			value := fmt.Sprint(value)
 			switch name {
+			case "__resp_score__":
+				var f float64
+				if _, err := fmt.Sscan(value, &f); err == nil {
+					respScore, hasResp = f, true
+				}
+				continue
+			case "score":
+				var f float64
+				if _, err := fmt.Sscan(value, &f); err == nil {
+					aliasScore, hasAlias = f, true
+				}
+				continue
 			case "kind":
 				doc.Kind = value
 			case "title":
@@ -774,6 +760,12 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 			case "product_id":
 				_, _ = fmt.Sscan(value, &doc.ProductID)
 			}
+		}
+		switch {
+		case hasResp:
+			doc.Score = respScore
+		case hasAlias:
+			doc.Score = aliasScore
 		}
 		out = append(out, doc)
 	}
@@ -801,6 +793,18 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 			}
 			key := fmt.Sprint(entry["id"])
 			fields, _ := entry["extra_attributes"].(map[interface{}]interface{})
+			if sc, isNum := entry["score"]; isNum {
+				// RESP3 carries the relevance score per hit; surface it so the
+				// engine can canonicalize tied ranks deterministically
+				// (delta Δ5, parity-drift evidence 2027-01-02).
+				var f float64
+				if _, err := fmt.Sscan(fmt.Sprint(sc), &f); err == nil {
+					if fields == nil {
+						fields = map[interface{}]interface{}{}
+					}
+					fields["__resp_score__"] = f
+				}
+			}
 			add(key, fields)
 		}
 	case map[string]interface{}:
@@ -815,6 +819,9 @@ func parseRAGReply(raw interface{}, prefix string) []ragDoc {
 				for k, val := range attrs {
 					fields[k] = val
 				}
+			}
+			if sc, isNum := entry["score"]; isNum {
+				fields["__resp_score__"] = sc
 			}
 			add(fmt.Sprint(entry["id"]), fields)
 		}
@@ -868,7 +875,7 @@ func (h *hashEmbedder) Embed(_ context.Context, texts []string) ([][]float32, er
 
 func (h *hashEmbedder) embed(text string) []float32 {
 	vec := make([]float32, h.dim)
-	for _, tok := range tokenize(text) {
+	for _, tok := range runtime.RAGTokenize(text) {
 		sum := fnv.New32a()
 		_, _ = sum.Write([]byte(tok))
 		idx := int(sum.Sum32() % uint32(h.dim))
@@ -885,44 +892,6 @@ func (h *hashEmbedder) embed(text string) []float32 {
 		}
 	}
 	return vec
-}
-
-func tokenize(text string) []string {
-	text = strings.ToLower(text)
-	var tokens []string
-	var word []rune
-	var cjk []rune
-	flushWord := func() {
-		if len(word) > 0 {
-			tokens = append(tokens, string(word))
-			word = word[:0]
-		}
-	}
-	flushCJK := func() {
-		for i, r := range cjk {
-			tokens = append(tokens, string(r))
-			if i+1 < len(cjk) {
-				tokens = append(tokens, string(cjk[i:i+2]))
-			}
-		}
-		cjk = cjk[:0]
-	}
-	for _, r := range text {
-		switch {
-		case unicode.Is(unicode.Han, r):
-			flushWord()
-			cjk = append(cjk, r)
-		case unicode.IsLetter(r) || unicode.IsDigit(r):
-			flushCJK()
-			word = append(word, r)
-		default:
-			flushWord()
-			flushCJK()
-		}
-	}
-	flushWord()
-	flushCJK()
-	return tokens
 }
 
 type openAIEmbedder struct {
@@ -1024,7 +993,7 @@ func (r *redisRAG) UpsertProduct(ctx context.Context, p *pb.Product) error {
 	for _, version := range versions {
 		pipe.HSet(ctx, version.Prefix+doc.ID,
 			"kind", doc.Kind, "title", doc.Title, "content", doc.Content,
-			"terms", lexicalTerms(doc.Title+"\n"+doc.Content),
+			"terms", runtime.RAGLexicalTerms(doc.Title+"\n"+doc.Content),
 			"product_id", doc.ProductID, "content_hash", hash, "embedding", encodeVector(vec[0]))
 	}
 	if _, err = pipe.Exec(ctx); err != nil {
